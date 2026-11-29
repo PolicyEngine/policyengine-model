@@ -2,24 +2,49 @@
 Property, regression, and differential tests for extract_calibration_targets.
 
 Run:
-    uv run --no-project --with pytest --with hypothesis \
-        pytest scripts/test_extract_calibration_targets.py
+    CALIBRATION_DIAGNOSTICS=PATH/TO/calibration_diagnostics.json \
+        uvx --with hypothesis pytest scripts/test_extract_calibration_targets.py \
+        -q -p no:cacheprovider
 
-Set CALIBRATION_DIAGNOSTICS to a downloaded calibration_diagnostics.json to
-also check that the committed src/data/calibrationTargets.json is exactly what
-extract() produces from it.
+The release tests run offline: fetches are served from byte-exact copies of
+the pinned release's manifests in fixtures/us_calibration_release/, and any
+other network access fails the test. CALIBRATION_DIAGNOSTICS (the release's
+calibration_diagnostics.json, which stays outside the repository) adds the
+differential check that the script reproduces the committed
+src/data/calibrationTargets.json in full. POLICYENGINE_BUNDLE_MANIFEST (an
+installed policyengine/data/bundle/manifest.json) adds the check that the
+bundle fixture is that manifest's US pin.
+
+Fixture provenance:
+- bundle_manifest_us.json: policyengine 6.20.3's bundle manifest reduced to
+  ``bundle_version`` and the ``data_releases.us`` fields the script reads.
+- release_manifest.json, build_manifest.json, parent_release_manifest.json:
+  the files at the pinned revision in the pinned release folder.
+- pre_migration/: the release manifest and build manifest the same build had
+  before it moved into its release folder (the pinned release manifest's
+  ``migrated_from``). The script must refuse them.
+The manifests carry frozen build ids and, in the parent release manifest's
+build provenance, older names; the script reads none of those fields, and
+nothing in fixtures/ is rendered.
 """
 
+import copy
+import hashlib
 import json
 import os
+import subprocess
 import sys
+import urllib.request
 
 import pytest
 from hypothesis import given, settings, strategies as st
 
 sys.path.insert(0, os.path.dirname(__file__))
+import extract_calibration_targets as ect  # noqa: E402
 from extract_calibration_targets import (  # noqa: E402
+    HEADER_KEYS,
     LEVEL_KEYS,
+    ReleaseMismatch,
     UnsupportedDiagnostics,
     display_source,
     extract,
@@ -28,6 +53,16 @@ from extract_calibration_targets import (  # noqa: E402
 COMMITTED = os.path.join(
     os.path.dirname(__file__), "..", "src", "data", "calibrationTargets.json"
 )
+FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "us_calibration_release")
+BUNDLE_FIXTURE = os.path.join(FIXTURES, "bundle_manifest_us.json")
+PINNED_BUILD = "populace-us-2024-spm-20260915"
+PINNED_REVISION = "0ff35303e4e5c10bf1cfb2da8f65c83d7dfa9ab3"
+RELEASE_FOLDER = f"releases/microcosm-us-2024-national/{PINNED_BUILD}"
+HF_DATASET = "https://huggingface.co/datasets/policyengine/populace-us"
+# Where policyengine.py 6.20.3 reads the pinned release: data_package's
+# release_manifest_revision and the build's own folder.
+PINNED_BASE = f"{HF_DATASET}/resolve/{PINNED_REVISION}/{RELEASE_FOLDER}/"
+MANIFEST_FILES = ("release_manifest.json", "build_manifest.json", "parent_release_manifest.json")
 
 FAMILIES = ["irs_soi", "census_pep", "usda_snap"]
 TABLES = ["Table A", "Table B"]
@@ -107,7 +142,9 @@ def with_metadata(row, **changes):
 
 
 @st.composite
-def diagnostics(draw):
+def diagnostics(draw, url_variants=("",)):
+    """Schema-5 diagnostics; each administrative row's citation URL is its
+    family's URL plus one of ``url_variants``."""
     n = draw(st.integers(min_value=1, max_value=60))
     rows = []
     for i in range(n):
@@ -119,7 +156,8 @@ def diagnostics(draw):
             metadata = {"target_role": "selection_mass_protection"}
             period = 0
         else:
-            source = f"{family} | {table} | file.csv | 2024 | https://example.org/{family}"
+            url = f"https://example.org/{family}{draw(st.sampled_from(url_variants))}"
+            source = f"{family} | {table} | file.csv | 2024 | {url}"
             metadata = {
                 "ledger_geography_level": draw(st.sampled_from(GEO_LEVELS)),
                 "ledger_measure_concept": f"{family}.{draw(st.sampled_from(CONCEPTS))}",
@@ -196,6 +234,50 @@ def test_extract_is_deterministic_and_order_invariant(diag):
     # nationalValue is only set when a group has exactly one national row,
     # so every field is independent of input order.
     assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
+
+
+def outcome(diag):
+    """extract()'s result, or the refusal it raises, as comparable text."""
+    try:
+        return ("extracted", json.dumps(extract(diag), sort_keys=True))
+    except UnsupportedDiagnostics as error:
+        return ("refused", str(error))
+
+
+@settings(max_examples=300, deadline=None)
+@given(diagnostics(url_variants=("", "/other")), st.data())
+def test_any_row_order_gives_the_same_result_when_groups_cite_several_urls(diag, data):
+    # Families draw two URLs here, so a group can cite both; the output (or
+    # the refusal) must not depend on which row comes first.
+    shuffled = {**diag, "targets": data.draw(st.permutations(diag["targets"]))}
+    assert outcome(diag) == outcome(shuffled)
+
+
+TWO_URLS = ("https://example.org/first", "https://example.org/second")
+
+
+@pytest.mark.parametrize("urls", [TWO_URLS, TWO_URLS[::-1]], ids=["first-second", "second-first"])
+def test_rejects_a_group_that_cites_two_urls_in_either_order(urls):
+    # Both rows share family, table, measure concept and name suffix, so they
+    # form one group; the page can link only one source for it.
+    rows = [
+        target("a.us.amount@2024", f"bea | T | f | 2024 | {urls[0]}"),
+        target("b.us.amount@2024", f"bea | T | f | 2024 | {urls[1]}"),
+    ]
+    with pytest.raises(UnsupportedDiagnostics) as error:
+        extract(wrap(rows))
+    # The refusal names both URLs, sorted, whatever the row order.
+    assert repr(list(TWO_URLS)) in str(error.value)
+
+
+def test_a_group_citing_one_url_keeps_it():
+    rows = [
+        target("a.us.amount@2024", f"bea | T | f1 | 2024 | {TWO_URLS[0]}"),
+        target("b.us.amount@2024", f"bea | T | f2 | 2023 | {TWO_URLS[0]}"),
+    ]
+    (group,) = extract(wrap(rows))["targets"]
+    assert group["sourceUrl"] == TWO_URLS[0]
+    assert group["targetCount"] == 2
 
 
 def test_same_name_suffix_with_different_concepts_stays_separate():
@@ -404,13 +486,192 @@ def test_rejects_totals_that_disagree_with_the_targets():
         extract(wrap([target(), target()]))
 
 
-def test_committed_json_matches_the_release_diagnostics():
+# --- The pinned release, offline -------------------------------------------
+
+
+def fixture_bytes(name: str) -> bytes:
+    with open(os.path.join(FIXTURES, name), "rb") as f:
+        return f.read()
+
+
+def fixture_json(name: str):
+    return json.loads(fixture_bytes(name))
+
+
+def committed():
+    with open(COMMITTED) as f:
+        return json.load(f)
+
+
+def sha(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+class Release:
+    """Serves the pinned release's files by URL; any other fetch fails."""
+
+    def __init__(self, base: str = PINNED_BASE):
+        self.files = {base + name: fixture_bytes(name) for name in MANIFEST_FILES}
+        self.requested: list[str] = []
+
+    def fetch(self, url: str) -> bytes:
+        self.requested.append(url)
+        if url not in self.files:
+            raise AssertionError(f"unexpected fetch of {url}")
+        return self.files[url]
+
+
+@pytest.fixture
+def release(monkeypatch):
+    served = Release()
+    monkeypatch.setattr(ect, "fetch_bytes", served.fetch)
+
+    def no_network(*args, **kwargs):
+        raise AssertionError("network access in an offline test")
+
+    monkeypatch.setattr(urllib.request, "urlopen", no_network)
+    monkeypatch.setattr(subprocess, "check_output", no_network)
+    return served
+
+
+@pytest.fixture
+def bundle():
+    return fixture_json("bundle_manifest_us.json")
+
+
+def test_reads_each_manifest_where_the_bundle_pins_it(release, bundle):
+    located = ect.locate(ect.resolve_pin(bundle))
+    # The release folder at data_package.release_manifest_revision, not the
+    # build id as both revision and path.
+    assert release.requested == [PINNED_BASE + name for name in MANIFEST_FILES]
+    assert located.diagnostics.url == PINNED_BASE + "calibration_diagnostics.json"
+    assert located.diagnostics.sha256 == (
+        bundle["data_releases"]["us"]["datasets"]["calibration_diagnostics"]["sha256"]
+    )
+    # Every release field of the committed JSON, without the diagnostics.
+    assert located.header == {key: committed()[key] for key in HEADER_KEYS}
+
+
+def test_pre_migration_manifests_explain_the_two_build_manifest_hashes(bundle):
+    pinned = fixture_json("release_manifest.json")
+    old_release = fixture_bytes("pre_migration/release_manifest.json")
+    old_build = fixture_bytes("pre_migration/build_manifest.json")
+    new_build = fixture_bytes("build_manifest.json")
+    # The pinned release manifest records the manifest it replaced ...
+    assert sha(old_release) == pinned["migrated_from"]["release_manifest_sha256"]
+    # ... which recorded the old build manifest, while the pinned release and
+    # the bundle record the rewritten one.
+    assert json.loads(old_release)["artifacts"]["build_manifest"]["sha256"] == sha(old_build)
+    recorded = pinned["artifacts"]["build_manifest"]["sha256"]
+    assert recorded == sha(new_build) != sha(old_build)
+    assert recorded == bundle["data_releases"]["us"]["datasets"]["build_manifest"]["sha256"]
+    # The rewrite moved the build's name into the folder layout; the
+    # calibration the page reports is the same.
+    assert json.loads(old_build)["calibration"] == json.loads(new_build)["calibration"]
+
+
+@pytest.mark.parametrize(
+    "name", ["release_manifest.json", "build_manifest.json"]
+)
+def test_refuses_the_pre_migration_manifest_at_the_pinned_location(release, bundle, name):
+    release.files[PINNED_BASE + name] = fixture_bytes(f"pre_migration/{name}")
+    with pytest.raises(ReleaseMismatch):
+        ect.locate(ect.resolve_pin(bundle))
+
+
+def test_refuses_a_parent_release_manifest_that_does_not_match_its_hash(release, bundle):
+    url = PINNED_BASE + "parent_release_manifest.json"
+    release.files[url] = release.files[url].replace(b"2026-07-28T03", b"2026-07-29T03")
+    with pytest.raises(ReleaseMismatch, match="sha256"):
+        ect.locate(ect.resolve_pin(bundle))
+
+
+def _set(record: dict, path: tuple, value):
+    for key in path[:-1]:
+        record = record[key]
+    record[path[-1]] = value
+
+
+@pytest.mark.parametrize(
+    "path, value",
+    [
+        (("datasets", "build_manifest", "sha256"), "0" * 64),
+        (("datasets", "calibration_diagnostics", "sha256"), "0" * 64),
+        (("datasets", "calibration_diagnostics", "revision"), PINNED_BUILD),
+        (("datasets", "calibration_diagnostics", "path"), "releases/x/calibration_diagnostics.json"),
+        (("datasets", "parent_release_manifest", "repo_id"), "policyengine/other"),
+        (("certified_data_artifact", "sha256"), "0" * 64),
+        (
+            ("certified_data_artifact", "uri"),
+            f"hf://policyengine/populace-us/{RELEASE_FOLDER}/populace_us_2024.h5@{PINNED_BUILD}",
+        ),
+        (("data_package", "release_manifest_revision"), None),
+        (("data_package", "release_manifest_path"), f"releases/{PINNED_BUILD}/release_manifest.json"),
+    ],
+)
+def test_refuses_a_release_the_bundle_records_differently(release, bundle, path, value):
+    changed = copy.deepcopy(bundle)
+    _set(changed["data_releases"]["us"], path, value)
+    with pytest.raises(ReleaseMismatch):
+        ect.locate(ect.resolve_pin(changed))
+
+
+def test_refuses_diagnostics_that_do_not_match_the_recorded_hash(release, bundle, tmp_path):
+    release.files[PINNED_BASE + "calibration_diagnostics.json"] = b"{}"
+    with pytest.raises(ReleaseMismatch, match="calibration_diagnostics"):
+        ect.generate(bundle)
+    other = tmp_path / "calibration_diagnostics.json"
+    other.write_bytes(b"{}")
+    with pytest.raises(ReleaseMismatch, match="calibration_diagnostics"):
+        ect.generate(bundle, diagnostics_path=str(other))
+
+
+def test_release_override_reads_the_named_build_at_the_given_revision(release, bundle):
+    base = f"{HF_DATASET}/resolve/main/{RELEASE_FOLDER}/"
+    release.files = {base + name: fixture_bytes(name) for name in MANIFEST_FILES}
+    # The bundle's records describe the pinned revision only, so an override
+    # is not refused for reading another one.
+    located = ect.locate(ect.resolve_pin(bundle, PINNED_BUILD, "main"))
+    assert release.requested == [base + name for name in MANIFEST_FILES]
+    header = {key: committed()[key] for key in HEADER_KEYS}
+    assert located.header == {**header, "policyenginePackageVersion": None}
+
+
+def test_release_override_refuses_a_manifest_for_another_build(release, bundle):
+    url = f"{HF_DATASET}/resolve/main/releases/microcosm-us-2024-national/other-build/release_manifest.json"
+    release.files[url] = fixture_bytes("release_manifest.json")
+    with pytest.raises(ReleaseMismatch, match="other-build"):
+        ect.locate(ect.resolve_pin(bundle, "other-build"))
+    assert release.requested == [url]
+
+
+def test_bundle_fixture_is_the_installed_bundle_us_pin():
+    path = os.environ.get("POLICYENGINE_BUNDLE_MANIFEST")
+    if not path:
+        pytest.skip("set POLICYENGINE_BUNDLE_MANIFEST to check the bundle fixture")
+    with open(path) as f:
+        installed = json.load(f)
+    fixture = fixture_json("bundle_manifest_us.json")
+    assert fixture["bundle_version"] == installed["bundle_version"]
+    us = fixture["data_releases"]["us"]
+    assert us == {key: installed["data_releases"]["us"][key] for key in us}
+
+
+@pytest.mark.parametrize("diagnostics_from", ["download", "path"])
+def test_script_reproduces_the_committed_json(release, tmp_path, diagnostics_from):
     path = os.environ.get("CALIBRATION_DIAGNOSTICS")
     if not path:
         pytest.skip("set CALIBRATION_DIAGNOSTICS to run the differential check")
-    with open(path) as f:
-        expected = extract(json.load(f))
-    with open(COMMITTED) as f:
-        committed = json.load(f)
-    for key, value in expected.items():
-        assert committed[key] == value, key
+    argv = ["--bundle-manifest", BUNDLE_FIXTURE, "--output", str(tmp_path / "out.json")]
+    if diagnostics_from == "download":
+        with open(path, "rb") as f:
+            release.files[PINNED_BASE + "calibration_diagnostics.json"] = f.read()
+    else:
+        argv += ["--diagnostics", path]
+    ect.main(argv)
+    with open(tmp_path / "out.json") as f:
+        generated = json.load(f)
+    expected = committed()
+    # Release fields first, for a readable failure; then the whole file.
+    assert {k: generated.get(k) for k in HEADER_KEYS} == {k: expected.get(k) for k in HEADER_KEYS}
+    assert generated == expected
