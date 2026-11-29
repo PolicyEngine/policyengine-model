@@ -43,12 +43,34 @@ export const usLocalAreaFile = {
    *  the national file that adds three CPS ASEC receipt columns. */
   nationalHouseholds: 57_240,
   households: 1_586_908,
+  /** ACS records that each hold one person in group quarters rather than a
+   *  housing unit (local_gate_summary.json reviewed_limitations
+   *  acs_group_quarters_housing_universe, affected_rows). */
+  acsGroupQuartersRecords: 181_260,
+  /** Model inputs the ACS transfer fills: 91 by quantile regression forest and
+   *  one, Schedule D capital gain distributions, derived by rule
+   *  (local_us_source_coverage.json transfer_coverage.registered_inputs;
+   *  microcosm@766b7c7 us_runtime/acs_transfer.py ACS_DERIVED_TRANSFER_INPUTS). */
+  transferInputs: 92,
+  /** People whose usual hours worked a rule sets to zero before the forests
+   *  run: children under 15 (local_us_source_coverage.json modeled_hours_rows). */
+  under15HoursRows: 508_152,
+  /** Inputs still missing when the file is written get the model's own
+   *  default: values and columns from local_gate_summary.json
+   *  gates.consumer_ready.consumer_export. */
+  exportDefaultValues: 209_974_033,
+  exportDefaultColumns: 79,
   people: 3_587_263,
   /** Share of total household weight on each set of records, after calibration. */
   acsWeightShare: 0.3156854425971185,
   nationalWeightShare: 0.6843145574028815,
   /** Kish effective sample size of the calibrated household weights. */
+  /** Kish effective sample size computed across rows. */
   effectiveSampleSize: 12_123.567116852142,
+  /** The same computed over distinct source households, summing the weights of
+   *  rows that share one (gates.weight_origin.detail.calibrated). */
+  effectiveSampleSizeDistinct: 9_906.275935752454,
+  distinctSourceHouseholds: 1_576_945,
   /** Hard per-record bound on calibrated weight over starting weight. */
   maxWeightRatio: 5,
   /** Pass-or-fail gates in the release's gate summary, all passed. Four more

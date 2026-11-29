@@ -4,7 +4,7 @@ import { usLocalAreaFile, usLocalAreaTargets } from '../data/usLocalAreaFile';
 // The figures come from the local-area release's calibration diagnostics and
 // gate summary; these checks hold them to the identities those files satisfy.
 describe('US local-area file figures add up', () => {
-  it('counts every household once: ACS records plus the national file', () => {
+  it('adds the ACS records to the national file’s households', () => {
     expect(usLocalAreaFile.acsHouseholds + usLocalAreaFile.nationalHouseholds).toBe(usLocalAreaFile.households);
     expect(usLocalAreaFile.people).toBeGreaterThan(usLocalAreaFile.households);
   });

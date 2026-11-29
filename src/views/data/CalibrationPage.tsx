@@ -94,8 +94,8 @@ export default function CalibrationPage({ country }: { country: Country }) {
         policyengine.py runs national analyses on it, and state and congressional district analyses on Microcosm’s
         local-area file. That file starts from a copy of this file that keeps every value and weight and adds three
         columns from the Census Bureau’s CPS ASEC: whether each SPM unit reported receiving SNAP, TANF, or WIC. It adds{' '}
-        {usLocalAreaFile.acsHouseholdsRounded} households from the {usLocalAreaFile.acsSurvey} to the copy’s households
-        and fits all of their weights to{' '}
+        {usLocalAreaFile.acsHouseholdsRounded} household-level records from the {usLocalAreaFile.acsSurvey} to the
+        copy’s households and fits all of their weights to{' '}
         {usLocalAreaTargets.total.toLocaleString()} targets of its own: {usLocalAreaTargets.state.toLocaleString()} for
         states and a 2020 Census population target for each of the {usLocalAreaTargets.district.toLocaleString()}{' '}
         districts. The table below lists the national file’s targets.
