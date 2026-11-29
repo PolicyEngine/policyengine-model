@@ -31,7 +31,7 @@ export interface CalibrationLevelCounts {
   national: number;
   state: number;
   district: number;
-  /** Build-internal constraints with no administrative geography */
+  /** Build-internal targets with no administrative geography */
   other: number;
 }
 

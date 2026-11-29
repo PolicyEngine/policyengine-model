@@ -10,10 +10,17 @@
 // - the gate summary: household and weight counts by record source
 //   (spine_composition), person rows, and the reviewed limitations.
 // The build mechanisms follow PolicyEngine/microcosm at the building commit,
-// 766b7c7: tools/_legacy/build_us_acs_multispine_base.py, which loads the ACS
-// records and fills their missing inputs (us_runtime/acs_transfer.py) and
-// geography (us_runtime/puma_ladder.py), and tools/build_us_acs_local_release.py,
-// which calibrates, gates, and packages the file.
+// 766b7c7. The build starts from a copy of the national file, not the file
+// policyengine.py pins: tools/build_us_acs_donor_receipt_qualification.py
+// appends three CPS ASEC receipt columns (person receives_wic, SPM unit
+// receives_snap and receives_tanf) and keeps every other value and weight. The
+// local release manifest's donor_release block names that copy, and its
+// reviewed limitations list the defects the copy carries into the file.
+// tools/_legacy/build_us_acs_multispine_base.py takes the copy as both the
+// transfer donor and the file's non-ACS records, loads the ACS records and
+// fills their missing inputs (us_runtime/acs_transfer.py) and geography
+// (us_runtime/puma_ladder.py); tools/build_us_acs_local_release.py calibrates,
+// gates, and packages the file.
 //
 // src/test/usLocalAreaFile.test.ts checks that the counts add up.
 
@@ -32,7 +39,8 @@ export const usLocalAreaFile = {
   /** Household records from the 2024 ACS 1-year public use microdata. */
   acsHouseholds: 1_529_668,
   acsHouseholdsRounded: '1.53 million',
-  /** The national file's households, which join the ACS records. */
+  /** The national file's households, which join the ACS records from a copy of
+   *  the national file that adds three CPS ASEC receipt columns. */
   nationalHouseholds: 57_240,
   households: 1_586_908,
   people: 3_587_263,

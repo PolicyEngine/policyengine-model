@@ -43,6 +43,12 @@ const STALE_OR_FORBIDDEN = [
   'Total population is held fixed',
   'shares its geography',
   '2024 population estimate',
+  // Corrected by the second review: the build targets the Keogh total (the
+  // solver holds only the weight sum and the 5x cap), the census bands end in
+  // an open 85-and-over band, and CMS counts plan selections.
+  'held at',
+  'five-year age group',
+  'build-internal constraint',
 ];
 
 // Microcosm's pre-August name and the dataset Microcosm replaced as the US
@@ -105,6 +111,8 @@ describe('US pipeline stages describe the national and local-area files', () => 
     const acs = pipelineStages.find((s) => s.id === 'acs-households')!;
     expect(acs.description).toContain(usLocalAreaFile.acsHouseholds.toLocaleString());
     expect(acs.description).toContain(usLocalAreaFile.nationalHouseholds.toLocaleString());
+    expect(acs.description).toMatch(/copy of the national file that keeps every value and weight and adds three columns/);
+    expect(acs.dataSources).toContain('The national file plus CPS ASEC receipt columns (SNAP, TANF, WIC)');
   });
 
   it('quotes the release target counts, not hand-typed ones', () => {
@@ -205,6 +213,24 @@ describe('Target labels', () => {
     expect(labels).toEqual(['EITC returns with three or more qualifying children', 'Returns filed']);
   });
 
+  it('names what the age, marketplace, and Keogh targets measure', () => {
+    const labelsFor = (family: string, concept: string) => [
+      ...new Set(
+        data.targets
+          .filter((r) => r.sourceFamily === family && r.concept === concept)
+          .map(groupLabel),
+      ),
+    ];
+    expect(labelsFor('census_pep', 'population')).toEqual([
+      'Population by age group (five-year bands, then 85 and over)',
+    ]);
+    expect(labelsFor('cms_aca', 'marketplace_enrollment')).toEqual(['Marketplace plan selections']);
+    expect(labelsFor('cms_aca', 'aptc_recipients')).toEqual(['Marketplace plan selections with APTC']);
+    expect(labelsFor('policyengine_build', 'keogh_distributions')).toEqual([
+      'Keogh distributions (target: their total at the starting weights)',
+    ]);
+  });
+
   it('names the population behind restricted IRS figures', () => {
     const agi = data.targets.filter((r) => r.concept === 'adjusted_gross_income').map(groupLabel);
     expect(agi).toContain('Adjusted gross income (itemizing returns)');
@@ -287,6 +313,7 @@ describe('Data pages state which file each analysis runs on', () => {
     expect(text).not.toMatch(RETIRED_NAMES);
     expect(text).toContain(`version ${data.policyenginePackageVersion} of the policyengine Python package`);
     expect(text).toMatch(/state and congressional district analyses on Microcosm’s\s+local-area file/);
+    expect(text).toMatch(/copy of this file that keeps every value and weight and adds three\s+columns/);
     expect(text).toContain(usLocalAreaTargets.total.toLocaleString());
     expect(text).not.toMatch(/filter on this same file/i);
     expect(text).toContain(describeLevels(data.levelCounts));

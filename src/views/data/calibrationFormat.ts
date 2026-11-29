@@ -55,8 +55,10 @@ export function formatConcept(name: string): string {
 // `${sourceFamily}:${sourceTable}:${concept}`, or `${sourceFamily}:${concept}`.
 const GROUP_LABELS: Record<string, string> = {
   'bea:amount': "Proprietors' income",
-  'census_pep:population': 'Population by five-year age group',
+  'census_pep:population': 'Population by age group (five-year bands, then 85 and over)',
   'census_stc:collections': 'State individual income tax collections',
+  'cms_aca:aptc_recipients': 'Marketplace plan selections with APTC',
+  'cms_aca:marketplace_enrollment': 'Marketplace plan selections',
   'cms_medicaid:medicaid_enrollment_substitution':
     'Rhode Island Medicaid enrollment (November 2024; December not reported)',
   'cms_medicare:actual_amount': 'Medicare Part B premiums from enrollees',
@@ -71,12 +73,12 @@ const GROUP_LABELS: Record<string, string> = {
   'irs_soi:Table 4.B. Summary of Items for Taxpayers with Form W-2, by Return and Earner Type, Tax Year 2020:return_count':
     'Returns with Social Security tips on Form W-2',
   'jct:revenue_loss': 'Tax expenditure revenue loss',
-  'policyengine_build:keogh_distributions': 'Keogh distributions (held at base-pool total)',
+  'policyengine_build:keogh_distributions': 'Keogh distributions (target: their total at the starting weights)',
   'ssa:SSA Annual Statistical Supplement 2025 Table 7.B1:payment_amount': 'SSI payments by state',
   'ssa:SSA Annual Statistical Supplement 2025 Table 7.B1:recipient_count': 'SSI recipients by state',
   'ssa:SSA Annual Statistical Supplement 2025 extracted OASDI and SSI target rows:payment_amount':
     'Social Security (OASDI) and SSI payments',
-  'ssa:SSI Monthly Statistics, December 2024, Table 1:recipient_count': 'SSI recipients by age group',
+  'ssa:SSI Monthly Statistics, December 2024, Table 1:recipient_count': 'SSI federal payment recipients by age group',
   'usda_snap:average_monthly_households': 'SNAP households (average monthly)',
   'usda_snap:total_benefits': 'SNAP benefits',
 };
