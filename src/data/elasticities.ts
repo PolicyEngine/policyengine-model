@@ -12,6 +12,7 @@ export interface ElasticityDefaults {
   capitalGainsTransitory: number;
 }
 
+// CBO sensitivity estimates. PolicyEngine US defaults to zero for these responses.
 export const cboDefaults: ElasticityDefaults = {
   incomeElasticity: { lower: -0.10, central: -0.05, higher: 0.00 },
   substitutionElasticities: [
@@ -58,12 +59,12 @@ export const UK_BEHAVIOURAL_REPORT_URL = 'https://www.policyengine.org/uk/resear
 
 export const OBR_LABOUR_SUPPLY_NOTE_URL = 'https://obr.uk/docs/dlm_uploads/NICS-Cut-Impact-on-Labour-Supply-Note.pdf';
 
-export const BLOG_URL = 'https://policyengine.org/us/research/us-behavioral-responses';
+export const BLOG_URL = 'https://www.policyengine.org/us/research/us-behavioral-responses';
 
 export const sources = {
   laborSupply: 'CBO, "How the Supply of Labor Responds to Changes in Fiscal Policy" (2012)',
   elasticityReview: 'CBO, "A Review of Recent Research on Labor Supply Elasticities" (Working Paper 2012-12)',
-  capitalGains: 'CBO, "New Evidence on the Tax Elasticity of Capital Gains" (Working Paper 2012-09)',
+  capitalGains: 'CBO, "New Evidence on the Tax Elasticity of Capital Gains" (Working Paper 2012-09). PolicyEngine US defaults to zero for the capital gains response.',
   ukCapitalGains: 'Advani, Lonsdale and Summers (2024), "Reforming Capital Gains Tax", CenTax, pages 36-37',
 };
 
