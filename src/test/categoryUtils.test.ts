@@ -9,7 +9,7 @@ import {
   type Level,
 } from '../components/shared/categoryUtils';
 import { STATE_NAMES } from '../data/programStatus';
-import { paths as usParameterPaths } from './fixtures/usParameterPaths.json';
+import { pathsByLevel } from './fixtures/usParameterPaths.json';
 
 type PathCase<Expected extends string = string> = [path: string | null, expected: Expected];
 
@@ -83,10 +83,6 @@ describe('getSubGroup', () => {
     ['gov.states.generality.x', 'Other'],
     ['gov.states.unemploymentx.x', 'Other'],
     ['gov.states.workersx.x', 'Other'],
-    // These parameter paths apply across states or localities.
-    ['gov.states.household.state_eitcs', 'Cross-state'],
-    ['gov.local.md.flat_rate', 'MD'],
-    ['gov.local.tax.assessment_rate', 'tax'],
   ];
   it.fails.each(jurisdictionCases)('groups %j under %j', (path, expected) => {
     expect(getSubGroup(path)).toBe(expected);
@@ -186,13 +182,45 @@ it('lists each US level once, in the order specified by its config', () => {
 });
 
 describe('PolicyEngine US parameter paths', () => {
+  const sampleCases = Object.entries(pathsByLevel).flatMap(([level, groups]) =>
+    Object.entries(groups).flatMap(([subgroup, paths]) =>
+      paths.map((path) => ({ path, level, subgroup })),
+    ),
+  );
+  const paths = sampleCases.map(({ path }) => path);
+  // These shared parameters fall through to the wrong subgroup today.
+  const subgroupFailures = new Set([
+    'gov.states.household.state_eitcs',
+    'gov.local.md.flat_rate',
+    'gov.local.tax.assessment_rate',
+  ]);
+
   it('contains at least 200 distinct sampled paths', () => {
-    expect(usParameterPaths.length).toBeGreaterThanOrEqual(200);
-    expect(new Set(usParameterPaths).size).toBe(usParameterPaths.length);
+    expect(paths.length).toBeGreaterThanOrEqual(200);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toEqual(expect.arrayContaining([...subgroupFailures]));
   });
 
+  it.each(sampleCases)('classifies $path as $level', ({ path, level }) => {
+    expect(getLevel(path)).toBe(level);
+  });
+
+  it.each(sampleCases.filter(({ path }) => !subgroupFailures.has(path)))(
+    'groups $path under $subgroup',
+    ({ path, subgroup }) => {
+      expect(getSubGroup(path)).toBe(subgroup);
+    },
+  );
+
+  it.fails.each(sampleCases.filter(({ path }) => subgroupFailures.has(path)))(
+    'groups $path under $subgroup',
+    ({ path, subgroup }) => {
+      expect(getSubGroup(path)).toBe(subgroup);
+    },
+  );
+
   it('gives each sampled path a non-empty subgroup label', () => {
-    for (const path of usParameterPaths) {
+    for (const path of paths) {
       expect(getSubGroupLabel(getSubGroup(path), getLevel(path)), path).toMatch(/\S/);
     }
   });
