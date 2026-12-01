@@ -17,6 +17,9 @@ it('displays the US sensitivity estimates with their labels', () => {
   const substitution = within(
     screen.getByRole('heading', { name: 'Substitution elasticity by income decile' }).parentElement!,
   );
+  expect(substitution.getByText(/Primary earners by earnings decile/)).toHaveTextContent(
+    'CBO, "How the Supply of Labor Responds to Changes in Fiscal Policy" (2012), Table 1.',
+  );
   const [heading, ...deciles] = within(substitution.getByRole('table')).getAllByRole('row');
   expect(within(heading).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
     'Decile', 'Lower', 'Central', 'Upper',
@@ -24,11 +27,11 @@ it('displays the US sensitivity estimates with their labels', () => {
   expect(deciles.map(row => within(row).getAllByRole('cell').map(cell => cell.textContent))).toEqual([
     ['0-10%', '0.15', '0.31', '0.47'],
     ['10-20%', '0.15', '0.28', '0.42'],
-    ['20-30%', '0.15', '0.28', '0.42'],
+    ['20-30%', '0.15', '0.27', '0.38'],
     ['30-40%', '0.15', '0.27', '0.38'],
-    ['40-50%', '0.15', '0.27', '0.38'],
+    ['40-50%', '0.15', '0.25', '0.35'],
     ['50-60%', '0.15', '0.25', '0.35'],
-    ['60-70%', '0.15', '0.25', '0.35'],
+    ['60-70%', '0.15', '0.22', '0.29'],
     ['70-80%', '0.15', '0.22', '0.29'],
     ['80-90%', '0.15', '0.22', '0.29'],
     ['90-100%', '0.15', '0.22', '0.29'],

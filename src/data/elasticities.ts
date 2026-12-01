@@ -18,11 +18,11 @@ export const cboDefaults: ElasticityDefaults = {
   substitutionElasticities: [
     { decile: '0-10%', lower: 0.15, central: 0.31, higher: 0.47 },
     { decile: '10-20%', lower: 0.15, central: 0.28, higher: 0.42 },
-    { decile: '20-30%', lower: 0.15, central: 0.28, higher: 0.42 },
+    { decile: '20-30%', lower: 0.15, central: 0.27, higher: 0.38 },
     { decile: '30-40%', lower: 0.15, central: 0.27, higher: 0.38 },
-    { decile: '40-50%', lower: 0.15, central: 0.27, higher: 0.38 },
+    { decile: '40-50%', lower: 0.15, central: 0.25, higher: 0.35 },
     { decile: '50-60%', lower: 0.15, central: 0.25, higher: 0.35 },
-    { decile: '60-70%', lower: 0.15, central: 0.25, higher: 0.35 },
+    { decile: '60-70%', lower: 0.15, central: 0.22, higher: 0.29 },
     { decile: '70-80%', lower: 0.15, central: 0.22, higher: 0.29 },
     { decile: '80-90%', lower: 0.15, central: 0.22, higher: 0.29 },
     { decile: '90-100%', lower: 0.15, central: 0.22, higher: 0.29 },
@@ -63,7 +63,7 @@ export const BLOG_URL = 'https://www.policyengine.org/us/research/us-behavioral-
 
 export const sources = {
   laborSupply: 'CBO, "How the Supply of Labor Responds to Changes in Fiscal Policy" (2012)',
-  elasticityReview: 'CBO, "A Review of Recent Research on Labor Supply Elasticities" (Working Paper 2012-12)',
+  elasticityReview: 'Primary earners by earnings decile. CBO, "How the Supply of Labor Responds to Changes in Fiscal Policy" (2012), Table 1.',
   capitalGains: 'CBO, "New Evidence on the Tax Elasticity of Capital Gains" (Working Paper 2012-09). PolicyEngine US defaults to zero for the capital gains response.',
   ukCapitalGains: 'Advani, Lonsdale and Summers (2024), "Reforming Capital Gains Tax", CenTax, pages 36-37',
 };
