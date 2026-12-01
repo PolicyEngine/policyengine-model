@@ -14,7 +14,10 @@ it('displays the US sensitivity estimates with their labels', () => {
   }
 
   // policyengine_us/parameters/gov/simulation/labor_supply_responses/elasticities/substitution.yaml
-  const [heading, ...deciles] = within(screen.getByRole('table')).getAllByRole('row');
+  const substitution = within(
+    screen.getByRole('heading', { name: 'Substitution elasticity by income decile' }).parentElement!,
+  );
+  const [heading, ...deciles] = within(substitution.getByRole('table')).getAllByRole('row');
   expect(within(heading).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
     'Decile', 'Lower', 'Central', 'Upper',
   ]);
