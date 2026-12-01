@@ -23,9 +23,8 @@ import { NextRequest, NextResponse } from 'next/server';
  *
  * Legacy `/comparison/*` URLs (from before the comparison was unified
  * into the model page via `?compare=`) are redirected to their new
- * model-section homes here so middleware fires before the next.config
- * `redirects()` (which only runs after middleware rewrites — too late
- * to redirect a country-prefixed path).
+ * model-section homes here for country-prefixed URLs. The unprefixed
+ * URLs are handled by next.config redirects.
  */
 
 /**
@@ -33,7 +32,7 @@ import { NextRequest, NextResponse } from 'next/server';
  * Keep in sync with the `redirects()` block in `next.config.ts`, which
  * handles the same paths when no country prefix is present.
  */
-const LEGACY_COMPARISON_DESTINATIONS: Record<string, string> = {
+export const LEGACY_COMPARISON_DESTINATIONS: Record<string, string> = {
   '/comparison': '/?compare=all',
   '/comparison/coverage': '/rules/coverage?compare=all',
   '/comparison/modeling': '/?compare=all',
@@ -48,9 +47,7 @@ export function proxy(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
   const match = pathname.match(/^\/(us|uk)(\/.*)?$/);
 
-  // 1. No country prefix → fall through to next.config redirects /
-  //    static routing. Country-less legacy `/comparison/*` redirects
-  //    live in next.config.ts.
+  // 1. Unprefixed requests fall through with their original headers.
   if (!match) return NextResponse.next();
 
   const country = match[1];
@@ -62,16 +59,12 @@ export function proxy(req: NextRequest) {
     : rawRest;
   const publicBase = hasModelMount ? `/${country}/model` : `/${country}`;
 
-  // 2. Country-prefixed legacy `/{country}/comparison/*` paths: emit
-  //    a 308 to the country-preserved new path. (next.config redirects
-  //    can't see country-prefixed paths because this middleware would
-  //    have already stripped the prefix below.)
-  if (LEGACY_COMPARISON_DESTINATIONS[rest]) {
-    const dest = LEGACY_COMPARISON_DESTINATIONS[rest];
-    const target = `${publicBase}${dest}`;
-    const url = req.nextUrl.clone();
-    const [path, query] = target.split('?');
-    url.pathname = path;
+  // 2. Legacy comparison links redirect within their original mount.
+  const dest = LEGACY_COMPARISON_DESTINATIONS[rest.replace(/\/$/, '')];
+  if (dest) {
+    const url = new URL(req.url);
+    const [path, query] = dest.split('?');
+    url.pathname = `${publicBase}${path}`.replace(/\/$/, '');
     // Merge the legacy `?compare=all` into existing search params.
     if (query) {
       for (const [k, v] of new URLSearchParams(query)) {
