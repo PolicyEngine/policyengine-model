@@ -283,7 +283,10 @@ describe('registry snapshot fetch script', () => {
       .resolves.toBeUndefined();
     expect(existsSync(snapshotPath)).toBe(false);
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('registry snapshot skipped'));
-    expect(requestedUrls(fetchImpl)).not.toContain(dashboardMetadataUrl('uk'));
+    // The UK module map reads the API version on its own; with no version it
+    // is skipped, and no earlier map survives.
+    expect(existsSync(join(outputDir, 'variable-modules-uk.json'))).toBe(false);
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('variable module map skipped'));
     expect(requestedUrls(fetchImpl)).not.toContain('https://api.policyengine.org/uk/metadata');
   });
 });

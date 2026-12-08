@@ -1,0 +1,111 @@
+import { gzipSync } from 'node:zlib';
+import { describe, expect, it, vi } from 'vitest';
+import { extractVariableModules } from '../../scripts/variable-modules.js';
+import { fetchVariableModuleSnapshot } from '../../scripts/fetch-metadata.js';
+import { variableArchive } from './fixtures/variableArchive';
+
+const archivePrefix = 'policyengine-uk-commit/policyengine_uk/variables/';
+const files = [
+  { path: `${archivePrefix}gov/hmrc/income_tax/charges/child_benefit_hitc.py`, contents: 'class CB_HITC(Variable):\n    pass\n' },
+  { path: `${archivePrefix}gov/hmrc/student_loans/student_loan_repayment.py`, contents: 'class student_loan_repayment(Variable):\n    pass\n\nclass has_student_loan(Variable):\n    pass\n\nclass student_loan_interest_rate(Variable):\n    pass\n' },
+  { path: `${archivePrefix}gov/dwp/afip.py`, contents: 'class armed_forces_independence_payment(Variable):\n    pass\n' },
+  { path: `${archivePrefix}gov/dwp/jsa.py`, contents: 'class jsa(Variable):\n    pass\n' },
+  { path: `${archivePrefix}gov/dwp/multiline.py`, contents: 'class multiline_class(\n    Variable\n):\n    pass\n' },
+  { path: `${archivePrefix}gov/dwp/__init__.py`, contents: '' },
+  { path: 'policyengine-uk-commit/tests/example.py', contents: 'class not_a_model_variable(Variable):\n    pass\n' },
+];
+
+describe('UK class-to-module snapshot', () => {
+  it('maps exact class names, multiple classes per file, and multiline declarations', () => {
+    const tree = extractVariableModules('uk', variableArchive(files));
+    expect(tree.modules).toEqual({
+      CB_HITC: 'gov.hmrc.income_tax.charges.child_benefit_hitc',
+      student_loan_repayment: 'gov.hmrc.student_loans.student_loan_repayment',
+      has_student_loan: 'gov.hmrc.student_loans.student_loan_repayment',
+      student_loan_interest_rate: 'gov.hmrc.student_loans.student_loan_repayment',
+      armed_forces_independence_payment: 'gov.dwp.afip',
+      jsa: 'gov.dwp.jsa',
+      multiline_class: 'gov.dwp.multiline',
+    });
+    expect(tree.paths).toHaveLength(5);
+    expect(tree.modules).not.toHaveProperty('JSA');
+    expect(tree.modules).not.toHaveProperty('afip');
+    expect(tree.modules).not.toHaveProperty('not_a_model_variable');
+    for (const moduleName of Object.values(tree.modules) as string[]) {
+      expect(tree.paths).toContain(`${moduleName.replace(/\./g, '/')}.py`);
+    }
+  });
+
+  it('supports USTAR prefixes and PAX and GNU long file names', () => {
+    const longPath = `${archivePrefix}gov/dwp/${'long_directory_'.repeat(6)}/example.py`;
+    const record = `path=${longPath}\n`;
+    let length = Buffer.byteLength(record) + 3;
+    while (length !== Buffer.byteLength(record) + String(length).length + 1) {
+      length = Buffer.byteLength(record) + String(length).length + 1;
+    }
+    const tree = extractVariableModules('uk', variableArchive([
+      { path: 'example.py', prefix: `${archivePrefix}gov/hmrc`, contents: 'class prefix_variable(Variable):\n    pass\n' },
+      { path: 'pax-header', type: 'x', contents: `${length} ${record}` },
+      { path: 'placeholder.py', contents: 'class pax_variable(Variable):\n    pass\n' },
+      { path: '././@LongLink', type: 'L', contents: longPath.replace('example.py', 'gnu.py') + '\0' },
+      { path: 'placeholder.py', contents: 'class gnu_variable(Variable):\n    pass\n' },
+    ]));
+    expect(tree.paths).toContain('gov/hmrc/example.py');
+    expect(tree.paths).toContain(longPath.slice(archivePrefix.length));
+    expect(tree.paths).toContain(longPath.slice(archivePrefix.length).replace('example.py', 'gnu.py'));
+    expect(tree.modules).toHaveProperty('prefix_variable', 'gov.hmrc.example');
+    expect(tree.modules).toHaveProperty('pax_variable');
+    expect(tree.modules).toHaveProperty('gnu_variable');
+  });
+
+  it('omits ambiguous names and rejects incomplete or unrelated archives', () => {
+    const tree = extractVariableModules('uk', variableArchive([
+      { path: `${archivePrefix}gov/a.py`, contents: 'class duplicate(Variable):\n    pass\n' },
+      { path: `${archivePrefix}gov/b.py`, contents: 'class duplicate(Variable):\n    pass\n' },
+    ]));
+    expect(tree.modules).toEqual({});
+    expect(() => extractVariableModules('uk', Buffer.alloc(100))).toThrow('Truncated');
+    expect(() => extractVariableModules('uk', variableArchive(files).subarray(0, 520))).toThrow('Truncated');
+    expect(() => extractVariableModules('us', variableArchive(files))).toThrow('no variable declarations');
+  });
+
+  const repo = 'PolicyEngine/policyengine-uk';
+  const tagCommit = 'b'.repeat(40);
+  const metadataUrl = 'https://www.policyengine.org/api/metadata/uk';
+  const routes = (overrides: Record<string, unknown> = {}) => {
+    const all: Record<string, unknown> = {
+      // The dashboard API's envelope around the Public API's metadata result.
+      [metadataUrl]: { status: 'ok', message: null, result: { version: '2.130.1' } },
+      [`https://api.github.com/repos/${repo}/git/ref/tags/2.130.1`]: { object: { type: 'tag', sha: 'tagobject' } },
+      [`https://api.github.com/repos/${repo}/git/tags/tagobject`]: { object: { type: 'commit', sha: tagCommit } },
+      [`https://codeload.github.com/${repo}/tar.gz/${tagCommit}`]: new Response(gzipSync(variableArchive(files))),
+      ...overrides,
+    };
+    return vi.fn<typeof fetch>(async input => {
+      const value = all[String(input)];
+      if (value === undefined) throw new Error(`Unexpected request: ${input}`);
+      if (value instanceof Response) return value;
+      return new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
+    });
+  };
+
+  it('maps classes from the release the API serves, and records its repository, version and commit', async () => {
+    const fetchImpl = routes();
+    const snapshot = await fetchVariableModuleSnapshot('uk', repo, fetchImpl);
+    expect(snapshot.source).toEqual({ repo, version: '2.130.1', commit: tagCommit });
+    expect(snapshot.modules).toMatchObject({
+      CB_HITC: 'gov.hmrc.income_tax.charges.child_benefit_hitc',
+      armed_forces_independence_payment: 'gov.dwp.afip',
+    });
+    expect(fetchImpl.mock.calls.map(([input]) => String(input))).not.toContain('https://api.policyengine.org/uk/metadata');
+  });
+
+  it('refuses a map when the API reports no version or the tag names no commit', async () => {
+    await expect(fetchVariableModuleSnapshot('uk', repo, routes({
+      [metadataUrl]: { status: 'ok', message: null, result: {} },
+    }))).rejects.toThrow('no package version');
+    await expect(fetchVariableModuleSnapshot('uk', repo, routes({
+      [`https://api.github.com/repos/${repo}/git/ref/tags/2.130.1`]: { object: { type: 'tree', sha: 'x' } },
+    }))).rejects.toThrow('does not resolve to a commit');
+  });
+});
