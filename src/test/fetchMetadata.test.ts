@@ -60,10 +60,11 @@ describe('fetchMetadata through the dashboard API', () => {
     await fetchMetadata('uk').catch(() => null);
     await fetchMetadataRaw('uk').catch(() => null);
 
-    // Then
-    expect(vi.mocked(fetch).mock.calls.map(([input]) => String(input))).toEqual([
-      DASHBOARD_API_METADATA_URL,
-    ]);
+    // Then: one dashboard API read; the only other request is the UK module
+    // map, a static file this app serves.
+    const requested = vi.mocked(fetch).mock.calls.map(([input]) => String(input));
+    expect(requested.filter((url) => url === DASHBOARD_API_METADATA_URL)).toHaveLength(1);
+    expect(requested.filter((url) => url !== DASHBOARD_API_METADATA_URL)).toEqual(['/variable-modules-uk.json']);
   });
 
   it('given a country the dashboard API does not serve then it refuses without a request', async () => {
@@ -90,5 +91,54 @@ describe('fetchMetadata through the dashboard API', () => {
 
     // Then
     await expect(reading).rejects.toThrow('The Public API did not answer in time.');
+  });
+});
+
+describe('UK variable modules from the build-time map', () => {
+  const modules = {
+    CB_HITC: 'gov.hmrc.income_tax.charges.child_benefit_hitc',
+    armed_forces_independence_payment: 'gov.dwp.afip',
+  };
+  const snapshot = { source: { repo: 'PolicyEngine/policyengine-uk', version: '2.40.0', commit: 'a'.repeat(40) }, modules };
+  const variables = { CB_HITC: { label: 'HITC', moduleName: '' }, armed_forces_independence_payment: { label: 'AFIP', moduleName: '' } };
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function loadUk(served: unknown) {
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      if (String(input) === DASHBOARD_API_METADATA_URL) {
+        return jsonAnswer({ status: 'ok', message: null, result: { version: '2.40.0', variables, parameters: {} } });
+      }
+      if (String(input) === '/variable-modules-uk.json') {
+        if (served instanceof Error) throw served;
+        return jsonAnswer(served);
+      }
+      throw new TypeError(`Failed to fetch ${String(input)}`);
+    });
+    const { fetchMetadata } = await import('../data/fetchMetadata');
+    return fetchMetadata('uk');
+  }
+
+  it('files UK variables by the map when it comes from the release the API serves', async () => {
+    const metadata = await loadUk(snapshot);
+    for (const [name, moduleName] of Object.entries(modules)) expect(metadata.variables[name].moduleName).toBe(moduleName);
+  });
+
+  it.each([
+    ['a map for another version', { ...snapshot, source: { ...snapshot.source, version: '2.41.0' } }],
+    ['a map from another repository', { ...snapshot, source: { ...snapshot.source, repo: 'someone/fork' } }],
+    ['a map with no provenance', { modules }],
+    ['a map with no commit', { ...snapshot, source: { repo: snapshot.source.repo, version: '2.40.0' } }],
+    ['an unavailable map', new Error('offline')],
+  ])('leaves UK variables unclassified given %s', async (_, served) => {
+    const metadata = await loadUk(served);
+    for (const v of Object.values(metadata.variables)) expect(v.moduleName).toBe('');
   });
 });
