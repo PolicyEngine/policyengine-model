@@ -48,7 +48,9 @@ describe('Capital gains elasticity', () => {
     render(<BehavioralResponses country="us" />);
     expect(screen.getByText(cboDefaults.capitalGainsPersistent.toFixed(2))).toBeInTheDocument();
     expect(screen.getByText(cboDefaults.capitalGainsTransitory.toFixed(2))).toBeInTheDocument();
-    expect(screen.getByText(sources.capitalGains)).toBeInTheDocument();
+    expect(screen.getByText(sources.capitalGains)).toHaveTextContent(
+      'PolicyEngine US defaults to zero for the capital gains response.',
+    );
     expect(screen.queryByText(/scales each person’s/)).toBeNull();
   });
 });
@@ -78,7 +80,10 @@ describe('Labour supply responses', () => {
     expect(screen.getByText('CBO preset elasticity parameters')).toBeInTheDocument();
     expect(screen.getByText('Substitution elasticity by income decile')).toBeInTheDocument();
     expect(screen.getByText(sources.laborSupply)).toBeInTheDocument();
-    expect(container.querySelector(`a[href="${BLOG_URL}"]`)).toHaveTextContent('Read our full methodology');
+    expect(screen.getByRole('link', { name: /Read our full methodology/ })).toHaveAttribute(
+      'href',
+      'https://www.policyengine.org/us/research/us-behavioral-responses',
+    );
     expect(container.textContent).toContain('responses using the elasticity of taxable income framework');
     expect(screen.queryByText('Labour supply elasticities')).toBeNull();
   });
