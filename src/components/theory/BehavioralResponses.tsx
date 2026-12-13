@@ -4,6 +4,11 @@ import { cboDefaults, BLOG_URL, sources, ukCapitalGains, UK_CAPITAL_GAINS_SOURCE
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import type { Country } from '../../hooks/useCountry';
 
+// The budget chart plots weekly amounts, so its axis shows whole currency units rather than thousands.
+export function formatAxisAmount(value: number, currencySymbol: string) {
+  return `${currencySymbol}${Number(value).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+}
+
 function generateBudgetData(substitutionElasticity: number, incomeElasticity: number) {
   const data = [];
   const wage = 25;
@@ -82,7 +87,7 @@ export default function BehavioralResponses({ country = 'us' }: { country?: Coun
             <LineChart data={budgetData}>
               <CartesianGrid strokeDasharray="3 3" stroke={colors.border.light} />
               <XAxis dataKey="hours" label={{ value: 'Hours worked per week', position: 'bottom', offset: -5, style: { fontSize: 12, fill: colors.text.secondary, fontFamily: typography.fontFamily.primary } }} tick={{ fontSize: 11, fill: colors.text.tertiary }} />
-              <YAxis tickFormatter={(v) => `${currencySymbol}${Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`} tick={{ fontSize: 11, fill: colors.text.tertiary }} label={{ value: 'After-tax income per week', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 12, fill: colors.text.secondary, fontFamily: typography.fontFamily.primary } }} />
+              <YAxis tickFormatter={(v) => formatAxisAmount(v, currencySymbol)} tick={{ fontSize: 11, fill: colors.text.tertiary }} label={{ value: 'After-tax income per week', angle: -90, position: 'insideLeft', offset: 10, textAnchor: 'middle', style: { fontSize: 12, fill: colors.text.secondary, fontFamily: typography.fontFamily.primary } }} />
               <Tooltip formatter={(value) => [`${currencySymbol}${Number(value).toLocaleString()}`, '']} contentStyle={{ borderRadius: spacing.radius.md, border: `1px solid ${colors.border.light}`, fontFamily: typography.fontFamily.primary, fontSize: 12 }} />
               <ReferenceLine x={40} stroke={colors.gray[300]} strokeDasharray="5 5" />
               <Line type="monotone" dataKey="baseline" stroke={colors.gray[400]} strokeWidth={2} dot={false} name="Baseline" />
