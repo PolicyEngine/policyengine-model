@@ -11,7 +11,10 @@ export type Level =
 export type TaxonomyCountry = 'us' | 'uk' | string;
 
 // UK parameter and variable roots under gov.*, grouped by who sets them.
-const UK_DEVOLVED = new Set(['revenue_scotland', 'social_security_scotland', 'scottish_government', 'wra']);
+const UK_DEVOLVED = new Set([
+  'revenue_scotland', 'social_security_scotland', 'scottish_government',
+  'wra', 'welsh_government', 'dfc',
+]);
 const UK_ASSUMPTIONS = new Set(['economic_assumptions', 'simulation', 'dynamic', 'indices', 'benefit_uprating_cpi']);
 const UK_GOVERNMENT_TOTALS = new Set(['gov_tax', 'gov_spending', 'gov_balance']);
 
@@ -110,6 +113,8 @@ const UK_SUBGROUP_LABELS: Record<string, string> = {
   social_security_scotland: 'Social Security Scotland',
   scottish_government: 'Scottish Government',
   wra: 'Welsh Revenue Authority',
+  welsh_government: 'Welsh Government',
+  dfc: 'Department for Communities (NI)',
   economic_assumptions: 'Economic assumptions',
   simulation: 'Simulation settings',
   dynamic: 'Dynamic response settings',
@@ -146,6 +151,8 @@ const UK_SUBGROUP_DESCRIPTIONS: Record<string, string> = {
   social_security_scotland: 'Scottish Child Payment, Pension Age Winter Heating Payment, and Carer Support Payment',
   scottish_government: 'Funded early learning and childcare',
   wra: 'Land Transaction Tax in Wales',
+  welsh_government: 'Childcare Offer for Wales',
+  dfc: 'Local Housing Allowance rates for Northern Ireland',
   economic_assumptions: 'Forecasts used to uprate incomes, prices, and benefits',
   simulation: 'Behavioural response elasticities and other simulation settings',
   demographic: 'Age, family, disability, and household composition',
@@ -259,8 +266,8 @@ export const LEVEL_CONFIG: Record<Level, LevelInfo> = {
   local:     { label: 'Local',            description: 'City and county programs',                                          color: '#2C7A7B', order: 2 },
   territory: { label: 'Territories',      description: 'Puerto Rico and other US territories',                              color: '#2C7A7B', order: 3 },
   uk_government:   { label: 'UK government',      description: 'HMRC, DWP, DfE, DfT, HM Treasury, and other UK departments',                   color: '#2C7A7B', order: 0 },
-  devolved:        { label: 'Devolved',           description: 'Revenue Scotland, Social Security Scotland, the Scottish Government, and the Welsh Revenue Authority', color: '#2C7A7B', order: 1 },
-  local_authority: { label: 'Local authorities',  description: 'Council Tax Reduction schemes and Northern Ireland domestic rates',            color: '#2C7A7B', order: 2 },
+  devolved:        { label: 'Devolved',           description: 'Revenue Scotland, Social Security Scotland, the Scottish Government, the Welsh Revenue Authority, the Welsh Government and Northern Ireland’s Department for Communities', color: '#2C7A7B', order: 1 },
+  local_authority: { label: 'Local authorities',  description: 'Council Tax, Council Tax Reduction schemes and Northern Ireland domestic rates', color: '#2C7A7B', order: 2 },
   assumptions:     { label: 'Assumptions and settings', description: 'Economic forecasts, uprating indices, and simulation settings',          color: '#475569', order: 4 },
   unclassified:    { label: 'Unclassified variables', description: 'Variables whose source module is unknown or outside the recognised groups', color: colors.secondary[600], order: 6 },
   reform:    { label: 'Reforms',          description: 'Contributed reform proposals and policy experiments',               color: '#2C7A7B', order: 4 },

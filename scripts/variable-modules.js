@@ -20,12 +20,31 @@ function paxPath(contents) {
   return path;
 }
 
+function verifyHeaderChecksum(header) {
+  // Tar counts all eight bytes of the checksum field as spaces.
+  const field = header.toString('latin1', 148, 156);
+  const checksum = header.reduce((sum, byte, index) =>
+    sum + (index >= 148 && index < 156 ? 0x20 : byte), 0);
+  if (!/^ *[0-7]+[\0 ]*$/.test(field) || parseInt(field, 8) !== checksum) {
+    throw new Error('Invalid archive header checksum');
+  }
+}
+
 function* tarFiles(tar) {
+  const zeroBlock = Buffer.alloc(512);
+  let pendingExtension = false;
   let nextPath;
   for (let offset = 0; offset < tar.length;) {
     if (offset + 512 > tar.length) throw new Error('Truncated archive header');
     const header = tar.subarray(offset, offset + 512);
-    if (header.every(byte => byte === 0)) return;
+    if (header.equals(zeroBlock)) {
+      if (!tar.subarray(offset + 512, offset + 1024).equals(zeroBlock)) {
+        throw new Error('Invalid archive terminator');
+      }
+      if (pendingExtension) throw new Error('Dangling archive extension record');
+      return;
+    }
+    verifyHeaderChecksum(header);
     const sizeField = readString(header, 124, 12).trim();
     if (!/^[0-7]+$/.test(sizeField)) throw new Error('Invalid archive file size');
     const size = parseInt(sizeField, 8);
@@ -39,19 +58,18 @@ function* tarFiles(tar) {
     const name = readString(header, 0, 100);
     offset = paddedEnd;
 
-    if (type === 'x') {
-      nextPath = paxPath(contents) ?? nextPath;
+    // Even a PAX or GNU extension without a path needs a following member.
+    pendingExtension = type === 'x' || type === 'g' || type === 'L' || type === 'K';
+    if (pendingExtension) {
+      if (type === 'x') nextPath = paxPath(contents) ?? nextPath;
+      if (type === 'L') nextPath = readString(contents, 0, contents.length).replace(/\n$/, '');
       continue;
     }
-    if (type === 'L') {
-      nextPath = readString(contents, 0, contents.length).replace(/\n$/, '');
-      continue;
-    }
-    if (type === 'g') continue;
     const path = nextPath ?? (prefix ? `${prefix}/${name}` : name);
     nextPath = undefined;
     if (type === '0' || type === '') yield { path, contents };
   }
+  throw new Error('Truncated archive: missing terminator');
 }
 
 /**

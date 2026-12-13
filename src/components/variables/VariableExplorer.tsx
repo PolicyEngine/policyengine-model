@@ -62,7 +62,7 @@ function getVarFolderContents(
   folders: { segment: string; fullPath: string; varCount: number }[];
   directVars: Variable[];
 } {
-  const prefixDot = prefix + '.';
+  const prefixDot = prefix ? prefix + '.' : '';
   const folderCounts = new Map<string, number>();
   const directVars: Variable[] = [];
 
@@ -80,7 +80,7 @@ function getVarFolderContents(
   }
 
   const folders = [...folderCounts.entries()]
-    .map(([segment, varCount]) => ({ segment, fullPath: `${prefix}.${segment}`, varCount }))
+    .map(([segment, varCount]) => ({ segment, fullPath: prefixDot + segment, varCount }))
     .sort((a, b) => a.segment.localeCompare(b.segment));
 
   return { folders, directVars: directVars.sort((a, b) => a.label.localeCompare(b.label)) };
@@ -307,7 +307,7 @@ function FolderContentsView({
           <div className="tw:flex tw:flex-col" style={{ gap: spacing.sm }}>
             {visibleVars.map((v) => (
               <div key={v.name}>
-                <VariableCard variable={v} isSelected={selectedVar === v.name} onClick={() => onVarSelect(v.name)} />
+                <VariableCard variable={v} country={country} isSelected={selectedVar === v.name} onClick={() => onVarSelect(v.name)} />
                 <AnimatePresence>
                   {selectedVar === v.name && (
                     <VariableDetail variable={v} variables={allVariables} parameters={parameters} country={country} onViewFlowchart={onViewFlowchart} />
@@ -337,12 +337,14 @@ export default function VariableExplorer({ variables, parameters, country, onVie
   const debouncedSearch = useDebounce(search, 200);
   const isSearching = !!debouncedSearch;
 
-  // All variables (hidden_input + contrib excluded), sorted
+  // Only the US explorer excludes contrib and gov.puf modules.
   const allVariables = useMemo(() => {
     return Object.values(variables)
-      .filter((v) => !v.hidden_input && !v.moduleName?.startsWith('contrib') && !v.moduleName?.startsWith('gov.puf'))
+      .filter((v) => !v.hidden_input && (
+        country !== 'us' || (!v.moduleName?.startsWith('contrib') && !v.moduleName?.startsWith('gov.puf'))
+      ))
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [variables]);
+  }, [variables, country]);
 
   // Count per level
   const levelCounts = useMemo(() => {
@@ -408,9 +410,8 @@ export default function VariableExplorer({ variables, parameters, country, onVie
 
   // Folder contents at current level
   const folderContents = useMemo(() => {
-    if (!activeSubGroup) return { folders: [], directVars: [] };
+    if (!activeSubGroup || (country === 'us' && !currentFolder)) return { folders: [], directVars: [] };
     if (country === 'uk' && activeLevel === 'unclassified') return { folders: [], directVars: subGroupVars };
-    if (!currentFolder) return { folders: [], directVars: [] };
     return getVarFolderContents(subGroupVars, currentFolder);
   }, [subGroupVars, currentFolder, activeSubGroup, activeLevel, country]);
 
@@ -553,7 +554,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
           <div className="tw:flex tw:flex-col" style={{ gap: spacing.sm }}>
             {visibleFlat.map((v) => (
               <div key={v.name}>
-                <VariableCard variable={v} isSelected={selectedVar === v.name} onClick={() => handleSelect(v.name)} />
+                <VariableCard variable={v} country={country} isSelected={selectedVar === v.name} onClick={() => handleSelect(v.name)} />
                 <AnimatePresence>
                   {selectedVar === v.name && (
                     <VariableDetail variable={v} variables={variables} parameters={parameters} country={country} onViewFlowchart={onViewFlowchart} />

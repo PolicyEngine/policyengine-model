@@ -15,6 +15,8 @@ describe('UK parameter and variable taxonomy', () => {
     ['gov.dwp.universal_credit.elements.standard_allowance', 'uk_government', 'dwp', 'Department for Work and Pensions (DWP)'],
     ['gov.social_security_scotland.scottish_child_payment.amount', 'devolved', 'social_security_scotland', 'Social Security Scotland'],
     ['gov.wra.land_transaction_tax.rates', 'devolved', 'wra', 'Welsh Revenue Authority'],
+    ['gov.welsh_government.childcare_offer', 'devolved', 'welsh_government', 'Welsh Government'],
+    ['gov.dfc', 'devolved', 'dfc', 'Department for Communities (NI)'],
     ['gov.local_authorities.domestic_rates.rates', 'local_authority', 'domestic_rates', 'Northern Ireland domestic rates'],
     ['gov.local_authorities.newham.council_tax_reduction.max', 'local_authority', 'newham', 'Newham'],
     ['gov.economic_assumptions.yoy_growth.obr.cpi', 'assumptions', 'economic_assumptions', 'Economic assumptions'],
@@ -31,6 +33,19 @@ describe('UK parameter and variable taxonomy', () => {
     expect(getLevel(path, 'uk')).toBe(level);
     expect(getSubGroup(path, 'uk')).toBe(group);
     expect(getSubGroupLabel(group, level as Level, 'uk')).toBe(label);
+  });
+
+  it('names and describes the Welsh Government and Northern Ireland’s Department for Communities', () => {
+    const { description } = levelConfig('devolved', 'uk');
+    expect(description).toContain('Welsh Government');
+    expect(description).toContain('Northern Ireland’s Department for Communities');
+    expect(getSubGroupDescription('welsh_government', 'devolved', 'uk')).toBe('Childcare Offer for Wales');
+    expect(getSubGroupDescription('dfc', 'devolved', 'uk')).toBe('Local Housing Allowance rates for Northern Ireland');
+  });
+
+  it('lists Council Tax alongside reductions and domestic rates for UK local authorities', () => {
+    expect(levelConfig('local_authority', 'uk').description)
+      .toBe('Council Tax, Council Tax Reduction schemes and Northern Ireland domestic rates');
   });
 
   it('keeps unknown UK modules separate from household variables', () => {

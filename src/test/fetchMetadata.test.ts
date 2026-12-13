@@ -111,10 +111,10 @@ describe('UK variable modules from the build-time map', () => {
     vi.unstubAllGlobals();
   });
 
-  async function loadUk(served: unknown) {
+  async function loadUk(served: unknown, apiVariables: unknown = variables) {
     vi.mocked(fetch).mockImplementation(async (input) => {
       if (String(input) === DASHBOARD_API_METADATA_URL) {
-        return jsonAnswer({ status: 'ok', message: null, result: { version: '2.40.0', variables, parameters: {} } });
+        return jsonAnswer({ status: 'ok', message: null, result: { version: '2.40.0', variables: apiVariables, parameters: {} } });
       }
       if (String(input) === '/variable-modules-uk.json') {
         if (served instanceof Error) throw served;
@@ -129,6 +129,21 @@ describe('UK variable modules from the build-time map', () => {
   it('files UK variables by the map when it comes from the release the API serves', async () => {
     const metadata = await loadUk(snapshot);
     for (const [name, moduleName] of Object.entries(modules)) expect(metadata.variables[name].moduleName).toBe(moduleName);
+  });
+
+  it('fills only missing UK modules from a partial map when most are supplied', async () => {
+    const mixed = {
+      ...variables,
+      armed_forces_independence_payment: { moduleName: 'gov.dwp.from_api' },
+      income_tax: { moduleName: 'gov.hmrc.income_tax' },
+      basic_income: { moduleName: 'contrib.basic_income' },
+      unknown: { moduleName: null },
+    };
+    const metadata = await loadUk(snapshot, mixed);
+    expect(metadata.variables).toEqual({
+      ...mixed,
+      CB_HITC: { ...mixed.CB_HITC, moduleName: modules.CB_HITC },
+    });
   });
 
   it.each([

@@ -10,6 +10,62 @@ const variable = (name: string, label: string, moduleName: string | null): Varia
 });
 
 describe('Variable explorer grouping', () => {
+  it('browses and searches UK Reforms while keeping US exclusions', async () => {
+    const variables = {
+      basic_income: variable('basic_income', 'Basic income', 'contrib.policyengine.basic_income'),
+      wealth_tax: variable('wealth_tax', 'Wealth tax', 'contrib.policyengine.wealth_tax'),
+      puf: variable('puf', 'PUF variable', 'gov.puf.example'),
+    };
+    const { rerender } = render(<VariableExplorer country="us" parameters={{}} variables={variables} />);
+    expect(screen.queryByText('Reforms')).not.toBeInTheDocument();
+    expect(screen.queryByText('Federal')).not.toBeInTheDocument();
+
+    rerender(<VariableExplorer country="uk" parameters={{}} variables={variables} />);
+    const reforms = screen.getByText('Reforms');
+    expect(screen.getByText('UK government')).toBeInTheDocument();
+    fireEvent.click(reforms);
+    fireEvent.click(screen.getByText('Policyengine'));
+    expect(screen.getByText('Basic income')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/Search variables/), { target: { value: 'wealth_tax' } });
+    expect(await screen.findByText('1 variable')).toBeInTheDocument();
+    expect(screen.getByText('Wealth tax')).toBeInTheDocument();
+    expect(screen.queryByText('Basic income')).not.toBeInTheDocument();
+  });
+
+  it('opens both roots of UK Consumption', () => {
+    const food = 'food_and_non_alcoholic_beverages_consumption';
+    render(<VariableExplorer country="uk" parameters={{}} variables={{
+      housing_costs: variable('housing_costs', 'Housing costs', 'household.consumption.housing_costs'),
+      [food]: variable(food, 'Food and non-alcoholic beverages', `input.consumption.${food}`),
+    }} />);
+
+    fireEvent.click(screen.getByText('Household variables'));
+    fireEvent.click(screen.getByText('Consumption'));
+    fireEvent.click(screen.getByText('Household'));
+    expect(screen.getByText('housing_costs')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Consumption', { selector: 'button' }));
+    fireEvent.click(screen.getByText('Input'));
+    expect(screen.getByText(food)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['tax_unit', 'Tax Unit', 'Tax unit'],
+    ['spm_unit', 'SPM Unit', 'SPM unit'],
+    ['marital_unit', 'Marital Unit', 'Marital unit'],
+    ['benunit', 'Benefit Unit', 'Benefit unit'],
+  ])('uses country-specific %s labels on cards and details', (entity, usLabel, ukLabel) => {
+    const variables = { income: { ...variable('income', 'Sample income', 'household.income.example'), entity } };
+    const { rerender } = render(<VariableExplorer country="us" parameters={{}} variables={variables} />);
+    fireEvent.click(screen.getByText('Household inputs'));
+    fireEvent.click(screen.getByText('Income'));
+    fireEvent.click(screen.getByText('Sample income'));
+    expect(screen.getAllByText(usLabel)).toHaveLength(2);
+
+    rerender(<VariableExplorer country="uk" parameters={{}} variables={variables} />);
+    expect(screen.getAllByText(ukLabel)).toHaveLength(2);
+  });
+
   it('keeps UK variables with unknown modules visible in their own group', () => {
     render(<VariableExplorer country="uk" parameters={{}} variables={{
       unknown: variable('unknown', 'Unknown source variable', null),

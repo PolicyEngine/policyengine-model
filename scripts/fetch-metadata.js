@@ -185,6 +185,11 @@ export async function resolveTagCommit(repo, tag, fetchImpl = globalThis.fetch) 
 export async function fetchVariableModuleSnapshot(country, repo, fetchImpl = globalThis.fetch) {
   const version = await fetchApiModelVersion(country, fetchImpl);
   const commit = await resolveTagCommit(repo, version, fetchImpl);
+  const pyproject = await request(`https://raw.githubusercontent.com/${repo}/${commit}/pyproject.toml`, fetchImpl);
+  const packageVersion = readPackageVersion(await pyproject.text());
+  if (packageVersion !== version) {
+    throw new Error(`tag ${version} resolves to ${commit} with package version ${packageVersion}`);
+  }
   const response = await request(`https://codeload.github.com/${repo}/tar.gz/${commit}`, fetchImpl);
   const { modules } = extractVariableModules(country, gunzipSync(Buffer.from(await response.arrayBuffer())));
   return { source: { repo, version, commit }, modules };

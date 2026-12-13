@@ -3,6 +3,7 @@ import { colors, typography, spacing } from '../../designTokens';
 
 interface VariableCardProps {
   variable: Variable;
+  country: string;
   isSelected: boolean;
   onClick: () => void;
 }
@@ -19,15 +20,28 @@ const entityColors: Record<string, string> = {
 
 export const entityLabels: Record<string, string> = {
   person: 'Person',
-  tax_unit: 'Tax unit',
-  spm_unit: 'SPM unit',
+  tax_unit: 'Tax Unit',
+  spm_unit: 'SPM Unit',
   household: 'Household',
   family: 'Family',
+  marital_unit: 'Marital Unit',
+  benunit: 'Benefit Unit',
+};
+
+const ukEntityLabels: Record<string, string> = {
+  ...entityLabels,
+  tax_unit: 'Tax unit',
+  spm_unit: 'SPM unit',
   marital_unit: 'Marital unit',
   benunit: 'Benefit unit',
 };
 
-export default function VariableCard({ variable, isSelected, onClick }: VariableCardProps) {
+export function getEntityLabel(entity: string, country: string): string {
+  const labels = country === 'uk' ? ukEntityLabels : entityLabels;
+  return labels[entity] || entity;
+}
+
+export default function VariableCard({ variable, country, isSelected, onClick }: VariableCardProps) {
   const entityColor = entityColors[variable.entity] || colors.gray[500];
 
   return (
@@ -91,7 +105,7 @@ export default function VariableCard({ variable, isSelected, onClick }: Variable
               color: entityColor,
             }}
           >
-            {entityLabels[variable.entity] || variable.entity}
+            {getEntityLabel(variable.entity, country)}
           </span>
           {/* Input/Computed badge */}
           <span

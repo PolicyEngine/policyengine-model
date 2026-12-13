@@ -82,15 +82,13 @@ export function moduleMapMatches(snapshot: unknown, country: string, apiVersion:
   );
 }
 
-/** The UK API serves no module names; fill them from the build-time map for the same release. */
+/** Fill missing UK module names from the build-time map for the same release. */
 async function withModuleNames(
   country: string,
   variables: Record<string, Variable>,
   apiVersion: unknown,
 ): Promise<Record<string, Variable>> {
-  const all = Object.values(variables);
-  const missing = all.filter((v) => !v.moduleName).length;
-  if (all.length === 0 || missing < all.length / 2 || !MODULE_MAP_REPO[country]) return variables;
+  if (country !== 'uk' || !Object.values(variables).some((v) => !v.moduleName)) return variables;
   try {
     const prefix = typeof window === 'undefined' ? '' : publicBasePrefixFromPath(window.location.pathname);
     const res = await fetch(`${prefix}/variable-modules-${country}.json`);

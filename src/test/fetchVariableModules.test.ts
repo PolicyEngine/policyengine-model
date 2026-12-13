@@ -69,6 +69,35 @@ describe('UK class-to-module snapshot', () => {
     expect(() => extractVariableModules('us', variableArchive(files))).toThrow('no variable declarations');
   });
 
+  it('rejects an archive truncated at a member boundary', () => {
+    // The first variable occupies one header block and one data block.
+    const truncated = variableArchive(files).subarray(0, 1024);
+    expect(() => extractVariableModules('uk', truncated)).toThrow('Truncated');
+  });
+
+  it('requires two consecutive zero blocks in the archive terminator', () => {
+    const archive = variableArchive(files);
+    expect(() => extractVariableModules('uk', archive.subarray(0, -512))).toThrow('terminator');
+    archive[archive.length - 1] = 1;
+    expect(() => extractVariableModules('uk', archive)).toThrow('terminator');
+  });
+
+  it('checks the header checksum of every member', () => {
+    const archive = variableArchive(files);
+    archive[1024] ^= 1; // Change the second member's name without updating its checksum.
+    expect(() => extractVariableModules('uk', archive)).toThrow('checksum');
+  });
+
+  it.each([
+    { type: 'x', contents: '11 mtime=0\n' }, // A PAX extension without a path.
+    { type: 'g', contents: '11 mtime=0\n' },
+    { type: 'L', contents: 'next.py\0' },
+    { type: 'K', contents: 'link-target\0' },
+  ])('rejects a dangling $type extension record', ({ type, contents }) => {
+    const archive = variableArchive([files[0], { path: 'extension', type, contents }]);
+    expect(() => extractVariableModules('uk', archive)).toThrow('Dangling');
+  });
+
   const repo = 'PolicyEngine/policyengine-uk';
   const tagCommit = 'b'.repeat(40);
   const metadataUrl = 'https://www.policyengine.org/api/metadata/uk';
@@ -78,6 +107,7 @@ describe('UK class-to-module snapshot', () => {
       [metadataUrl]: { status: 'ok', message: null, result: { version: '2.130.1' } },
       [`https://api.github.com/repos/${repo}/git/ref/tags/2.130.1`]: { object: { type: 'tag', sha: 'tagobject' } },
       [`https://api.github.com/repos/${repo}/git/tags/tagobject`]: { object: { type: 'commit', sha: tagCommit } },
+      [`https://raw.githubusercontent.com/${repo}/${tagCommit}/pyproject.toml`]: new Response('[project]\nversion = "2.130.1"'),
       [`https://codeload.github.com/${repo}/tar.gz/${tagCommit}`]: new Response(gzipSync(variableArchive(files))),
       ...overrides,
     };
