@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { IconExternalLink, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import type { Parameter, ParameterLeaf } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
+import { publicBasePrefixFromPath } from '../../hooks/usePublicBasePrefix';
 
 interface ParameterDetailProps {
   parameter: Parameter;
@@ -264,10 +265,19 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
 
 const treeCache = new Map<string, Set<string> | null>();
 
+/**
+ * Where the build-time parameter tree is served. On policyengine.org the app
+ * is mounted under /us/model or /uk/model, and the site root does not serve
+ * this app's files, so the tree must be fetched under the same prefix.
+ */
+export function paramTreeUrl(country: string, pathname: string): string {
+  return `${publicBasePrefixFromPath(pathname)}/param-tree-${country}.json`;
+}
+
 async function loadParamTree(country: string): Promise<Set<string> | null> {
   if (treeCache.has(country)) return treeCache.get(country)!;
   try {
-    const res = await fetch(`/param-tree-${country}.json`);
+    const res = await fetch(paramTreeUrl(country, window.location.pathname));
     if (!res.ok) throw new Error('not found');
     const paths: string[] = await res.json();
     const set = new Set(paths);
