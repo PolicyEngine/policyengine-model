@@ -15,7 +15,7 @@ it('displays the US sensitivity estimates with their labels', () => {
 
   // policyengine_us/parameters/gov/simulation/labor_supply_responses/elasticities/substitution.yaml
   const substitution = within(
-    screen.getByRole('heading', { name: 'Substitution elasticity by income decile' }).parentElement!,
+    screen.getByRole('heading', { name: 'Substitution elasticity by earnings decile' }).parentElement!,
   );
   expect(substitution.getByText(/Primary earners by earnings decile/)).toHaveTextContent(
     'CBO, "How the Supply of Labor Responds to Changes in Fiscal Policy" (2012), Table 1.',

@@ -7,10 +7,9 @@ import type { Country } from '../../hooks/useCountry';
 function generateBudgetData(substitutionElasticity: number, incomeElasticity: number) {
   const data = [];
   const wage = 25;
-  const baselineHours = 40;
   for (let hours = 0; hours <= 60; hours += 2) {
     const grossIncome = hours * wage;
-    const baselineTaxRate = grossIncome > 50000 * (hours / baselineHours) ? 0.22 : 0.1;
+    const baselineTaxRate = 0.1;
     const reformTaxRate = Math.max(0, baselineTaxRate - 0.05);
     const baselineNet = Math.round(grossIncome * (1 - baselineTaxRate));
     const reformNetStatic = Math.round(grossIncome * (1 - reformTaxRate));
@@ -83,7 +82,7 @@ export default function BehavioralResponses({ country = 'us' }: { country?: Coun
             <LineChart data={budgetData}>
               <CartesianGrid strokeDasharray="3 3" stroke={colors.border.light} />
               <XAxis dataKey="hours" label={{ value: 'Hours worked per week', position: 'bottom', offset: -5, style: { fontSize: 12, fill: colors.text.secondary, fontFamily: typography.fontFamily.primary } }} tick={{ fontSize: 11, fill: colors.text.tertiary }} />
-              <YAxis tickFormatter={(v) => `${currencySymbol}${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: colors.text.tertiary }} label={{ value: 'After-tax income', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 12, fill: colors.text.secondary, fontFamily: typography.fontFamily.primary } }} />
+              <YAxis tickFormatter={(v) => `${currencySymbol}${Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`} tick={{ fontSize: 11, fill: colors.text.tertiary }} label={{ value: 'After-tax income per week', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 12, fill: colors.text.secondary, fontFamily: typography.fontFamily.primary } }} />
               <Tooltip formatter={(value) => [`${currencySymbol}${Number(value).toLocaleString()}`, '']} contentStyle={{ borderRadius: spacing.radius.md, border: `1px solid ${colors.border.light}`, fontFamily: typography.fontFamily.primary, fontSize: 12 }} />
               <ReferenceLine x={40} stroke={colors.gray[300]} strokeDasharray="5 5" />
               <Line type="monotone" dataKey="baseline" stroke={colors.gray[400]} strokeWidth={2} dot={false} name="Baseline" />
@@ -162,7 +161,7 @@ export default function BehavioralResponses({ country = 'us' }: { country?: Coun
       {/* Substitution elasticities by decile */}
       <div className="tw:mb-8">
         <h4 className="tw:text-base tw:font-semibold tw:text-black tw:mb-4">
-          Substitution elasticity by income decile
+          Substitution elasticity by earnings decile
         </h4>
         {/* contain: inline-size stops the table's min-content width from widening
             <main> (and the page) on phones; anything wider scrolls here instead */}
