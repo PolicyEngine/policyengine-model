@@ -319,7 +319,7 @@ version = "3"`;
     ['missing PAX comment', releaseArchive({ pax: '11 mtime=0\n' }), '2.179.2', /comment/],
     ['replaced PAX terminator', releaseArchive({ pax: `52 comment=${releaseCommit}X` }), '2.179.2', /PAX/],
     ['wrong PAX length', releaseArchive({ pax: `51 comment=${releaseCommit}\n` }), '2.179.2', /PAX/],
-    ['PAX length spanning two records', releaseArchive({ pax: releaseComment + '22 mtime=0\n11 atime=0\n' }), '2.179.2', /PAX/],
+    ['PAX mtime containing a newline', releaseArchive({ pax: releaseComment + '22 mtime=0\n11 atime=0\n' }), '2.179.2', /PAX timestamp/],
     ['malformed record after the comment', releaseArchive({ pax: releaseComment + '11 mtime=0X' }), '2.179.2', /PAX/],
     ['wrong embedded package name', releaseArchive({ name: 'policyengine-us' }), '2.179.2', /package name/],
     ['wrong embedded version', releaseArchive({ version: '2.130.1' }), '2.179.2', /package version/],

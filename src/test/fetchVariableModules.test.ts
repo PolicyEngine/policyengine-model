@@ -17,6 +17,16 @@ const files = [
   { path: `${root}tests/example.py`, contents: 'class not_a_model_variable(Variable):\n    pass\n' },
 ];
 
+function paxRecord(key: string, value: string) {
+  const body = ` ${key}=${value}\n`;
+  const bytes = Buffer.byteLength(body);
+  let length = bytes + 1;
+  while (length !== bytes + String(length).length) {
+    length = bytes + String(length).length;
+  }
+  return `${length}${body}`;
+}
+
 describe('UK class-to-module snapshot', () => {
   it('maps exact class names, multiple classes per file, and multiline declarations', () => {
     const tree = extractVariableModules('uk', variableArchive(files));
@@ -40,14 +50,9 @@ describe('UK class-to-module snapshot', () => {
 
   it('supports USTAR prefixes and PAX and GNU long file names', () => {
     const longPath = `${archivePrefix}gov/dwp/${'long_directory_'.repeat(6)}/example.py`;
-    const record = `path=${longPath}\n`;
-    let length = Buffer.byteLength(record) + 3;
-    while (length !== Buffer.byteLength(record) + String(length).length + 1) {
-      length = Buffer.byteLength(record) + String(length).length + 1;
-    }
     const tree = extractVariableModules('uk', variableArchive([
       { path: 'example.py', prefix: `${archivePrefix}gov/hmrc`, contents: 'class prefix_variable(Variable):\n    pass\n' },
-      { path: 'pax-header', type: 'x', contents: `${length} ${record}` },
+      { path: 'pax-header', type: 'x', contents: paxRecord('path', longPath) },
       { path: 'placeholder.py', contents: 'class pax_variable(Variable):\n    pass\n' },
       { path: '././@LongLink', type: 'L', contents: longPath.replace('example.py', 'gnu.py') + '\0' },
       { path: 'placeholder.py', contents: 'class gnu_variable(Variable):\n    pass\n' },
@@ -58,6 +63,24 @@ describe('UK class-to-module snapshot', () => {
     expect(tree.modules).toHaveProperty('prefix_variable', 'gov.hmrc.example');
     expect(tree.modules).toHaveProperty('pax_variable');
     expect(tree.modules).toHaveProperty('gnu_variable');
+  });
+
+  it('reads a multiline PAX path through the declared byte boundary', () => {
+    const path = 'gov/dwp/café\nexample.py';
+    const archive = variableArchive([
+      { path: 'pax_global_header', type: 'g', contents: paxRecord('comment', tagCommit) },
+      { path: 'pax-header', type: 'x', contents: paxRecord('path', archivePrefix + path) + paxRecord('mtime', '-0.25') },
+      { path: 'placeholder.py', contents: 'class example(Variable):\n    pass\n' },
+    ]);
+    expect(extractVariableModules('uk', archive, tagCommit).paths).toEqual([path]);
+  });
+
+  it.each(['mtime', 'atime', 'ctime'])('rejects malformed %s in a correctly framed PAX record', key => {
+    const archive = variableArchive([
+      { path: 'pax-header', type: 'x', contents: paxRecord(key, '1.2.3') },
+      ...files,
+    ]);
+    expect(() => extractVariableModules('uk', archive)).toThrow(/PAX timestamp/);
   });
 
   it('counts PAX bytes, including multibyte text before the comment', () => {

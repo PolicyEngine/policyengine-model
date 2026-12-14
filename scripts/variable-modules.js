@@ -4,21 +4,29 @@ function readString(buffer, start, length) {
   return buffer.subarray(start, start + length).toString('utf8').split('\0')[0];
 }
 
-/** PAX records prefix each key=value line with its total byte length. */
+/** PAX lengths include the prefix and final newline. Values can contain newlines. */
 function paxValue(contents, key) {
   let value;
   for (let offset = 0; offset < contents.length;) {
-    const newline = contents.indexOf(0x0a, offset);
-    if (newline < 0) throw new Error('Unterminated PAX archive record');
-    const record = /^([0-9]+) ([^=\s\0]+)=(.*)$/s.exec(contents.toString('utf8', offset, newline));
-    if (!record || Number(record[1]) !== newline + 1 - offset) {
+    const space = contents.indexOf(0x20, offset);
+    if (space < 0) throw new Error('Missing PAX archive length separator');
+    const length = contents.toString('latin1', offset, space);
+    if (!/^[0-9]+$/.test(length)) throw new Error('Invalid PAX archive length');
+    const end = offset + Number(length);
+    if (end <= space + 1 || end > contents.length || contents[end - 1] !== 0x0a) {
       throw new Error('Invalid PAX archive record');
     }
-    if (record[2] === key) {
-      if (value !== undefined) throw new Error(`Duplicate PAX ${key}`);
-      value = record[3];
+    const record = /^([^=\s\0]+)=(.*)$/s.exec(contents.toString('utf8', space + 1, end - 1));
+    if (!record) throw new Error('Invalid PAX archive record');
+    const [, name, field] = record;
+    if (/^[amc]time$/.test(name) && !/^-?\d+(?:\.\d+)?$/.test(field)) {
+      throw new Error('Invalid PAX timestamp');
     }
-    offset = newline + 1;
+    if (name === key) {
+      if (value !== undefined) throw new Error(`Duplicate PAX ${key}`);
+      value = field;
+    }
+    offset = end;
   }
   return value;
 }

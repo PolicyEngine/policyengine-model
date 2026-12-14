@@ -107,9 +107,13 @@ describe('Variable explorer grouping', () => {
     fireEvent.click(screen.getByText('Household variables'));
     fireEvent.click(screen.getByText('Consumption'));
     fireEvent.click(screen.getByText('Household'));
+    expect(screen.getByRole('heading', { name: 'Household consumption' })).toBeInTheDocument();
+    expect(screen.getByText('Household consumption', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText('housing_costs')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Consumption', { selector: 'button' }));
     fireEvent.click(screen.getByText('Input'));
+    expect(screen.getByRole('heading', { name: 'Consumption inputs' })).toBeInTheDocument();
+    expect(screen.getByText('Consumption inputs', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText(food)).toBeInTheDocument();
   });
 

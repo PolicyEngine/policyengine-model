@@ -73,6 +73,15 @@ describe('UK parameter explorer grouping', () => {
     expect(screen.getByText('3 parameters')).toBeInTheDocument();
   });
 
+  it('counts the three lowercase children of embedded_electricity_vat.yaml separately', () => {
+    const path = 'gov.economic_assumptions.energy_prices.embedded_electricity_vat';
+    renderParameters(`${path}.great_britain`, `${path}.northern_ireland`, `${path}.northern_ireland_share`);
+    fireEvent.click(screen.getByText('Assumptions and settings'));
+    expect(screen.getByText('3 parameters across 1 group')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Economic assumptions'));
+    expect(screen.getByText('3 parameters')).toBeInTheDocument();
+  });
+
   it('counts one multi-value parameter at the level and in its folder', () => {
     renderParameters('gov.hmrc.rates[0].rate', 'gov.hmrc.rates[1].rate');
     fireEvent.click(screen.getByText('UK government'));

@@ -21,17 +21,14 @@ interface ParameterExplorerProps {
   country: string;
 }
 
-/** Count unique file-level parameter groups in a list of leaves. */
+/** Count distinct logical parameter groups in a list of leaves. */
 function countUniqueGroups(params: ParameterLeaf[]): number {
   const seen = new Set<string>();
   for (const p of params) seen.add(getParameterGroup(p.parameter));
   return seen.size;
 }
 
-/** Map a parameter path to its logical file-level group.
- *  Strips bracket indices (e.g. [0].amount), trailing ALL_CAPS enum values,
- *  and trailing pure-numeric segments so that all leaves from one YAML file
- *  collapse into a single group. */
+/** Group bracket, enum and numeric values while keeping named children distinct. */
 function getParameterGroup(path: string): string {
   // Strip bracket indices and everything after them
   const clean = path.replace(/\[\d+\].*/g, '');
@@ -136,7 +133,7 @@ function getFolderContents(
 }
 
 function folderSummary({ folders, directGroups }: ReturnType<typeof getFolderContents>, country: string): string {
-  // Each file counts once, even if it has several values (e.g. tax brackets).
+  // Count each logical parameter group once. One YAML file can define several groups.
   const singles = directGroups.length;
   const total = folders.reduce((sum, folder) => sum + folder.groupCount, singles);
   if (country === 'uk') {
@@ -572,7 +569,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
       .sort((a, b) => (a.label ?? '').localeCompare(b.label ?? ''));
   }, [parameters]);
 
-  // Count unique parameter groups (files) per level
+  // Count unique parameter groups per level
   const levelCounts = useMemo(() => {
     const seen = emptyLevelRecord(() => new Set<string>());
     for (const p of allParameters) {

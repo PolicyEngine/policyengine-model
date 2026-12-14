@@ -129,6 +129,53 @@ describe('UK explorer navigation', () => {
     expect(screen.getByText(label, { selector: 'span' })).toBeInTheDocument();
   });
 
+  it('names the Care to Learn variable folder despite the parameter README heading', () => {
+    const path = 'gov.dfe.care_to_learn';
+    render(<VariableExplorer country="uk" parameters={{
+      [path]: { type: 'parameterNode', parameter: path, label: 'Care to Learn amount history', description: null },
+    }} variables={{
+      direct: variable('direct', 'Direct', 'gov.dfe.direct'),
+      eligible: variable('eligible', 'Eligible for Care to Learn', `${path}.care_to_learn_eligible`),
+    }} />);
+    fireEvent.click(screen.getByText('UK government'));
+    fireEvent.click(screen.getByText(/Department for Education/));
+    fireEvent.click(screen.getByText('Care to Learn'));
+    expect(screen.getByRole('heading', { name: 'Care to Learn' })).toBeInTheDocument();
+    expect(screen.getByText('Care to Learn', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Eligible for Care to Learn')).toBeInTheDocument();
+  });
+
+  it.each(['yoy_growth', 'indices'])('keeps the ORR source and subject when %s skips to per_capita', series => {
+    const root = `gov.economic_assumptions.${series}`;
+    const path = `${root}.orr.per_capita`;
+    const label = 'ORR rail passenger journeys per person';
+    render(<ParameterExplorer country="uk" parameters={{
+      [path]: { type: 'parameterNode', parameter: path, label: 'per capita', description: null },
+      [`${path}.rail_passenger_journeys`]: parameter(`${path}.rail_passenger_journeys`, 'Rail journeys'),
+      [`${root}.obr.per_capita.spending`]: parameter(`${root}.obr.per_capita.spending`, 'Spending'),
+    }} />);
+    fireEvent.click(screen.getByText('Assumptions and settings'));
+    fireEvent.click(screen.getByText('Economic assumptions'));
+    fireEvent.click(screen.getByText('ORR rail passenger journeys'));
+    expect(screen.getByRole('heading', { name: label })).toBeInTheDocument();
+    expect(screen.getByText(label, { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Rail journeys')).toBeInTheDocument();
+  });
+
+  it('ignores the API fallback on a bracketed parameter group card, heading and breadcrumb', () => {
+    const path = 'gov.hmrc.example_rates';
+    render(<ParameterExplorer country="uk" parameters={{
+      [path]: { type: 'parameterNode', parameter: path, label: 'example rates', description: null },
+      [`${path}[0].rate`]: parameter(`${path}[0].rate`, 'First rate'),
+      [`${path}[1].rate`]: parameter(`${path}[1].rate`, 'Second rate'),
+    }} />);
+    fireEvent.click(screen.getByText('UK government'));
+    fireEvent.click(screen.getByText(/HM Revenue and Customs/));
+    fireEvent.click(screen.getByRole('button', { name: /^Example Rates .*2 values$/ }));
+    expect(screen.getByRole('heading', { name: 'Example Rates' })).toBeInTheDocument();
+    expect(screen.getByText('Example Rates', { selector: 'span' })).toBeInTheDocument();
+  });
+
   it('uses the UK folder name even for an abbreviated parameter node label', () => {
     render(<ParameterExplorer country="uk" parameters={{
       'gov.dwp.dla': { type: 'parameterNode', parameter: 'gov.dwp.dla', label: 'Dla', description: null },

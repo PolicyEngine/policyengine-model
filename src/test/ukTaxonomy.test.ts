@@ -16,6 +16,20 @@ describe('UK parameter and variable taxonomy', () => {
     expect(getFolderLabel('gov.contrib', 'uk', 'Contributed')).toBe('Contributed');
   });
 
+  it('distinguishes VAT embedded in electricity prices from the policy rate', () => {
+    expect(getFolderLabel('gov.economic_assumptions.energy_prices.embedded_electricity_vat', 'uk'))
+      .toBe('VAT embedded in electricity prices and forecasts');
+    expect(getFolderLabel('gov.hmrc.vat.domestic_electricity_rate', 'uk', 'VAT rate on domestic electricity'))
+      .toBe('VAT rate on domestic electricity');
+  });
+
+  it('keeps collapsed folder labels specific to their paths', () => {
+    expect(getFolderLabel('gov.hmrc.gambling_duty.general_betting.rates', 'uk')).toBe('General Betting Duty rates');
+    expect(getFolderLabel('gov.hmrc.tobacco_duty.rates', 'uk')).toBe('Tobacco Duty rates');
+    expect(getFolderLabel('gov.hmrc.income_tax.rates', 'uk', 'Tax rates')).toBe('Tax rates');
+    expect(getFolderLabel('gov.economic_assumptions.yoy_growth.obr.per_capita', 'uk')).toBe('Per Capita');
+  });
+
   it('keeps US node labels and generated titles unchanged', () => {
     expect(getFolderLabel('gov.irs.example_rates', 'us', 'example rates')).toBe('example rates');
     expect(getFolderLabel('gov.irs.cgt', 'us')).toBe('Cgt');

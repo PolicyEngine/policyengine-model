@@ -112,6 +112,33 @@ const humanize = (key: string) =>
   key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 const UK_FOLDER_LABELS: Record<string, string> = {
+  // A parameter README describes amount history, while the variables cover the scheme.
+  'gov.dfe.care_to_learn': 'Care to Learn',
+  // Single-child folders collapse to these paths. Keep the skipped subject or source.
+  'gov.dfe.childcare_grant.eligible_child.max_age': 'Maximum age for an eligible child',
+  'gov.dwp.housing_benefit.ineligible_charges.meals': 'Ineligible meal charges',
+  'gov.dwp.housing_benefit.means_test.childcare.child_age_limit': 'Childcare age limits',
+  'gov.dwp.universal_credit.benefit_cap.earnings_exception': 'Earnings exception to the benefit cap',
+  'gov.dwp.universal_credit.company_owner.intermediary_exclusion': 'Intermediary exclusion from the company owner rule',
+  'gov.dwp.universal_credit.elements.housing.non_dep_deduction': 'Non-dependant deduction for the housing element',
+  'gov.economic_assumptions.indices.orr.per_capita': 'ORR rail passenger journeys per person',
+  'gov.economic_assumptions.yoy_growth.orr.per_capita': 'ORR rail passenger journeys per person',
+  'gov.economic_assumptions.local_authority_targets.ons_income': 'ONS income and housing cost targets for local authorities',
+  'gov.hmrc.business_rates.statistics': 'Business rates statistics',
+  'gov.hmrc.council_tax.high_value_surcharge': 'High Value Council Tax Surcharge',
+  'gov.hmrc.gambling_duty.general_betting.rates': 'General Betting Duty rates',
+  'gov.hmrc.national_insurance.class_1.directors.full_year_category_a_2022_23': 'Full-year category A directors in 2022–23',
+  'gov.hmrc.tobacco_duty.rates': 'Tobacco Duty rates',
+  'gov.local_authorities.england.council_tax_reduction.default_scheme.means_test': 'Means test for England’s default Council Tax Reduction scheme',
+  'household.consumption.fuel.prices': 'Fuel prices',
+  'household.demographic.benefit_unit.presumed_child': 'Presumed children in a benefit unit',
+  'household.demographic.hbai.dependent_child': 'Dependent children in Households Below Average Income (HBAI)',
+  'household.consumption': 'Household consumption',
+  'input.consumption': 'Consumption inputs',
+  'household.demographic': 'Household demographics',
+  'household.income': 'Household income',
+  'household.wealth': 'Household wealth',
+
   expanded_ma: 'Expanded Marriage Allowance',
   marriage_neutral_it: 'Marriage-neutral Income Tax',
   cgt: 'Capital Gains Tax',
@@ -121,7 +148,7 @@ const UK_FOLDER_LABELS: Record<string, string> = {
   ssmg: 'Sure Start Maternity Grant',
   min_hours: 'Minimum hours requirement',
   ons_income: 'ONS income and housing costs',
-  embedded_electricity_vat: 'VAT rates on domestic electricity',
+  embedded_electricity_vat: 'VAT embedded in electricity prices and forecasts',
   yoy_growth: 'Year-on-year growth',
   obr: 'OBR',
   ons: 'Office for National Statistics (ONS)',
