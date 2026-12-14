@@ -31,13 +31,13 @@ const releaseCommit = 'b'.repeat(40);
 
 function releaseArchive({
   repo = 'policyengine-uk', sha = releaseCommit, comment = releaseCommit,
-  name = 'policyengine-uk', version = '2.179.2',
+  name = 'policyengine-uk', version = '2.179.2', extraFields = '',
 } = {}) {
   const root = `${repo}-${sha}/`;
   const variables = `${root}policyengine_uk/variables/contrib/ubi_center/`;
   return variableArchive([
     { path: 'pax_global_header', type: 'g', contents: `52 comment=${comment}\n` },
-    { path: `${root}pyproject.toml`, contents: `[project]\nname = "${name}"\nversion = "${version}"` },
+    { path: `${root}pyproject.toml`, contents: `[project]\nname = "${name}"\nversion = "${version}"\n${extraFields}` },
     { path: `${variables}basic_income/basic_income.py`, contents: 'class basic_income(Variable):\n    pass\n' },
     { path: `${root}README.md`, contents: 'UK model' },
     { path: `${variables}wealth_tax.py`, contents: 'class wealth_tax(Variable):\n    pass\n' },
@@ -137,6 +137,36 @@ describe('registry snapshot fetch script', () => {
     expect(() => readPackageVersion('[tool.other]\nversion = "9"')).toThrow('package version');
     expect(() => parseProgramsYaml('programs: invalid')).toThrow('programs array');
   });
+
+  it('reads only top-level fields, even with nested arrays, inline tables and quoted delimiters', () => {
+    const manifest = `[project]
+version = "2.179.2"
+releases = [ # ]
+  { notes = "}]#",
+    version = "1"
+  }
+]
+details = {
+  version = "2"
+}
+[tool.poetry]
+version = "3"`;
+    expect(readPackageVersion(manifest)).toBe('2.179.2');
+  });
+
+  it.each([
+    ['project', 'version = "1"'],
+    ['project', 'name = "policyengine-uk"'],
+    ['tool.poetry', 'version = "2.179.2"'],
+  ])('rejects a duplicate key in [%s] with %s', (section, extra) => {
+    const manifest = `[${section}]\nname = "policyengine-uk"\nversion = "2.179.2"\n${extra}`;
+    expect(() => readPackageVersion(manifest)).toThrow(/duplicate/i);
+  });
+
+  it.each(['authors = [', 'details = {]', '[[tool.releases]', 'notes = """\nversion = "1"\n"""'])(
+    'refuses ambiguous package fields after %s',
+    extra => expect(() => readPackageVersion(`[project]\nversion = "2.179.2"\n${extra}`)).toThrow(),
+  );
 
   it('writes commit-pinned registry provenance and the API version read through the dashboard API', async () => {
     const rawRoot = `https://raw.githubusercontent.com/${source.repo}/${commit}`;
@@ -266,6 +296,12 @@ describe('registry snapshot fetch script', () => {
     ['wrong commit in the Git archive comment', releaseArchive({ comment: commit }), '2.179.2', /commit/],
     ['wrong embedded package name', releaseArchive({ name: 'policyengine-us' }), '2.179.2', /package name/],
     ['wrong embedded version', releaseArchive({ version: '2.130.1' }), '2.179.2', /package version/],
+    ['release table masking the wrong version', releaseArchive({
+      version: '2.130.1', extraFields: '[[tool.releases]]\nversion = "2.179.2"',
+    }), '2.179.2', /package version/],
+    ['project author masking the wrong name', releaseArchive({
+      name: 'policyengine-us', extraFields: '[[project.authors]]\nname = "policyengine-uk"',
+    }), '2.179.2', /package name/],
     ['missing pyproject.toml', ukArchive.subarray(2 * 1024), '2.179.2', /pyproject\.toml/],
     ['premature archive terminator', prematureEnd, '2.179.2', /after.*terminator/],
   ] as const)('writes no UK module map for a %s', async (_, archive, version, warning) => {

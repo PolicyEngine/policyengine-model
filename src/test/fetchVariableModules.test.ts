@@ -60,6 +60,17 @@ describe('UK class-to-module snapshot', () => {
     expect(tree.modules).toHaveProperty('gnu_variable');
   });
 
+  it.each([
+    ['conflicting', 'a'.repeat(40)],
+    ['identical', tagCommit],
+  ])('rejects %s comments in a single global PAX header', (_, first) => {
+    const archive = variableArchive([
+      { path: 'pax_global_header', type: 'g', contents: `52 comment=${first}\n52 comment=${tagCommit}\n` },
+      ...files,
+    ]);
+    expect(() => extractVariableModules('uk', archive, tagCommit)).toThrow(/comment/i);
+  });
+
   it('omits ambiguous names and rejects incomplete or unrelated archives', () => {
     const tree = extractVariableModules('uk', variableArchive([
       { path: `${archivePrefix}gov/a.py`, contents: 'class duplicate(Variable):\n    pass\n' },

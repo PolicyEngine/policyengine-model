@@ -21,6 +21,43 @@ describe('UK parameter explorer grouping', () => {
     expect(screen.getByText('Corporate wealth, financial assets, land and property values')).toBeInTheDocument();
   });
 
+  it.each([
+    ['Demographics', 'Child age limits, benefit unit rules and equivalence scales'],
+    ['Consumption', 'Spending by category, carbon emissions, fuel prices and duty inputs'],
+  ])('describes the %s parameter card', (group, description) => {
+    renderParameters('household.demographic.equiv.child_age_threshold', 'household.consumption.total_by_category');
+    fireEvent.click(screen.getByText('Household parameters'));
+    expect(screen.getByText(group).closest('button')).toHaveTextContent(description);
+  });
+
+  it('opens unclassified parameters with different roots as direct groups', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(['misc/foo.yaml', 'extra/bar.yaml']));
+    renderParameters('misc.foo', 'extra.bar');
+    fireEvent.click(screen.getByText('Unclassified parameters'));
+    fireEvent.click(screen.getByRole('button', { name: /^Other 2/ }));
+    expect(screen.getByRole('button', { name: /misc\.foo/ })).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /extra\.bar/ })); });
+    expect(screen.getByRole('heading')).toHaveTextContent('extra.bar');
+  });
+
+  it('uses the singular for one parameter group', () => {
+    renderParameters('gov.dwp.dla.rate', 'gov.dwp.pip.rate');
+    fireEvent.click(screen.getByText('UK government'));
+    expect(screen.getByText('2 parameters across 1 group')).toBeInTheDocument();
+  });
+
+  it('describes the UK government and each assumptions index or setting', () => {
+    renderParameters('gov.boe.rate', 'gov.dynamic.obr_labour_supply_assumptions',
+      'gov.indices.private_rent_index', 'gov.benefit_uprating_cpi');
+    expect(screen.getByText('UK government').closest('button')).toHaveTextContent(
+      'HMRC, DWP, DfE, DfT, HM Treasury and other UK departments and public bodies',
+    );
+    fireEvent.click(screen.getByText('Assumptions and settings'));
+    expect(screen.getByText('OBR labour supply assumptions')).toBeInTheDocument();
+    expect(screen.getByText('Private rent index')).toBeInTheDocument();
+    expect(screen.getByText('Benefit uprating index')).toBeInTheDocument();
+  });
+
   it('names the household and unclassified search filters for parameters', () => {
     vi.useFakeTimers();
     renderParameters('household.wealth.financial_assets');
@@ -39,6 +76,7 @@ describe('UK parameter explorer grouping', () => {
 
   it('keeps wider simulation settings and DfC in the parameters explorer', () => {
     renderParameters('gov.simulation.price_base_year', 'gov.dfc.LHA.rates');
+    expect(screen.getByText('Economic forecasts, uprating indices, and simulation settings')).toBeInTheDocument();
     expect(screen.getByText(/Northern Ireland’s Department for Communities/)).toBeInTheDocument();
     fireEvent.click(screen.getByText('Assumptions and settings'));
     expect(screen.getByText('Simulation settings')).toBeInTheDocument();

@@ -14,7 +14,10 @@ function paxValue(contents, key) {
       throw new Error('Invalid PAX archive record');
     }
     const record = contents.subarray(separator + 1, offset + length - 1).toString('utf8');
-    if (record.startsWith(`${key}=`)) value = record.slice(key.length + 1);
+    if (record.startsWith(`${key}=`)) {
+      if (value !== undefined) throw new Error(`Duplicate PAX ${key}`);
+      value = record.slice(key.length + 1);
+    }
     offset += length;
   }
   return value;
@@ -67,9 +70,9 @@ function* tarFiles(tar, country, commit) {
     if (pendingExtension) {
       if (type === 'x') nextPath = paxValue(contents, 'path') ?? nextPath;
       // Git archives can also record the full commit in a global PAX comment.
-      if (type === 'g' && commit) {
+      if (type === 'g') {
         const comment = paxValue(contents, 'comment');
-        if (comment !== undefined && comment !== commit) throw new Error('Archive commit mismatch');
+        if (commit && comment !== undefined && comment !== commit) throw new Error('Archive commit mismatch');
       }
       if (type === 'L') nextPath = readString(contents, 0, contents.length).replace(/\n$/, '');
       continue;

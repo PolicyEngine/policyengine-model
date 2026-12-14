@@ -5,7 +5,7 @@ import type { Parameter, ParameterLeaf } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 import { useDebounce } from '../../hooks/useDebounce';
 import {
-  getLevel, getSubGroup, getSubGroupLabel, getSubGroupDescription,
+  getLevel, getSubGroup, getSubGroupLabel, getSubGroupDescription, getFolderLabel,
   levelConfig, levelsFor, emptyLevelRecord,
   type Level,
 } from '../shared/categoryUtils';
@@ -43,12 +43,8 @@ function getParameterGroup(path: string): string {
   return parts.join('.');
 }
 
-/** Get a display label for a parameter group or folder, using the parameterNode if available. */
-function getGroupLabel(groupKey: string, allParameters: Record<string, Parameter>): string {
-  const node = allParameters[groupKey];
-  if (node && node.label) return node.label;
-  const parts = groupKey.split('.');
-  return parts[parts.length - 1].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+function getGroupLabel(groupKey: string, allParameters: Record<string, Parameter>, country: string): string {
+  return allParameters[groupKey]?.label || getFolderLabel(groupKey, country);
 }
 
 function getGroupDescription(groupKey: string, allParameters: Record<string, Parameter>): string | null {
@@ -358,6 +354,7 @@ function SubGroupCardGrid({
 // ─── Folder contents grid (sub-folders + direct parameter groups) ───────────
 
 function FolderContentsGrid({
+  country,
   folders,
   directGroups,
   levelColor,
@@ -365,6 +362,7 @@ function FolderContentsGrid({
   onFolderSelect,
   onGroupSelect,
 }: {
+  country: string;
   folders: { segment: string; fullPath: string; paramCount: number; groupCount: number }[];
   directGroups: [string, ParameterLeaf[]][];
   levelColor: string;
@@ -389,7 +387,7 @@ function FolderContentsGrid({
       >
         {visible.map((item, i) => {
           if (item.kind === 'folder') {
-            const label = getGroupLabel(item.fullPath, allParameters);
+            const label = getFolderLabel(item.fullPath, country, allParameters[item.fullPath]?.label);
             const desc = getGroupDescription(item.fullPath, allParameters);
             return (
               <motion.button
@@ -454,7 +452,7 @@ function FolderContentsGrid({
               </motion.button>
             );
           } else {
-            const label = getGroupLabel(item.key, allParameters);
+            const label = getGroupLabel(item.key, allParameters, country);
             const desc = getGroupDescription(item.key, allParameters);
             const isSingle = item.params.length === 1;
             return (
@@ -623,9 +621,12 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
 
   // Folder contents at current level
   const folderContents = useMemo(() => {
-    if (!activeSubGroup || !currentFolder) return { folders: [], directGroups: [] };
+    if (!currentFolder) {
+      // UK groups such as Unclassified can span unrelated roots.
+      return { folders: [], directGroups: country === 'uk' ? parameterGroups : [] };
+    }
     return getFolderContents(parameterGroups, currentFolder);
-  }, [parameterGroups, currentFolder, activeSubGroup]);
+  }, [parameterGroups, currentFolder, country]);
 
   // Parameters in active group
   const activeGroupParams = useMemo(() => {
@@ -642,9 +643,10 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reset pagination when filters change
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [debouncedSearch, activeLevel, activeSubGroup, activeGroup]);
 
-  // Infinite scroll for search mode
+  // A UK level change can restore the scroll target without changing the result count.
+  const observeSearch = isSearching && (country !== 'uk' || visibleCount < filtered.length);
   useEffect(() => {
-    if (!isSearching) return;
+    if (!observeSearch) return;
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
     const observer = new IntersectionObserver(
@@ -657,7 +659,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [filtered.length, isSearching]);
+  }, [filtered.length, observeSearch]);
 
   const handleSelect = useCallback((name: string) => {
     setSelectedParam((prev) => (prev === name ? null : name));
@@ -669,6 +671,8 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
   const handleSearchLevelChange = (level: Level | null) => {
     setActiveLevel(level);
     if (country === 'uk' && level !== activeLevel) {
+      // Reset before rendering so the new results keep their scroll sentinel.
+      setVisibleCount(PAGE_SIZE);
       setActiveSubGroup(null);
       setFolderStack([]);
       setActiveGroup(null);
@@ -726,13 +730,13 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
     for (let i = 0; i < folderStack.length; i++) {
       const stackIndex = i;
       items.push({
-        label: getGroupLabel(folderStack[i], parameters),
+        label: getFolderLabel(folderStack[i], country, parameters[folderStack[i]]?.label),
         onClick: () => { setFolderStack((prev) => prev.slice(0, stackIndex + 1)); setActiveGroup(null); setSelectedParam(null); },
       });
     }
     if (activeGroup) {
       items.push({
-        label: getGroupLabel(activeGroup, parameters),
+        label: getGroupLabel(activeGroup, parameters, country),
         onClick: () => {},
       });
     }
@@ -743,9 +747,9 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
 
   // Current heading label
   const currentHeadingLabel = activeGroup
-    ? getGroupLabel(activeGroup, parameters)
+    ? getGroupLabel(activeGroup, parameters, country)
     : folderStack.length > 0
-      ? getGroupLabel(currentFolder, parameters)
+      ? getFolderLabel(currentFolder, country, parameters[currentFolder]?.label)
       : activeSubGroup && activeLevel
         ? getSubGroupLabel(activeSubGroup, activeLevel, country, 'parameters')
         : '';
@@ -918,7 +922,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               {activeConfig.label}
             </h2>
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {countUniqueGroups(filtered).toLocaleString()} parameters across {subGroups.length} groups
+              {countUniqueGroups(filtered).toLocaleString()} parameters across {subGroups.length} {country === 'uk' && subGroups.length === 1 ? 'group' : 'groups'}
             </span>
           </div>
 
@@ -961,6 +965,8 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
           </div>
 
           <FolderContentsGrid
+            key={country === 'uk' ? currentFolder : undefined}
+            country={country}
             folders={folderContents.folders}
             directGroups={folderContents.directGroups}
             levelColor={activeConfig.color}
@@ -983,7 +989,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               color: activeConfig.color,
               margin: 0,
             }}>
-              {getGroupLabel(activeGroup, parameters)}
+              {getGroupLabel(activeGroup, parameters, country)}
             </h2>
             {getGroupDescription(activeGroup, parameters) && (
               <p style={{

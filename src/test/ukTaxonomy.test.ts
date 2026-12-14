@@ -27,7 +27,10 @@ describe('UK parameter and variable taxonomy', () => {
     ['gov.local_authorities.scotland.council_tax_reduction.maximum_support_rate', 'local_authority', 'scotland', 'Scotland-wide schemes'],
     ['gov.economic_assumptions.yoy_growth.obr.cpi', 'assumptions', 'economic_assumptions', 'Economic assumptions'],
     ['gov.simulation.labour_supply_response.relative_wage_change', 'assumptions', 'simulation', 'Labour supply responses'],
-    ['gov.dynamic.labour_supply_response', 'assumptions', 'dynamic', 'Dynamic response settings'],
+    ['gov.dynamic.labour_supply_response', 'assumptions', 'dynamic', 'OBR labour supply assumptions'],
+    ['gov.indices.private_rent_index', 'assumptions', 'indices', 'Private rent index'],
+    ['gov.benefit_uprating_cpi', 'assumptions', 'benefit_uprating_cpi', 'Benefit uprating index'],
+    ['gov.contrib.benefit_uprating.rate', 'reform', 'benefit_uprating', 'Benefit uprating'],
     ['gov.gov_tax', 'uk_government', 'all_government_totals', 'Totals across all levels of government'],
     ['gov.gov_spending', 'uk_government', 'all_government_totals', 'Totals across all levels of government'],
     ['gov.gov_balance', 'uk_government', 'all_government_totals', 'Totals across all levels of government'],
@@ -52,7 +55,8 @@ describe('UK parameter and variable taxonomy', () => {
     ['input.private_pension_wealth', 'household', 'wealth', 'Wealth'],
     ['household.wealth.total_wealth', 'household', 'wealth', 'Wealth'],
     ['input.vehicle.num_vehicles', 'household', 'vehicle', 'Vehicles'],
-    ['input.rent', 'household', 'input', 'Other inputs'],
+    ['input.demographic', 'household', 'demographic', 'Demographics'],
+    ['input.rent', 'household', 'input', 'Other household variables'],
   ])('%s is %s / %s', (path, level, group, label) => {
     expect(getLevel(path, 'uk')).toBe(level);
     expect(getSubGroup(path, 'uk')).toBe(group);
@@ -72,9 +76,9 @@ describe('UK parameter and variable taxonomy', () => {
     expect(getSubGroupDescription('income', 'household', 'uk'))
       .toBe('Earnings, pensions, household income and poverty measures');
     expect(getSubGroupDescription('wealth', 'household', 'uk'))
-      .toBe('Property, financial, private pension and total wealth');
+      .toBe('Savings, property, financial assets, private pensions and total wealth');
     expect(getSubGroupDescription('input', 'household', 'uk'))
-      .toBe('Rent, Council Tax bands, savings, debts, care and disability inputs');
+      .toBe('Rent, Council Tax bands, ISA balances, savings interest, debts, property, investments, other income, work status, carer benefit entitlement and disability categories');
   });
 
   it('lists Council Tax alongside reductions and domestic rates for UK local authorities', () => {

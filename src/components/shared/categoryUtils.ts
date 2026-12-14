@@ -50,6 +50,7 @@ function getUkSubGroup(path: string | null): string {
   if (level === 'household') {
     if (parts.length > 2) return parts[1];
     if (parts[0] === 'input') {
+      if (parts[1] === 'demographic') return 'demographic';
       if (UK_INCOME_INPUTS.has(parts[1])) return 'income';
       if (parts[1] === 'private_pension_wealth') return 'wealth';
     }
@@ -110,6 +111,35 @@ export function getSubGroup(path: string | null, country: TaxonomyCountry = 'us'
 const humanize = (key: string) =>
   key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
+const UK_FOLDER_LABELS: Record<string, string> = {
+  pip: 'Personal Independence Payment (PIP)',
+  dla: 'Disability Living Allowance (DLA)',
+  isa: 'ISAs',
+  employer_ni: 'Employer National Insurance',
+  uc: 'Universal Credit (UC)',
+  hb: 'Housing Benefit (HB)',
+  ctr: 'Council Tax Reduction (CTR)',
+  lha: 'Local Housing Allowance (LHA)',
+  esa: 'Employment and Support Allowance (ESA)',
+  jsa: 'Jobseeker’s Allowance (JSA)',
+  vat: 'Value Added Tax (VAT)',
+  a_and_e: 'Accident and emergency (A&E)',
+  bbc: 'BBC',
+  tv_licence: 'TV licence',
+  hbai: 'Households Below Average Income (HBAI)',
+  class_1a: 'Class 1A',
+  benunit: 'Benefit unit',
+  non_dep_deduction: 'Non-dependant deduction',
+};
+
+/** Keep folder cards, headings and breadcrumbs consistent in both explorers. */
+export function getFolderLabel(fullPath: string, country: TaxonomyCountry, nodeLabel?: string): string {
+  const segment = fullPath.split('.').at(-1)!;
+  const key = segment.toLowerCase();
+  if (country === 'uk' && Object.hasOwn(UK_FOLDER_LABELS, key)) return UK_FOLDER_LABELS[key];
+  return nodeLabel || segment.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
 // Department names follow GOV.UK's organisation titles.
 const UK_SUBGROUP_LABELS: Record<string, string> = {
   hmrc: 'HM Revenue and Customs (HMRC)',
@@ -130,10 +160,10 @@ const UK_SUBGROUP_LABELS: Record<string, string> = {
   dfc: 'Department for Communities (NI)',
   economic_assumptions: 'Economic assumptions',
   simulation: 'Labour supply responses',
-  dynamic: 'Dynamic response settings',
+  dynamic: 'OBR labour supply assumptions',
   all_government_totals: 'Totals across all levels of government',
-  indices: 'Indices',
-  benefit_uprating_cpi: 'Benefit uprating',
+  indices: 'Private rent index',
+  benefit_uprating_cpi: 'Benefit uprating index',
   domestic_rates: 'Northern Ireland domestic rates',
   england: 'England-wide schemes',
   wales: 'Wales-wide schemes',
@@ -156,7 +186,7 @@ const UK_SUBGROUP_LABELS: Record<string, string> = {
   wealth: 'Wealth',
   vehicle: 'Vehicles',
   owned_company: 'Company ownership',
-  input: 'Other inputs',
+  input: 'Other household variables',
 };
 
 // Each description lists programmes that policyengine-uk's programs.yaml
@@ -181,13 +211,16 @@ const UK_SUBGROUP_DESCRIPTIONS: Record<string, string> = {
   demographic: 'Age, family, disability, and household composition',
   income: 'Earnings, pensions, household income and poverty measures',
   consumption: 'Spending by category, used for VAT and duties',
-  wealth: 'Property, financial, private pension and total wealth',
-  input: 'Rent, Council Tax bands, savings, debts, care and disability inputs',
+  wealth: 'Savings, property, financial assets, private pensions and total wealth',
+  household: 'Geography, post-tax income and work incentives',
+  input: 'Rent, Council Tax bands, ISA balances, savings interest, debts, property, investments, other income, work status, carer benefit entitlement and disability categories',
 };
 
 const UK_PARAMETER_DESCRIPTIONS: Record<string, string> = {
   ofgem: 'Warm Home Discount, the energy price cap and Energy Price Guarantee',
   simulation: 'Behavioural response elasticities and other simulation settings',
+  demographic: 'Child age limits, benefit unit rules and equivalence scales',
+  consumption: 'Spending by category, carbon emissions, fuel prices and duty inputs',
   wealth: 'Corporate wealth, financial assets, land and property values',
 };
 
@@ -303,10 +336,10 @@ export const LEVEL_CONFIG: Record<Level, LevelInfo> = {
   state:     { label: 'State',            description: 'State-level tax and benefit programs across all 50 states + DC',   color: '#2C7A7B', order: 1 },
   local:     { label: 'Local',            description: 'City and county programs',                                          color: '#2C7A7B', order: 2 },
   territory: { label: 'Territories',      description: 'Puerto Rico and other US territories',                              color: '#2C7A7B', order: 3 },
-  uk_government:   { label: 'UK government',      description: 'HMRC, DWP, DfE, DfT, HM Treasury, and other UK departments',                   color: '#2C7A7B', order: 0 },
+  uk_government:   { label: 'UK government',      description: 'HMRC, DWP, DfE, DfT, HM Treasury and other UK departments and public bodies',                   color: '#2C7A7B', order: 0 },
   devolved:        { label: 'Devolved',           description: 'Revenue Scotland, Social Security Scotland, the Scottish Government, the Welsh Revenue Authority and the Welsh Government', color: '#2C7A7B', order: 1 },
   local_authority: { label: 'Local authorities',  description: 'Council Tax, Council Tax Reduction schemes and Northern Ireland domestic rates', color: '#2C7A7B', order: 2 },
-  assumptions:     { label: 'Assumptions and settings', description: 'Economic forecasts, uprating indices, and simulation settings',          color: '#475569', order: 4 },
+  assumptions:     { label: 'Assumptions and settings', description: 'Labour supply elasticities and changes in wages and income', color: '#475569', order: 4 },
   unclassified:    { label: 'Unclassified variables', description: 'Variables whose source module is unknown or outside the recognised groups', color: colors.secondary[600], order: 6 },
   reform:    { label: 'Reforms',          description: 'Contributed reform proposals and policy experiments',               color: '#2C7A7B', order: 4 },
   household: { label: 'Household inputs', description: 'Demographics, income, expenses, and geographic inputs',             color: '#475569', order: 5 },
@@ -323,6 +356,10 @@ export function levelsFor(country: TaxonomyCountry = 'us'): Level[] {
 }
 
 const UK_PARAMETER_LEVELS: Partial<Record<Level, LevelInfo>> = {
+  assumptions: {
+    ...LEVEL_CONFIG.assumptions,
+    description: 'Economic forecasts, uprating indices, and simulation settings',
+  },
   household: {
     ...LEVEL_CONFIG.household,
     label: 'Household parameters',

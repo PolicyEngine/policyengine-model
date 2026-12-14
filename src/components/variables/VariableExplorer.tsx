@@ -6,7 +6,7 @@ import { colors, typography, spacing } from '../../designTokens';
 import { useDebounce } from '../../hooks/useDebounce';
 import {
   getLevel as getLevelFromPath, getSubGroup as getSubGroupFromPath,
-  getSubGroupLabel, getSubGroupDescription,
+  getSubGroupLabel, getSubGroupDescription, getFolderLabel,
   levelConfig, levelsFor, emptyLevelRecord,
   type Level,
 } from '../shared/categoryUtils';
@@ -32,11 +32,6 @@ function getLevel(v: Variable, country: string): Level {
 
 function getSubGroup(v: Variable, country: string): string {
   return getSubGroupFromPath(v.moduleName, country);
-}
-
-function getFolderLabel(fullPath: string): string {
-  const parts = fullPath.split('.');
-  return parts[parts.length - 1].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 /** Find the longest common dot-separated prefix. */
@@ -252,7 +247,7 @@ function FolderContentsView({
         <div>
           <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]" style={{ gap: spacing.sm }}>
             {visibleFolders.map((folder, i) => {
-              const label = getFolderLabel(folder.fullPath);
+              const label = getFolderLabel(folder.fullPath, country);
               return (
                 <motion.button
                   key={folder.fullPath}
@@ -423,9 +418,10 @@ export default function VariableExplorer({ variables, parameters, country, onVie
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reset pagination when filters change
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [debouncedSearch, activeLevel, activeSubGroup]);
 
-  // Infinite scroll for search mode
+  // A UK level change can restore the scroll target without changing the result count.
+  const observeSearch = isSearching && (country !== 'uk' || visibleCount < filtered.length);
   useEffect(() => {
-    if (!isSearching) return;
+    if (!observeSearch) return;
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
     const observer = new IntersectionObserver(
@@ -438,7 +434,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [filtered.length, isSearching]);
+  }, [filtered.length, observeSearch]);
 
   const handleSelect = useCallback((name: string) => {
     setSelectedVar((prev) => (prev === name ? null : name));
@@ -450,6 +446,8 @@ export default function VariableExplorer({ variables, parameters, country, onVie
   const handleSearchLevelChange = (level: Level | null) => {
     setActiveLevel(level);
     if (country === 'uk' && level !== activeLevel) {
+      // Reset before rendering so the new results keep their scroll sentinel.
+      setVisibleCount(PAGE_SIZE);
       setActiveSubGroup(null);
       setFolderStack([]);
       setSelectedVar(null);
@@ -493,7 +491,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
     for (let i = 0; i < folderStack.length; i++) {
       const stackIndex = i;
       items.push({
-        label: getFolderLabel(folderStack[i]),
+        label: getFolderLabel(folderStack[i], country),
         onClick: () => { setFolderStack((prev) => prev.slice(0, stackIndex + 1)); setSelectedVar(null); },
       });
     }
@@ -502,7 +500,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
 
   // Current heading
   const currentHeadingLabel = folderStack.length > 0
-    ? getFolderLabel(currentFolder)
+    ? getFolderLabel(currentFolder, country)
     : activeSubGroup && activeLevel
       ? getSubGroupLabel(activeSubGroup, activeLevel, country)
       : '';
@@ -630,7 +628,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
               {levelConfig(activeLevel, country).label}
             </h2>
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {filtered.length.toLocaleString()} variables across {subGroups.length} groups
+              {filtered.length.toLocaleString()} variables across {subGroups.length} {country === 'uk' && subGroups.length === 1 ? 'group' : 'groups'}
             </span>
           </div>
           {activeLevel === 'state' ? (

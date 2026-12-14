@@ -58,22 +58,69 @@ export async function resolveRepository(country, fetchImpl = globalThis.fetch) {
   return { repo, branch, commit: head.sha };
 }
 
-/** Read literal package fields from the same TOML section. */
-function readPackage(pyproject) {
-  const project = {};
-  const poetry = {};
-  let section = '';
+/** Ignore continuations of TOML arrays and inline tables, including nested ones. */
+function* topLevelLines(pyproject) {
+  const closers = [];
   for (const line of pyproject.split(/\r?\n/)) {
-    const heading = line.match(/^\s*\[([^\]]+)\]\s*(?:#.*)?$/);
-    if (heading) section = heading[1].trim();
-    if (section !== 'project' && section !== 'tool.poetry') continue;
-    const field = line.match(/^\s*(name|version)\s*=\s*(["'])([^"']+)\2\s*(?:#.*)?$/);
-    if (field) {
-      const fields = section === 'project' ? project : poetry;
-      fields[field[1]] = field[3];
+    const topLevel = closers.length === 0;
+    let quote;
+    let i = 0;
+    for (; i < line.length; i++) {
+      const char = line[i];
+      if (quote) {
+        if (char === quote) quote = undefined;
+        else if (quote === '"' && char === '\\') i++;
+      } else if (char === '#') {
+        break;
+      } else if (char === '"' || char === "'") {
+        // A multiline string could contain apparent headings and assignments.
+        if (line.startsWith(char.repeat(3), i)) throw new Error('Unsupported multiline string in pyproject.toml');
+        quote = char;
+      } else if (char === '[' || char === '{') {
+        closers.push(char === '[' ? ']' : '}');
+      } else if ((char === ']' || char === '}') && char !== closers.pop()) {
+        throw new Error('Mismatched delimiters in pyproject.toml');
+      }
+    }
+    if (quote) throw new Error('Unterminated string in pyproject.toml');
+    if (topLevel) yield line.slice(0, i).trim();
+  }
+  if (closers.length) throw new Error('Unclosed delimiter in pyproject.toml');
+}
+
+/** Read literal package fields from one section. Refuse unsupported or ambiguous syntax. */
+function readPackage(pyproject) {
+  const sections = new Map();
+  let current;
+  for (const line of topLevelLines(pyproject)) {
+    if (!line) continue;
+    if (line.startsWith('[')) {
+      const heading = line.match(/^\[\s*([\w.-]+)\s*\]$|^\[\[\s*([\w.-]+)\s*\]\]$/);
+      if (!heading) throw new Error('Unsupported table heading in pyproject.toml');
+      const section = heading[1] ?? heading[2];
+      current = undefined;
+      if (section === 'project' || section === 'tool.poetry') {
+        if (heading[2] || sections.has(section)) throw new Error('Ambiguous package table in pyproject.toml');
+        current = [];
+        sections.set(section, current);
+      }
+    } else {
+      current?.push(line);
     }
   }
-  const fields = project.version ? project : poetry;
+
+  const fields = {};
+  const chosen = sections.get('project') ?? sections.get('tool.poetry') ?? [];
+  for (const line of chosen) {
+    const assignment = line.match(/^(["']?)([\w-]+)\1\s*=\s*(.+)$/);
+    if (!assignment) throw new Error('Unsupported package field in pyproject.toml');
+    const [, , key, value] = assignment;
+    if (key !== 'name' && key !== 'version') continue;
+    if (key in fields) throw new Error(`Duplicate package ${key} in pyproject.toml`);
+    const literal = value.match(/^(["'])([^"'\\]+)\1$/);
+    if (!literal) throw new Error(`Expected literal package ${key} in pyproject.toml`);
+    fields[key] = literal[2];
+  }
   if (!fields.version) throw new Error('pyproject.toml has no literal package version');
   return fields;
 }

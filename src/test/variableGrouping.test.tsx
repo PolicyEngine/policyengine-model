@@ -52,11 +52,49 @@ describe('Variable explorer grouping', () => {
     render(<VariableExplorer country="uk" parameters={{}} variables={{
       relative_wage_change: variable('relative_wage_change', 'Relative wage change', 'gov.simulation.labour_supply_response.relative_wage_change'),
     }} />);
-    fireEvent.click(screen.getByText('Assumptions and settings'));
+    const overview = screen.getByText('Assumptions and settings');
+    expect(overview.closest('button')).toHaveTextContent('Labour supply elasticities and changes in wages and income');
+    fireEvent.click(overview);
     expect(screen.getByText('Changes in wages, income and labour supply')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Labour supply responses'));
     expect(screen.getByRole('heading')).toHaveTextContent('Labour supply responses');
     expect(screen.getByText('Relative wage change')).toBeInTheDocument();
+  });
+
+  it('finds age under Demographics and savings under Wealth', () => {
+    render(<VariableExplorer country="uk" parameters={{}} variables={{
+      age: variable('age', 'Age', 'input.demographic'),
+      gender: variable('gender', 'Gender', 'household.demographic.gender'),
+      savings: variable('savings', 'Savings', 'household.wealth.savings'),
+      private_pension_wealth: variable('private_pension_wealth', 'Pension wealth', 'input.private_pension_wealth'),
+    }} />);
+
+    fireEvent.click(screen.getByText('Household variables'));
+    fireEvent.click(screen.getByText('Demographics'));
+    fireEvent.click(screen.getByText('Input'));
+    expect(screen.getByText('Age')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Household variables'));
+    expect(screen.getByText('Wealth').closest('button')).toHaveTextContent('Savings');
+    fireEvent.click(screen.getByText('Wealth'));
+    fireEvent.click(screen.getByText('Household'));
+    expect(screen.getByText('Savings')).toBeInTheDocument();
+  });
+
+  it('describes household results and opens calculated carer and disability variables', () => {
+    render(<VariableExplorer country="uk" parameters={{}} variables={{
+      region: variable('region', 'Region', 'household.region'),
+      receives_carer_benefit: variable('receives_carer_benefit', 'Receives a carer benefit', 'input.care'),
+      pip_dl_category: variable('pip_dl_category', 'PIP daily living category', 'input.pip_dl_category'),
+      savings_interest_income: variable('savings_interest_income', 'Savings interest income', 'input.savings_interest_income'),
+    }} />);
+    fireEvent.click(screen.getByText('Household variables'));
+    expect(screen.getByText('Household').closest('button')).toHaveTextContent('Geography, post-tax income and work incentives');
+    const other = screen.getByText('Other household variables');
+    expect(other.closest('button')).toHaveTextContent('ISA balances, savings interest');
+    fireEvent.click(other);
+    expect(screen.getByText('Receives a carer benefit')).toBeInTheDocument();
+    expect(screen.getByText('PIP daily living category')).toBeInTheDocument();
+    expect(screen.getByText('Savings interest income')).toBeInTheDocument();
   });
 
   it('opens both roots of UK Consumption', () => {
@@ -101,7 +139,7 @@ describe('Variable explorer grouping', () => {
     }} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Unclassified variables/ }));
-    expect(screen.getByText('3 variables across 1 groups')).toBeInTheDocument();
+    expect(screen.getByText('3 variables across 1 group')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Other/ }));
 
     expect(screen.getByText('Unknown source variable')).toBeInTheDocument();
