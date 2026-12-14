@@ -48,7 +48,9 @@ describe('Capital gains elasticity', () => {
     render(<BehavioralResponses country="us" />);
     expect(screen.getByText(cboDefaults.capitalGainsPersistent.toFixed(2))).toBeInTheDocument();
     expect(screen.getByText(cboDefaults.capitalGainsTransitory.toFixed(2))).toBeInTheDocument();
-    expect(screen.getByText(sources.capitalGains)).toBeInTheDocument();
+    expect(screen.getByText(sources.capitalGains)).toHaveTextContent(
+      'PolicyEngine US defaults to zero for the capital gains response.',
+    );
     expect(screen.queryByText(/scales each person’s/)).toBeNull();
   });
 });
@@ -67,7 +69,7 @@ describe('Labour supply responses', () => {
     expect(container.textContent).toContain('Illustration with PolicyEngine’s central values');
     expect(container.querySelector(`a[href="${UK_BEHAVIOURAL_REPORT_URL}"]`)).not.toBeNull();
     expect(container.querySelector(`a[href="${OBR_LABOUR_SUPPLY_NOTE_URL}"]`)).not.toBeNull();
-    for (const gone of ['CBO preset elasticity parameters', 'Substitution elasticity by income decile', 'elasticity of taxable income', sources.elasticityReview]) {
+    for (const gone of ['CBO preset elasticity parameters', 'Substitution elasticity by earnings decile', 'elasticity of taxable income', sources.elasticityReview]) {
       expect(container.textContent, gone).not.toContain(gone);
     }
     expect(container.querySelector(`a[href="${BLOG_URL}"]`)).toBeNull();
@@ -76,9 +78,12 @@ describe('Labour supply responses', () => {
   it('keeps the US CBO presets and methodology link', () => {
     const { container } = render(<BehavioralResponses country="us" />);
     expect(screen.getByText('CBO preset elasticity parameters')).toBeInTheDocument();
-    expect(screen.getByText('Substitution elasticity by income decile')).toBeInTheDocument();
+    expect(screen.getByText('Substitution elasticity by earnings decile')).toBeInTheDocument();
     expect(screen.getByText(sources.laborSupply)).toBeInTheDocument();
-    expect(container.querySelector(`a[href="${BLOG_URL}"]`)).toHaveTextContent('Read our full methodology');
+    expect(screen.getByRole('link', { name: /Read our full methodology/ })).toHaveAttribute(
+      'href',
+      'https://www.policyengine.org/us/research/us-behavioral-responses',
+    );
     expect(container.textContent).toContain('responses using the elasticity of taxable income framework');
     expect(screen.queryByText('Labour supply elasticities')).toBeNull();
   });
