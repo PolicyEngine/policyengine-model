@@ -28,16 +28,27 @@ const registry = `programs:
 const tempDirectories: string[] = [];
 const ukRepo = 'PolicyEngine/policyengine-uk';
 const releaseCommit = 'b'.repeat(40);
+const releaseComment = `52 comment=${releaseCommit}\n`;
+const releasePoetry = '[tool.poetry]\nname = "policyengine-uk"\nversion = "2.179.2"';
 
 function releaseArchive({
-  repo = 'policyengine-uk', sha = releaseCommit, comment = releaseCommit,
+  repo = 'policyengine-uk', sha = releaseCommit, pax = releaseComment,
   name = 'policyengine-uk', version = '2.179.2', extraFields = '',
+  manifest = `[project]\nname = "${name}"\nversion = "${version}"\n${extraFields}`,
+}: {
+  repo?: string;
+  sha?: string;
+  pax?: string;
+  name?: string;
+  version?: string;
+  extraFields?: string;
+  manifest?: string;
 } = {}) {
   const root = `${repo}-${sha}/`;
   const variables = `${root}policyengine_uk/variables/contrib/ubi_center/`;
   return variableArchive([
-    { path: 'pax_global_header', type: 'g', contents: `52 comment=${comment}\n` },
-    { path: `${root}pyproject.toml`, contents: `[project]\nname = "${name}"\nversion = "${version}"\n${extraFields}` },
+    { path: 'pax_global_header', type: 'g', contents: pax },
+    { path: `${root}pyproject.toml`, contents: manifest },
     { path: `${variables}basic_income/basic_income.py`, contents: 'class basic_income(Variable):\n    pass\n' },
     { path: `${root}README.md`, contents: 'UK model' },
     { path: `${variables}wealth_tax.py`, contents: 'class wealth_tax(Variable):\n    pass\n' },
@@ -89,7 +100,7 @@ function ukReleaseRoutes(archive = ukArchive, packageVersion = '2.179.2') {
   return {
     ...metadataRoutes('uk'),
     [`https://api.github.com/repos/${ukRepo}/git/ref/tags/2.179.2`]: { object: { type: 'commit', sha: releaseCommit } },
-    [`https://raw.githubusercontent.com/${ukRepo}/${releaseCommit}/pyproject.toml`]: `[project]\nversion = "${packageVersion}"`,
+    [`https://raw.githubusercontent.com/${ukRepo}/${releaseCommit}/pyproject.toml`]: `[project]\nname = "policyengine-uk"\nversion = "${packageVersion}"`,
     [`https://codeload.github.com/${ukRepo}/tar.gz/${releaseCommit}`]: new Response(gzipSync(archive)),
   };
 }
@@ -138,9 +149,12 @@ describe('registry snapshot fetch script', () => {
     expect(() => parseProgramsYaml('programs: invalid')).toThrow('programs array');
   });
 
-  it('reads only top-level fields, even with nested arrays, inline tables and quoted delimiters', () => {
+  it('ignores nested fields and apparent assignments inside multiline strings', () => {
     const manifest = `[project]
 version = "2.179.2"
+notes = """
+version = "1"
+"""
 releases = [ # ]
   { notes = "}]#",
     version = "1"
@@ -155,16 +169,23 @@ version = "3"`;
   });
 
   it.each([
+    'project.name = "policyengine-uk"\nproject.version = "2.130.1"',
+    'project = { name = "policyengine-uk", version = "2.130.1" }',
+  ])('prefers %s over Poetry', project => {
+    expect(readPackageVersion(`${project}\n${releasePoetry}`)).toBe('2.130.1');
+  });
+
+  it.each([
     ['project', 'version = "1"'],
     ['project', 'name = "policyengine-uk"'],
     ['tool.poetry', 'version = "2.179.2"'],
   ])('rejects a duplicate key in [%s] with %s', (section, extra) => {
     const manifest = `[${section}]\nname = "policyengine-uk"\nversion = "2.179.2"\n${extra}`;
-    expect(() => readPackageVersion(manifest)).toThrow(/duplicate/i);
+    expect(() => readPackageVersion(manifest)).toThrow(/redefine|duplicate/i);
   });
 
-  it.each(['authors = [', 'details = {]', '[[tool.releases]', 'notes = """\nversion = "1"\n"""'])(
-    'refuses ambiguous package fields after %s',
+  it.each(['authors = [', 'details = {]', '[[tool.releases]'])(
+    'rejects malformed TOML with %s',
     extra => expect(() => readPackageVersion(`[project]\nversion = "2.179.2"\n${extra}`)).toThrow(),
   );
 
@@ -290,19 +311,36 @@ version = "3"`;
   it.each([
     ['truncated archive', ukArchive.subarray(0, -1024), '2.179.2', /missing terminator/],
     ['mismatched package version', ukArchive, '2.179.1', /package version 2\.179\.1/],
-    ['2.130.1 archive served for 2.179.2', releaseArchive({ sha: commit, comment: commit, version: '2.130.1' }), '2.179.2', /commit/],
+    ['2.130.1 archive served for 2.179.2', releaseArchive({ sha: commit, pax: `52 comment=${commit}\n`, version: '2.130.1' }), '2.179.2', /commit/],
     ['wrong repository root', releaseArchive({ repo: 'policyengine-us' }), '2.179.2', /root/],
     ['wrong commit in the archive root', releaseArchive({ sha: commit }), '2.179.2', /root/],
-    ['wrong commit in the Git archive comment', releaseArchive({ comment: commit }), '2.179.2', /commit/],
+    ['wrong commit in the Git archive comment', releaseArchive({ pax: `52 comment=${commit}\n` }), '2.179.2', /commit/],
+    ['removed global PAX header', ukArchive.subarray(1024), '2.179.2', /PAX/],
+    ['missing PAX comment', releaseArchive({ pax: '11 mtime=0\n' }), '2.179.2', /comment/],
+    ['replaced PAX terminator', releaseArchive({ pax: `52 comment=${releaseCommit}X` }), '2.179.2', /PAX/],
+    ['wrong PAX length', releaseArchive({ pax: `51 comment=${releaseCommit}\n` }), '2.179.2', /PAX/],
+    ['PAX length spanning two records', releaseArchive({ pax: releaseComment + '22 mtime=0\n11 atime=0\n' }), '2.179.2', /PAX/],
+    ['malformed record after the comment', releaseArchive({ pax: releaseComment + '11 mtime=0X' }), '2.179.2', /PAX/],
     ['wrong embedded package name', releaseArchive({ name: 'policyengine-us' }), '2.179.2', /package name/],
     ['wrong embedded version', releaseArchive({ version: '2.130.1' }), '2.179.2', /package version/],
+    ['dotted project name masked by Poetry', releaseArchive({
+      manifest: `project.name = "policyengine-us"\nproject.version = "2.179.2"\n${releasePoetry}`,
+    }), '2.179.2', /package name/],
+    ['inline project version masked by Poetry', releaseArchive({
+      manifest: `project = { name = "policyengine-uk", version = "2.130.1" }\n${releasePoetry}`,
+    }), '2.179.2', /package version/],
+    ['missing project name', releaseArchive({ manifest: `project.version = "2.179.2"\n${releasePoetry}` }), '2.179.2', /package name/],
+    ['missing project version', releaseArchive({ manifest: `project.name = "policyengine-uk"\n${releasePoetry}` }), '2.179.2', /package version/],
+    ['non-string project name', releaseArchive({ manifest: `project = { name = 42, version = "2.179.2" }\n${releasePoetry}` }), '2.179.2', /package name/],
+    ['non-string project version', releaseArchive({ manifest: `project = { name = "policyengine-uk", version = 42 }\n${releasePoetry}` }), '2.179.2', /package version/],
+    ['malformed pyproject.toml', releaseArchive({ extraFields: 'foo = invalid' }), '2.179.2', /TOML/i],
     ['release table masking the wrong version', releaseArchive({
       version: '2.130.1', extraFields: '[[tool.releases]]\nversion = "2.179.2"',
     }), '2.179.2', /package version/],
     ['project author masking the wrong name', releaseArchive({
       name: 'policyengine-us', extraFields: '[[project.authors]]\nname = "policyengine-uk"',
     }), '2.179.2', /package name/],
-    ['missing pyproject.toml', ukArchive.subarray(2 * 1024), '2.179.2', /pyproject\.toml/],
+    ['missing pyproject.toml', Buffer.concat([ukArchive.subarray(0, 1024), ukArchive.subarray(2 * 1024)]), '2.179.2', /pyproject\.toml/],
     ['premature archive terminator', prematureEnd, '2.179.2', /after.*terminator/],
   ] as const)('writes no UK module map for a %s', async (_, archive, version, warning) => {
     const outputDir = outputDirectory();

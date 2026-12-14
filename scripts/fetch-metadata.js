@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { createPolicyEngineApiClient } from '@policyengine/api-client';
 import yaml from 'js-yaml';
+import { parse } from 'smol-toml';
 import { extractVariableModules } from './variable-modules.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -58,75 +59,13 @@ export async function resolveRepository(country, fetchImpl = globalThis.fetch) {
   return { repo, branch, commit: head.sha };
 }
 
-/** Ignore continuations of TOML arrays and inline tables, including nested ones. */
-function* topLevelLines(pyproject) {
-  const closers = [];
-  for (const line of pyproject.split(/\r?\n/)) {
-    const topLevel = closers.length === 0;
-    let quote;
-    let i = 0;
-    for (; i < line.length; i++) {
-      const char = line[i];
-      if (quote) {
-        if (char === quote) quote = undefined;
-        else if (quote === '"' && char === '\\') i++;
-      } else if (char === '#') {
-        break;
-      } else if (char === '"' || char === "'") {
-        // A multiline string could contain apparent headings and assignments.
-        if (line.startsWith(char.repeat(3), i)) throw new Error('Unsupported multiline string in pyproject.toml');
-        quote = char;
-      } else if (char === '[' || char === '{') {
-        closers.push(char === '[' ? ']' : '}');
-      } else if ((char === ']' || char === '}') && char !== closers.pop()) {
-        throw new Error('Mismatched delimiters in pyproject.toml');
-      }
-    }
-    if (quote) throw new Error('Unterminated string in pyproject.toml');
-    if (topLevel) yield line.slice(0, i).trim();
-  }
-  if (closers.length) throw new Error('Unclosed delimiter in pyproject.toml');
-}
-
-/** Read literal package fields from one section. Refuse unsupported or ambiguous syntax. */
-function readPackage(pyproject) {
-  const sections = new Map();
-  let current;
-  for (const line of topLevelLines(pyproject)) {
-    if (!line) continue;
-    if (line.startsWith('[')) {
-      const heading = line.match(/^\[\s*([\w.-]+)\s*\]$|^\[\[\s*([\w.-]+)\s*\]\]$/);
-      if (!heading) throw new Error('Unsupported table heading in pyproject.toml');
-      const section = heading[1] ?? heading[2];
-      current = undefined;
-      if (section === 'project' || section === 'tool.poetry') {
-        if (heading[2] || sections.has(section)) throw new Error('Ambiguous package table in pyproject.toml');
-        current = [];
-        sections.set(section, current);
-      }
-    } else {
-      current?.push(line);
-    }
-  }
-
-  const fields = {};
-  const chosen = sections.get('project') ?? sections.get('tool.poetry') ?? [];
-  for (const line of chosen) {
-    const assignment = line.match(/^(["']?)([\w-]+)\1\s*=\s*(.+)$/);
-    if (!assignment) throw new Error('Unsupported package field in pyproject.toml');
-    const [, , key, value] = assignment;
-    if (key !== 'name' && key !== 'version') continue;
-    if (key in fields) throw new Error(`Duplicate package ${key} in pyproject.toml`);
-    const literal = value.match(/^(["'])([^"'\\]+)\1$/);
-    if (!literal) throw new Error(`Expected literal package ${key} in pyproject.toml`);
-    fields[key] = literal[2];
-  }
-  if (!fields.version) throw new Error('pyproject.toml has no literal package version');
-  return fields;
-}
-
-export function readPackageVersion(pyproject) {
-  return readPackage(pyproject).version;
+/* Poetry supplies package metadata only for manifests without a project. */
+export function readPackageVersion(pyproject, expectedName) {
+  const { project, tool } = parse(pyproject);
+  const { name, version } = project ?? tool?.poetry ?? {};
+  if (expectedName && name !== expectedName) throw new Error('pyproject.toml package name mismatch');
+  if (typeof version !== 'string' || !version) throw new Error('pyproject.toml has no string package version');
+  return version;
 }
 
 /** Keep the raw registry shape; the browser uses the existing API transform. */
@@ -241,7 +180,7 @@ export async function fetchVariableModuleSnapshot(country, repo, fetchImpl = glo
   const version = await fetchApiModelVersion(country, fetchImpl);
   const commit = await resolveTagCommit(repo, version, fetchImpl);
   const pyproject = await request(`https://raw.githubusercontent.com/${repo}/${commit}/pyproject.toml`, fetchImpl);
-  const packageVersion = readPackageVersion(await pyproject.text());
+  const packageVersion = readPackageVersion(await pyproject.text(), REPO_MAP[country]);
   if (packageVersion !== version) {
     throw new Error(`tag ${version} resolves to ${commit} with package version ${packageVersion}`);
   }
@@ -249,9 +188,9 @@ export async function fetchVariableModuleSnapshot(country, repo, fetchImpl = glo
   const archive = gunzipSync(Buffer.from(await response.arrayBuffer()));
   const { modules, pyproject: manifest } = extractVariableModules(country, archive, commit);
   if (!manifest) throw new Error('Archive missing pyproject.toml');
-  const embedded = readPackage(manifest);
-  if (embedded.name !== REPO_MAP[country]) throw new Error('Archive package name mismatch');
-  if (embedded.version !== version) throw new Error('Archive package version mismatch');
+  if (readPackageVersion(manifest, REPO_MAP[country]) !== version) {
+    throw new Error('Archive package version mismatch');
+  }
   return { source: { repo, version, commit }, modules };
 }
 

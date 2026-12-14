@@ -8,17 +8,17 @@ function readString(buffer, start, length) {
 function paxValue(contents, key) {
   let value;
   for (let offset = 0; offset < contents.length;) {
-    const separator = contents.indexOf(0x20, offset);
-    const length = Number(contents.subarray(offset, separator).toString('ascii'));
-    if (separator < offset || !Number.isSafeInteger(length) || length <= separator - offset + 1 || offset + length > contents.length) {
+    const newline = contents.indexOf(0x0a, offset);
+    if (newline < 0) throw new Error('Unterminated PAX archive record');
+    const record = /^([0-9]+) ([^=\s\0]+)=(.*)$/s.exec(contents.toString('utf8', offset, newline));
+    if (!record || Number(record[1]) !== newline + 1 - offset) {
       throw new Error('Invalid PAX archive record');
     }
-    const record = contents.subarray(separator + 1, offset + length - 1).toString('utf8');
-    if (record.startsWith(`${key}=`)) {
+    if (record[2] === key) {
       if (value !== undefined) throw new Error(`Duplicate PAX ${key}`);
-      value = record.slice(key.length + 1);
+      value = record[3];
     }
-    offset += length;
+    offset = newline + 1;
   }
   return value;
 }
@@ -61,6 +61,9 @@ function* tarFiles(tar, country, commit) {
     if (!Number.isSafeInteger(end) || paddedEnd > tar.length) throw new Error('Truncated archive file');
     const contents = tar.subarray(start, end);
     const type = readString(header, 156, 1);
+    if (commit && offset === 0 && type !== 'g') {
+      throw new Error('Pinned archive missing initial global PAX header');
+    }
     const prefix = readString(header, 345, 155);
     const name = readString(header, 0, 100);
     offset = paddedEnd;
@@ -69,10 +72,10 @@ function* tarFiles(tar, country, commit) {
     pendingExtension = type === 'x' || type === 'g' || type === 'L' || type === 'K';
     if (pendingExtension) {
       if (type === 'x') nextPath = paxValue(contents, 'path') ?? nextPath;
-      // Git archives can also record the full commit in a global PAX comment.
+      // git archive records the full commit in the initial global PAX comment.
       if (type === 'g') {
         const comment = paxValue(contents, 'comment');
-        if (commit && comment !== undefined && comment !== commit) throw new Error('Archive commit mismatch');
+        if (commit && comment !== commit) throw new Error('Missing or mismatched PAX commit comment');
       }
       if (type === 'L') nextPath = readString(contents, 0, contents.length).replace(/\n$/, '');
       continue;

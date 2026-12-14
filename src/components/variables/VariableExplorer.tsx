@@ -7,7 +7,7 @@ import { useDebounce } from '../../hooks/useDebounce';
 import {
   getLevel as getLevelFromPath, getSubGroup as getSubGroupFromPath,
   getSubGroupLabel, getSubGroupDescription, getFolderLabel,
-  levelConfig, levelsFor, emptyLevelRecord,
+  levelConfig, levelsFor, emptyLevelRecord, formatCount, levelSummary,
   type Level,
 } from '../shared/categoryUtils';
 import VariableCard from './VariableCard';
@@ -32,6 +32,11 @@ function getLevel(v: Variable, country: string): Level {
 
 function getSubGroup(v: Variable, country: string): string {
   return getSubGroupFromPath(v.moduleName, country);
+}
+
+function variableFolderLabel(path: string, country: string, parameters: Record<string, Parameter>): string {
+  const node = parameters[path];
+  return getFolderLabel(path, country, country === 'uk' && node?.type === 'parameterNode' ? node.label : undefined);
 }
 
 /** Find the longest common dot-separated prefix. */
@@ -247,7 +252,7 @@ function FolderContentsView({
         <div>
           <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]" style={{ gap: spacing.sm }}>
             {visibleFolders.map((folder, i) => {
-              const label = getFolderLabel(folder.fullPath, country);
+              const label = variableFolderLabel(folder.fullPath, country, parameters);
               return (
                 <motion.button
                   key={folder.fullPath}
@@ -276,7 +281,7 @@ function FolderContentsView({
                       padding: `1px ${spacing.xs}`, borderRadius: spacing.radius.sm,
                       backgroundColor: `${levelColor}15`, color: levelColor, flexShrink: 0,
                     }}>
-                      {folder.varCount} vars
+                      {country === 'uk' ? formatCount(folder.varCount, 'variable') : `${folder.varCount} vars`}
                     </span>
                   </div>
                 </motion.button>
@@ -491,16 +496,16 @@ export default function VariableExplorer({ variables, parameters, country, onVie
     for (let i = 0; i < folderStack.length; i++) {
       const stackIndex = i;
       items.push({
-        label: getFolderLabel(folderStack[i], country),
+        label: variableFolderLabel(folderStack[i], country, parameters),
         onClick: () => { setFolderStack((prev) => prev.slice(0, stackIndex + 1)); setSelectedVar(null); },
       });
     }
     return items;
-  }, [activeLevel, activeSubGroup, folderStack, country]);
+  }, [activeLevel, activeSubGroup, folderStack, country, parameters]);
 
   // Current heading
   const currentHeadingLabel = folderStack.length > 0
-    ? getFolderLabel(currentFolder, country)
+    ? variableFolderLabel(currentFolder, country, parameters)
     : activeSubGroup && activeLevel
       ? getSubGroupLabel(activeSubGroup, activeLevel, country)
       : '';
@@ -550,7 +555,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
             })}
           </div>
           <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-            {filtered.length.toLocaleString()} variable{filtered.length !== 1 ? 's' : ''}
+            {formatCount(filtered.length, 'variable')}
           </span>
         </div>
       )}
@@ -628,7 +633,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
               {levelConfig(activeLevel, country).label}
             </h2>
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {filtered.length.toLocaleString()} variables across {subGroups.length} {country === 'uk' && subGroups.length === 1 ? 'group' : 'groups'}
+              {levelSummary(filtered.length, 'variable', subGroups.length, country)}
             </span>
           </div>
           {activeLevel === 'state' ? (

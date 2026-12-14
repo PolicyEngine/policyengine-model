@@ -60,6 +60,15 @@ describe('UK class-to-module snapshot', () => {
     expect(tree.modules).toHaveProperty('gnu_variable');
   });
 
+  it('counts PAX bytes, including multibyte text before the comment', () => {
+    const withNote = (length: number) => variableArchive([
+      { path: 'pax_global_header', type: 'g', contents: `${length} note=é\n52 comment=${tagCommit}\n` },
+      ...files,
+    ]);
+    expect(extractVariableModules('uk', withNote(11), tagCommit).modules.jsa).toBe('gov.dwp.jsa');
+    expect(() => extractVariableModules('uk', withNote(10), tagCommit)).toThrow(/PAX/);
+  });
+
   it.each([
     ['conflicting', 'a'.repeat(40)],
     ['identical', tagCommit],
@@ -126,8 +135,9 @@ describe('UK class-to-module snapshot', () => {
       [metadataUrl]: { status: 'ok', message: null, result: { version: '2.130.1' } },
       [`https://api.github.com/repos/${repo}/git/ref/tags/2.130.1`]: { object: { type: 'tag', sha: 'tagobject' } },
       [`https://api.github.com/repos/${repo}/git/tags/tagobject`]: { object: { type: 'commit', sha: tagCommit } },
-      [`https://raw.githubusercontent.com/${repo}/${tagCommit}/pyproject.toml`]: new Response('[project]\nversion = "2.130.1"'),
+      [`https://raw.githubusercontent.com/${repo}/${tagCommit}/pyproject.toml`]: new Response('[project]\nname = "policyengine-uk"\nversion = "2.130.1"'),
       [`https://codeload.github.com/${repo}/tar.gz/${tagCommit}`]: new Response(gzipSync(variableArchive([
+        { path: 'pax_global_header', type: 'g', contents: `52 comment=${tagCommit}\n` },
         ...files,
         { path: `${root}pyproject.toml`, contents: '[project]\nname = "policyengine-uk"\nversion = "2.130.1"' },
       ]))),
@@ -150,6 +160,12 @@ describe('UK class-to-module snapshot', () => {
       armed_forces_independence_payment: 'gov.dwp.afip',
     });
     expect(fetchImpl.mock.calls.map(([input]) => String(input))).not.toContain('https://api.policyengine.org/uk/metadata');
+  });
+
+  it.each(['', 'name = 123', 'name = "policyengine-us"'])('refuses a tagged package with an invalid name (%s)', async name => {
+    await expect(fetchVariableModuleSnapshot('uk', repo, routes({
+      [`https://raw.githubusercontent.com/${repo}/${tagCommit}/pyproject.toml`]: new Response(`[project]\n${name}\nversion = "2.130.1"`),
+    }))).rejects.toThrow(/package name/);
   });
 
   it('refuses a map when the API reports no version or the tag names no commit', async () => {

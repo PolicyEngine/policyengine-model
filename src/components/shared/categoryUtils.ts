@@ -112,6 +112,27 @@ const humanize = (key: string) =>
   key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 const UK_FOLDER_LABELS: Record<string, string> = {
+  expanded_ma: 'Expanded Marriage Allowance',
+  marriage_neutral_it: 'Marriage-neutral Income Tax',
+  cgt: 'Capital Gains Tax',
+  badr: "Business Asset Disposal Relief and Investors' Relief",
+  max_age: 'Maximum child age',
+  'gov.dwp.jsa.contrib': "Contributory Jobseeker's Allowance",
+  ssmg: 'Sure Start Maternity Grant',
+  min_hours: 'Minimum hours requirement',
+  ons_income: 'ONS income and housing costs',
+  embedded_electricity_vat: 'VAT rates on domestic electricity',
+  yoy_growth: 'Year-on-year growth',
+  obr: 'OBR',
+  ons: 'Office for National Statistics (ONS)',
+  finance_ni: 'Department of Finance (Northern Ireland)',
+  orr: 'ORR rail passenger journeys',
+  private_school_vat: 'Private school VAT',
+  uc_deductions: 'Universal Credit deductions',
+  pawhp: 'Pension Age Winter Heating Payment',
+  equiv: 'Equivalence scale',
+  ahc: 'After housing costs',
+  bhc: 'Before housing costs',
   pip: 'Personal Independence Payment (PIP)',
   dla: 'Disability Living Allowance (DLA)',
   isa: 'ISAs',
@@ -135,9 +156,25 @@ const UK_FOLDER_LABELS: Record<string, string> = {
 /** Keep folder cards, headings and breadcrumbs consistent in both explorers. */
 export function getFolderLabel(fullPath: string, country: TaxonomyCountry, nodeLabel?: string): string {
   const segment = fullPath.split('.').at(-1)!;
-  const key = segment.toLowerCase();
-  if (country === 'uk' && Object.hasOwn(UK_FOLDER_LABELS, key)) return UK_FOLDER_LABELS[key];
-  return nodeLabel || segment.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const words = segment.replace(/_/g, ' ');
+  if (country === 'uk') {
+    // A segment like "contrib" can have a different meaning under JSA.
+    for (const key of [fullPath.toLowerCase(), segment.toLowerCase()]) {
+      if (Object.hasOwn(UK_FOLDER_LABELS, key)) return UK_FOLDER_LABELS[key];
+    }
+    // The API supplies the spaced segment when the folder has no label.
+    if (nodeLabel === words) nodeLabel = undefined;
+  }
+  return nodeLabel || words.replace(/\b\w/g, c => c.toUpperCase());
+}
+
+export function formatCount(count: number, noun: string): string {
+  return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+export function levelSummary(count: number, noun: 'parameter' | 'variable', groups: number, country: TaxonomyCountry): string {
+  if (country === 'uk') return `${formatCount(count, noun)} across ${formatCount(groups, 'group')}`;
+  return `${count.toLocaleString()} ${noun}s across ${groups} groups`;
 }
 
 // Department names follow GOV.UK's organisation titles.

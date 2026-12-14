@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ParameterExplorer from '../components/parameters/ParameterExplorer';
 import VariableExplorer from '../components/variables/VariableExplorer';
-import type { ParameterLeaf, Variable } from '../types/Variable';
+import type { ParameterLeaf, ParameterNode, Variable } from '../types/Variable';
 
 const variable = (name: string, label: string, moduleName: string): Variable => ({
   name, label, moduleName, documentation: null, entity: 'person', valueType: 'float',
@@ -142,6 +142,64 @@ describe('UK explorer navigation', () => {
     fireEvent.click(screen.getByText(dlaFolder));
     expect(screen.getByRole('heading')).toHaveTextContent(dlaFolder);
     expect(screen.getByText(dlaFolder, { selector: 'span' })).toBeInTheDocument();
+  });
+
+  describe.each(['parameters', 'variables'])('%s folder labels', kind => {
+    const cps = 'gov.contrib.cps.marriage_tax_reforms';
+    const hmrc = 'gov.hmrc';
+
+    function openFolder(root: string, folder: string, nodeLabel: string | undefined, expected: string) {
+      const path = `${root}.${folder}`;
+      const nodes: Record<string, ParameterNode> = nodeLabel ? {
+        [path]: { type: 'parameterNode', parameter: path, label: nodeLabel, description: null },
+      } : {};
+      if (kind === 'parameters') {
+        render(<ParameterExplorer country="uk" parameters={{
+          ...nodes,
+          [`${root}.direct`]: parameter(`${root}.direct`, 'Direct'),
+          [`${path}.nested`]: parameter(`${path}.nested`, 'Nested'),
+        }} />);
+      } else {
+        render(<VariableExplorer country="uk" parameters={nodes} variables={{
+          direct: variable('direct', 'Direct', `${root}.direct`),
+          nested: variable('nested', 'Nested', `${path}.nested`),
+        }} />);
+      }
+      fireEvent.click(screen.getByText(root === cps ? 'Reforms' : 'UK government'));
+      fireEvent.click(screen.getByText(root === cps ? /Centre for Policy Studies/ : /HM Revenue and Customs/));
+      fireEvent.click(screen.getByText(expected));
+      expect(screen.getByRole('heading', { name: expected })).toBeInTheDocument();
+      expect(screen.getByText(expected, { selector: 'span' })).toBeInTheDocument();
+    }
+
+    describe.each([
+      [cps, 'expanded_ma', 'Expanded Marriage Allowance'],
+      [cps, 'marriage_neutral_it', 'Marriage-neutral Income Tax'],
+      [hmrc, 'cgt', 'Capital Gains Tax'],
+      [`${hmrc}.cgt`, 'badr', "Business Asset Disposal Relief and Investors' Relief"],
+    ])('%s.%s', (root, folder, label) => {
+      it('uses the mapped name without a node', () => openFolder(root, folder, undefined, label));
+      it('prefers the mapped name over a node label', () => openFolder(root, folder, 'Short name', label));
+    });
+
+    it('uses a real node label throughout navigation', () => {
+      openFolder(hmrc, 'example_rates', 'Rates for employees', 'Rates for employees');
+    });
+
+    it('ignores the API fallback throughout navigation', () => {
+      openFolder(hmrc, 'example_rates', 'example rates', 'Example Rates');
+    });
+  });
+
+  it('uses singular variable counts for levels and folder cards', () => {
+    const { rerender } = render(<VariableExplorer country="uk" parameters={{}} variables={{ pip }} />);
+    fireEvent.click(screen.getByText('UK government'));
+    expect(screen.getByText('1 variable across 1 group')).toBeInTheDocument();
+    rerender(<VariableExplorer country="uk" parameters={{}} variables={{
+      pip, direct: variable('direct', 'Direct', 'gov.dwp.direct'),
+    }} />);
+    fireEvent.click(screen.getByText(/Department for Work and Pensions/));
+    expect(screen.getByText('1 variable')).toBeInTheDocument();
   });
 
   it('leaves the DWP folder when changing variable search level', () => {

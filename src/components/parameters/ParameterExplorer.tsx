@@ -6,7 +6,7 @@ import { colors, typography, spacing } from '../../designTokens';
 import { useDebounce } from '../../hooks/useDebounce';
 import {
   getLevel, getSubGroup, getSubGroupLabel, getSubGroupDescription, getFolderLabel,
-  levelConfig, levelsFor, emptyLevelRecord,
+  levelConfig, levelsFor, emptyLevelRecord, formatCount, levelSummary,
   type Level,
 } from '../shared/categoryUtils';
 import ParameterCard from './ParameterCard';
@@ -44,7 +44,9 @@ function getParameterGroup(path: string): string {
 }
 
 function getGroupLabel(groupKey: string, allParameters: Record<string, Parameter>, country: string): string {
-  return allParameters[groupKey]?.label || getFolderLabel(groupKey, country);
+  const item = allParameters[groupKey];
+  if (item?.type === 'parameter' && item.label) return item.label;
+  return getFolderLabel(groupKey, country, item?.label);
 }
 
 function getGroupDescription(groupKey: string, allParameters: Record<string, Parameter>): string | null {
@@ -133,6 +135,23 @@ function getFolderContents(
   return { folders, directGroups };
 }
 
+function folderSummary({ folders, directGroups }: ReturnType<typeof getFolderContents>, country: string): string {
+  // Each file counts once, even if it has several values (e.g. tax brackets).
+  const singles = directGroups.length;
+  const total = folders.reduce((sum, folder) => sum + folder.groupCount, singles);
+  if (country === 'uk') {
+    const parameters = formatCount(total, 'parameter');
+    if (!folders.length) return parameters;
+    const groups = formatCount(folders.length, 'group');
+    return singles
+      ? `${parameters}: ${groups} and ${formatCount(singles, 'single parameter')}`
+      : `${parameters} in ${groups}`;
+  }
+  const items = folders.length + singles;
+  const breakdown = items > 1 ? ` across ${items} ${folders.length ? 'programs' : 'groups'}` : '';
+  return `${total.toLocaleString()} parameters${breakdown}`;
+}
+
 /** Auto-collapse: skip folder levels that have exactly 1 sub-folder and 0 direct groups. */
 function autoCollapseFolder(
   groups: [string, ParameterLeaf[]][],
@@ -174,6 +193,7 @@ function ParameterList({
           <div key={p.parameter}>
             <ParameterCard
               parameter={p}
+              country={country}
               isSelected={selectedParam === p.parameter}
               onClick={() => onSelect(p.parameter)}
             />
@@ -446,7 +466,7 @@ function FolderContentsGrid({
                     color: levelColor,
                     flexShrink: 0,
                   }}>
-                    {item.groupCount} params
+                    {country === 'uk' ? formatCount(item.groupCount, 'parameter') : `${item.groupCount} params`}
                   </span>
                 </div>
               </motion.button>
@@ -754,11 +774,6 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
         ? getSubGroupLabel(activeSubGroup, activeLevel, country, 'parameters')
         : '';
 
-  // Param count summary for folder view (count groups, not individual leaves)
-  const currentFolderTotalParams = folderContents.folders.reduce((s, f) => s + f.groupCount, 0)
-    + folderContents.directGroups.length;
-  const currentFolderTotalItems = folderContents.folders.length + folderContents.directGroups.length;
-
   return (
     <div>
       {/* Search */}
@@ -817,7 +832,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
             })}
           </div>
           <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-            {countUniqueGroups(filtered).toLocaleString()} parameter{countUniqueGroups(filtered) !== 1 ? 's' : ''}
+            {formatCount(countUniqueGroups(filtered), 'parameter')}
           </span>
         </div>
       )}
@@ -828,7 +843,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
           <div className="tw:flex tw:flex-col" style={{ gap: spacing.sm }}>
             {visibleFlat.map((p) => (
               <div key={p.parameter}>
-                <ParameterCard parameter={p} isSelected={selectedParam === p.parameter} onClick={() => handleSelect(p.parameter)} />
+                <ParameterCard parameter={p} country={country} isSelected={selectedParam === p.parameter} onClick={() => handleSelect(p.parameter)} />
                 <AnimatePresence>
                   {selectedParam === p.parameter && (
                     <ParameterDetail parameter={p} country={country} />
@@ -922,7 +937,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               {activeConfig.label}
             </h2>
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {countUniqueGroups(filtered).toLocaleString()} parameters across {subGroups.length} {country === 'uk' && subGroups.length === 1 ? 'group' : 'groups'}
+              {levelSummary(countUniqueGroups(filtered), 'parameter', subGroups.length, country)}
             </span>
           </div>
 
@@ -959,8 +974,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               {currentHeadingLabel}
             </h2>
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {currentFolderTotalParams.toLocaleString()} parameters
-              {currentFolderTotalItems > 1 && ` across ${currentFolderTotalItems} ${folderContents.folders.length > 0 ? (country === 'uk' ? 'programmes' : 'programs') : 'groups'}`}
+              {folderSummary(folderContents, country)}
             </span>
           </div>
 
@@ -1002,7 +1016,8 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               </p>
             )}
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {activeGroupParams.length} parameter{activeGroupParams.length !== 1 ? 's' : ''}
+              {country === 'uk' ? formatCount(activeGroupParams.length, 'value')
+                : `${activeGroupParams.length} parameter${activeGroupParams.length === 1 ? '' : 's'}`}
             </span>
           </div>
 

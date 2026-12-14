@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  getLevel, getSubGroup, getSubGroupLabel, getSubGroupDescription, levelsFor, levelConfig, LEVEL_CONFIG, type Level,
+  getLevel, getSubGroup, getSubGroupLabel, getSubGroupDescription, getFolderLabel,
+  levelsFor, levelConfig, LEVEL_CONFIG, type Level,
 } from '../components/shared/categoryUtils';
 import { fillModuleNames } from '../data/fetchMetadata';
 import type { Variable } from '../types/Variable';
@@ -10,6 +11,16 @@ const US_ONLY: Level[] = ['federal', 'state', 'local', 'territory'];
 const UK_ONLY: Level[] = ['uk_government', 'devolved', 'local_authority', 'assumptions', 'unclassified'];
 
 describe('UK parameter and variable taxonomy', () => {
+  it('distinguishes JSA contributions from contributed reforms', () => {
+    expect(getFolderLabel('gov.dwp.JSA.contrib', 'uk', 'contrib')).toBe("Contributory Jobseeker's Allowance");
+    expect(getFolderLabel('gov.contrib', 'uk', 'Contributed')).toBe('Contributed');
+  });
+
+  it('keeps US node labels and generated titles unchanged', () => {
+    expect(getFolderLabel('gov.irs.example_rates', 'us', 'example rates')).toBe('example rates');
+    expect(getFolderLabel('gov.irs.cgt', 'us')).toBe('Cgt');
+  });
+
   it.each([
     ['gov.hmrc.income_tax.rates.uk[0].rate', 'uk_government', 'hmrc', 'HM Revenue and Customs (HMRC)'],
     ['gov.hmrc.income_tax.rates.scotland.rates', 'devolved', 'scottish_income_tax', 'Scottish income tax'],
