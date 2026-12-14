@@ -1,17 +1,17 @@
 import { useState, useEffect } from 'react';
 import PageHeader from '../../components/layout/PageHeader';
 import ParameterExplorer from '../../components/parameters/ParameterExplorer';
-import { fetchMetadata } from '../../data/fetchMetadata';
+import { fetchMetadataRaw } from '../../data/fetchMetadata';
 import type { Metadata } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 
 export default function ParametersPage({ country }: { country: string }) {
-  const [metadata, setMetadata] = useState<Metadata | null>(null);
+  const [parameters, setParameters] = useState<Metadata['parameters'] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchMetadata(country)
-      .then(setMetadata)
+    fetchMetadataRaw(country)
+      .then((metadata) => setParameters(metadata.parameters ?? {}))
       .catch((err) => setError(err.message));
   }, [country]);
 
@@ -29,7 +29,7 @@ export default function ParametersPage({ country }: { country: string }) {
         </p>
       )}
 
-      {!metadata && !error && (
+      {!parameters && !error && (
         <div style={{ padding: spacing['4xl'], textAlign: 'center' }}>
           <p style={{ color: colors.text.tertiary, fontSize: typography.fontSize.sm }}>
             Loading parameters...
@@ -37,9 +37,9 @@ export default function ParametersPage({ country }: { country: string }) {
         </div>
       )}
 
-      {metadata && (
+      {parameters && (
         <ParameterExplorer
-          parameters={metadata.parameters}
+          parameters={parameters}
           country={country}
         />
       )}

@@ -300,8 +300,8 @@ function SubGroupCardGrid({
       style={{ gap: spacing.md }}
     >
       {subGroups.map(([key, params], i) => {
-        const label = getSubGroupLabel(key, level, country);
-        const desc = getSubGroupDescription(key, level, country);
+        const label = getSubGroupLabel(key, level, country, 'parameters');
+        const desc = getSubGroupDescription(key, level, country, 'parameters');
         return (
           <motion.button
             key={key}
@@ -666,6 +666,16 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
   const visibleFlat = filtered.slice(0, visibleCount);
 
   // Navigation helpers
+  const handleSearchLevelChange = (level: Level | null) => {
+    setActiveLevel(level);
+    if (country === 'uk' && level !== activeLevel) {
+      setActiveSubGroup(null);
+      setFolderStack([]);
+      setActiveGroup(null);
+      setSelectedParam(null);
+    }
+  };
+
   const goBack = () => {
     if (activeGroup) {
       setActiveGroup(null);
@@ -703,13 +713,13 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
 
     if (activeLevel) {
       items.push({
-        label: levelConfig(activeLevel, country).label,
+        label: levelConfig(activeLevel, country, 'parameters').label,
         onClick: () => { setActiveLevel(activeLevel); setActiveSubGroup(null); setFolderStack([]); setActiveGroup(null); setSelectedParam(null); },
       });
     }
     if (activeSubGroup && activeLevel) {
       items.push({
-        label: getSubGroupLabel(activeSubGroup, activeLevel, country),
+        label: getSubGroupLabel(activeSubGroup, activeLevel, country, 'parameters'),
         onClick: () => { setFolderStack([]); setActiveGroup(null); setSelectedParam(null); },
       });
     }
@@ -729,13 +739,15 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
     return items;
   }, [activeLevel, activeSubGroup, folderStack, activeGroup, parameters, country]);
 
+  const activeConfig = activeLevel && levelConfig(activeLevel, country, 'parameters');
+
   // Current heading label
   const currentHeadingLabel = activeGroup
     ? getGroupLabel(activeGroup, parameters)
     : folderStack.length > 0
       ? getGroupLabel(currentFolder, parameters)
       : activeSubGroup && activeLevel
-        ? getSubGroupLabel(activeSubGroup, activeLevel, country)
+        ? getSubGroupLabel(activeSubGroup, activeLevel, country, 'parameters')
         : '';
 
   // Param count summary for folder view (count groups, not individual leaves)
@@ -775,13 +787,14 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
         <div className="tw:flex tw:flex-wrap tw:items-center" style={{ gap: spacing.lg, marginBottom: spacing.xl }}>
           <div className="tw:flex tw:flex-wrap" style={{ gap: spacing.xs }}>
             {([null, ...levelsFor(country)] as (Level | null)[]).map((level) => {
-              const label = level ? levelConfig(level, country).label : 'All';
-              const clr = level ? levelConfig(level, country).color : colors.text.secondary;
+              const config = level && levelConfig(level, country, 'parameters');
+              const label = config?.label ?? 'All';
+              const clr = config?.color ?? colors.text.secondary;
               const isActive = activeLevel === level;
               return (
                 <button
                   key={level ?? 'all'}
-                  onClick={() => setActiveLevel(level)}
+                  onClick={() => handleSearchLevelChange(level)}
                   className="tw:cursor-pointer"
                   style={{
                     padding: `${spacing.xs} ${spacing.md}`,
@@ -836,7 +849,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
           style={{ gap: spacing.lg }}
         >
           {levelsFor(country).map((level) => {
-            const config = levelConfig(level, country);
+            const config = levelConfig(level, country, 'parameters');
             const count = levelCounts[level];
             if (!count) return null;
             return (
@@ -891,7 +904,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
       )}
 
       {/* ─── View: Drilled into a level ─── */}
-      {!isSearching && activeLevel && !activeSubGroup && (
+      {!isSearching && activeLevel && activeConfig && !activeSubGroup && (
         <div>
           <BreadcrumbNav items={breadcrumbItems} onBack={goBack} />
 
@@ -899,10 +912,10 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
             <h2 style={{
               fontSize: typography.fontSize['2xl'],
               fontWeight: typography.fontWeight.bold,
-              color: levelConfig(activeLevel, country).color,
+              color: activeConfig.color,
               margin: 0,
             }}>
-              {levelConfig(activeLevel, country).label}
+              {activeConfig.label}
             </h2>
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
               {countUniqueGroups(filtered).toLocaleString()} parameters across {subGroups.length} groups
@@ -912,7 +925,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
           {activeLevel === 'state' ? (
             <StateTileGrid
               subGroups={subGroups}
-              levelColor={levelConfig(activeLevel, country).color}
+              levelColor={activeConfig.color}
               onSelect={setActiveSubGroup}
             />
           ) : (
@@ -920,7 +933,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               subGroups={subGroups}
               level={activeLevel}
               country={country}
-              levelColor={levelConfig(activeLevel, country).color}
+              levelColor={activeConfig.color}
               onSelect={setActiveSubGroup}
             />
           )}
@@ -928,7 +941,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
       )}
 
       {/* ─── View: Folder navigation (sub-group drill-in) ─── */}
-      {!isSearching && activeLevel && activeSubGroup && !activeGroup && (
+      {!isSearching && activeConfig && activeSubGroup && !activeGroup && (
         <div>
           <BreadcrumbNav items={breadcrumbItems} onBack={goBack} />
 
@@ -936,7 +949,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
             <h2 style={{
               fontSize: typography.fontSize['2xl'],
               fontWeight: typography.fontWeight.bold,
-              color: levelConfig(activeLevel, country).color,
+              color: activeConfig.color,
               margin: 0,
             }}>
               {currentHeadingLabel}
@@ -950,7 +963,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
           <FolderContentsGrid
             folders={folderContents.folders}
             directGroups={folderContents.directGroups}
-            levelColor={levelConfig(activeLevel, country).color}
+            levelColor={activeConfig.color}
             allParameters={parameters}
             onFolderSelect={handleFolderSelect}
             onGroupSelect={handleGroupSelect}
@@ -959,7 +972,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
       )}
 
       {/* ─── View: Drilled into a parameter group (leaf list) ─── */}
-      {!isSearching && activeLevel && activeSubGroup && activeGroup && (
+      {!isSearching && activeConfig && activeSubGroup && activeGroup && (
         <div>
           <BreadcrumbNav items={breadcrumbItems} onBack={goBack} />
 
@@ -967,7 +980,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
             <h2 style={{
               fontSize: typography.fontSize['2xl'],
               fontWeight: typography.fontWeight.bold,
-              color: levelConfig(activeLevel, country).color,
+              color: activeConfig.color,
               margin: 0,
             }}>
               {getGroupLabel(activeGroup, parameters)}

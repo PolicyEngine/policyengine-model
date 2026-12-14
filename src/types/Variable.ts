@@ -7,6 +7,8 @@ export interface Variable {
   definitionPeriod: string;
   unit: string | null;
   moduleName: string | null;
+  /** Release commit for a module name supplied by the build-time map. */
+  sourceCommit?: string;
   indexInModule: number;
   isInputVariable: boolean;
   defaultValue: number | string | boolean | null;

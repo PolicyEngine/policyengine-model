@@ -28,10 +28,25 @@ const registry = `programs:
 const tempDirectories: string[] = [];
 const ukRepo = 'PolicyEngine/policyengine-uk';
 const releaseCommit = 'b'.repeat(40);
-const ukArchive = variableArchive([{
-  path: 'policyengine-uk-release/policyengine_uk/variables/contrib/basic_income.py',
-  contents: 'class basic_income(Variable):\n    pass\n',
-}]);
+
+function releaseArchive({
+  repo = 'policyengine-uk', sha = releaseCommit, comment = releaseCommit,
+  name = 'policyengine-uk', version = '2.179.2',
+} = {}) {
+  const root = `${repo}-${sha}/`;
+  const variables = `${root}policyengine_uk/variables/contrib/ubi_center/`;
+  return variableArchive([
+    { path: 'pax_global_header', type: 'g', contents: `52 comment=${comment}\n` },
+    { path: `${root}pyproject.toml`, contents: `[project]\nname = "${name}"\nversion = "${version}"` },
+    { path: `${variables}basic_income/basic_income.py`, contents: 'class basic_income(Variable):\n    pass\n' },
+    { path: `${root}README.md`, contents: 'UK model' },
+    { path: `${variables}wealth_tax.py`, contents: 'class wealth_tax(Variable):\n    pass\n' },
+  ]);
+}
+
+const ukArchive = releaseArchive();
+// Zero both blocks of the README member, between two variable declarations.
+const prematureEnd = Buffer.from(ukArchive).fill(0, 3 * 1024, 4 * 1024);
 
 function mockFetch(routes: Record<string, unknown>) {
   return vi.fn<typeof fetch>(async input => {
@@ -231,7 +246,10 @@ describe('registry snapshot fetch script', () => {
     expect(existsSync(join(outputDir, 'variable-modules-us.json'))).toBe(false);
     expect(JSON.parse(readFileSync(join(outputDir, 'variable-modules-uk.json'), 'utf8'))).toEqual({
       source: { repo: ukRepo, version: '2.179.2', commit: releaseCommit },
-      modules: { basic_income: 'contrib.basic_income' },
+      modules: {
+        basic_income: 'contrib.ubi_center.basic_income.basic_income',
+        wealth_tax: 'contrib.ubi_center.wealth_tax',
+      },
     });
     for (const country of ['us', 'uk']) {
       expect(JSON.parse(readFileSync(join(outputDir, `programs-${country}.json`), 'utf8')))
@@ -242,6 +260,14 @@ describe('registry snapshot fetch script', () => {
   it.each([
     ['truncated archive', ukArchive.subarray(0, -1024), '2.179.2', /missing terminator/],
     ['mismatched package version', ukArchive, '2.179.1', /package version 2\.179\.1/],
+    ['2.130.1 archive served for 2.179.2', releaseArchive({ sha: commit, comment: commit, version: '2.130.1' }), '2.179.2', /commit/],
+    ['wrong repository root', releaseArchive({ repo: 'policyengine-us' }), '2.179.2', /root/],
+    ['wrong commit in the archive root', releaseArchive({ sha: commit }), '2.179.2', /root/],
+    ['wrong commit in the Git archive comment', releaseArchive({ comment: commit }), '2.179.2', /commit/],
+    ['wrong embedded package name', releaseArchive({ name: 'policyengine-us' }), '2.179.2', /package name/],
+    ['wrong embedded version', releaseArchive({ version: '2.130.1' }), '2.179.2', /package version/],
+    ['missing pyproject.toml', ukArchive.subarray(2 * 1024), '2.179.2', /pyproject\.toml/],
+    ['premature archive terminator', prematureEnd, '2.179.2', /after.*terminator/],
   ] as const)('writes no UK module map for a %s', async (_, archive, version, warning) => {
     const outputDir = outputDirectory();
     const fetchImpl = mockFetch(ukReleaseRoutes(archive, version));

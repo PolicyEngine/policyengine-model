@@ -12,6 +12,10 @@ const UK_ONLY: Level[] = ['uk_government', 'devolved', 'local_authority', 'assum
 describe('UK parameter and variable taxonomy', () => {
   it.each([
     ['gov.hmrc.income_tax.rates.uk[0].rate', 'uk_government', 'hmrc', 'HM Revenue and Customs (HMRC)'],
+    ['gov.hmrc.income_tax.rates.scotland.rates', 'devolved', 'scottish_income_tax', 'Scottish income tax'],
+    ['gov.hmrc.income_tax.rates.scotland.rates[1].threshold', 'devolved', 'scottish_income_tax', 'Scottish income tax'],
+    ['gov.hmrc.income_tax.rates.scotland_other.rate', 'uk_government', 'hmrc', 'HM Revenue and Customs (HMRC)'],
+    ['gov.hmrc.income_tax.income_tax', 'uk_government', 'hmrc', 'HM Revenue and Customs (HMRC)'],
     ['gov.dwp.universal_credit.elements.standard_allowance', 'uk_government', 'dwp', 'Department for Work and Pensions (DWP)'],
     ['gov.social_security_scotland.scottish_child_payment.amount', 'devolved', 'social_security_scotland', 'Social Security Scotland'],
     ['gov.wra.land_transaction_tax.rates', 'devolved', 'wra', 'Welsh Revenue Authority'],
@@ -19,14 +23,34 @@ describe('UK parameter and variable taxonomy', () => {
     ['gov.dfc', 'devolved', 'dfc', 'Department for Communities (NI)'],
     ['gov.local_authorities.domestic_rates.rates', 'local_authority', 'domestic_rates', 'Northern Ireland domestic rates'],
     ['gov.local_authorities.newham.council_tax_reduction.max', 'local_authority', 'newham', 'Newham'],
+    ['gov.local_authorities.council_tax.band_d.amounts', 'local_authority', 'council_tax', 'Council Tax'],
+    ['gov.local_authorities.scotland.council_tax_reduction.maximum_support_rate', 'local_authority', 'scotland', 'Scotland-wide schemes'],
     ['gov.economic_assumptions.yoy_growth.obr.cpi', 'assumptions', 'economic_assumptions', 'Economic assumptions'],
-    ['gov.simulation.labour_supply_responses.income_elasticity', 'assumptions', 'simulation', 'Simulation settings'],
+    ['gov.simulation.labour_supply_response.relative_wage_change', 'assumptions', 'simulation', 'Labour supply responses'],
     ['gov.dynamic.labour_supply_response', 'assumptions', 'dynamic', 'Dynamic response settings'],
     ['gov.gov_tax', 'uk_government', 'all_government_totals', 'Totals across all levels of government'],
     ['gov.gov_spending', 'uk_government', 'all_government_totals', 'Totals across all levels of government'],
     ['gov.gov_balance', 'uk_government', 'all_government_totals', 'Totals across all levels of government'],
-    ['gov.contrib.policyengine.disable_simulated_benefits', 'reform', 'policyengine', 'Policyengine'],
-    ['household.income.employment_income', 'household', 'income', 'Income'],
+    ['gov.contrib.policyengine.disable_simulated_benefits', 'reform', 'policyengine', 'PolicyEngine'],
+    ['contrib.ubi_center.wealth_tax', 'reform', 'ubi_center', 'UBI Center'],
+    ['gov.contrib.cec.state_pension_increase', 'reform', 'cec', "Citizens' Economic Council (CEC)"],
+    ['gov.contrib.cps.marriage_tax_reforms.expanded_ma.ma_rate', 'reform', 'cps', 'Centre for Policy Studies (CPS)'],
+    ['gov.contrib.behavioral_responses.employee_salary_sacrifice_reduction_rate', 'reform', 'behavioral_responses', 'Behavioural responses'],
+    ['gov.contrib.two_child_limit.age_exemption.universal_credit', 'reform', 'two_child_limit', 'Two-child limit'],
+    ['gov.contrib.abolish_council_tax', 'reform', 'abolish_council_tax', 'Abolish Council Tax'],
+    ['gov.contrib.abolish_state_pension', 'reform', 'abolish_state_pension', 'Abolish State Pension'],
+    ['gov.contrib.freeze_pension_credit', 'reform', 'freeze_pension_credit', 'Freeze Pension Credit'],
+    ['gov.contrib.scotland.scottish_child_payment.in_effect', 'reform', 'scotland', 'Scottish Child Payment baby bonus'],
+    ['input.uk_totals.uk_total_corporate_wealth', 'household', 'uk_totals', 'UK totals'],
+    ['household.income.household_net_income', 'household', 'income', 'Income'],
+    ['input.employment_income', 'household', 'income', 'Income'],
+    ['input.employment_income_before_lsr', 'household', 'income', 'Income'],
+    ['input.self_employment_income', 'household', 'income', 'Income'],
+    ['input.pension_income', 'household', 'income', 'Income'],
+    ['input.private_pension_income', 'household', 'income', 'Income'],
+    ['input.state_pension', 'household', 'income', 'Income'],
+    ['input.private_pension_wealth', 'household', 'wealth', 'Wealth'],
+    ['household.wealth.total_wealth', 'household', 'wealth', 'Wealth'],
     ['input.vehicle.num_vehicles', 'household', 'vehicle', 'Vehicles'],
     ['input.rent', 'household', 'input', 'Other inputs'],
   ])('%s is %s / %s', (path, level, group, label) => {
@@ -36,11 +60,21 @@ describe('UK parameter and variable taxonomy', () => {
   });
 
   it('names and describes the Welsh Government and Northern Ireland’s Department for Communities', () => {
-    const { description } = levelConfig('devolved', 'uk');
+    const { description } = levelConfig('devolved', 'uk', 'parameters');
     expect(description).toContain('Welsh Government');
     expect(description).toContain('Northern Ireland’s Department for Communities');
+    expect(description).toContain('Scottish income tax rates');
     expect(getSubGroupDescription('welsh_government', 'devolved', 'uk')).toBe('Childcare Offer for Wales');
     expect(getSubGroupDescription('dfc', 'devolved', 'uk')).toBe('Local Housing Allowance rates for Northern Ireland');
+  });
+
+  it('describes the subjects covered by UK household variable groups', () => {
+    expect(getSubGroupDescription('income', 'household', 'uk'))
+      .toBe('Earnings, pensions, household income and poverty measures');
+    expect(getSubGroupDescription('wealth', 'household', 'uk'))
+      .toBe('Property, financial, private pension and total wealth');
+    expect(getSubGroupDescription('input', 'household', 'uk'))
+      .toBe('Rent, Council Tax bands, savings, debts, care and disability inputs');
   });
 
   it('lists Council Tax alongside reductions and domestic rates for UK local authorities', () => {

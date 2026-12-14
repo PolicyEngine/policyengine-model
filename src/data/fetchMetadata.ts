@@ -43,6 +43,7 @@ export async function fetchMetadata(country: string = 'us'): Promise<Metadata> {
 
 // The repository each country's module map must come from.
 const MODULE_MAP_REPO: Record<string, string> = { uk: 'PolicyEngine/policyengine-uk' };
+const MODULE_MAP_TIMEOUT_MS = 5000;
 
 export interface ModuleMapSnapshot {
   source: { repo: string; version: string; commit: string };
@@ -53,12 +54,13 @@ export interface ModuleMapSnapshot {
 export function fillModuleNames(
   variables: Record<string, Variable>,
   modules: Record<string, string>,
+  sourceCommit?: string,
 ): Record<string, Variable> {
   return Object.fromEntries(
     Object.entries(variables).map(([name, v]) => {
       if (v.moduleName) return [name, v];
       const moduleName = Object.hasOwn(modules, name) ? modules[name] : undefined;
-      return typeof moduleName === 'string' && moduleName ? [name, { ...v, moduleName }] : [name, v];
+      return typeof moduleName === 'string' && moduleName ? [name, { ...v, moduleName, sourceCommit }] : [name, v];
     }),
   );
 }
@@ -89,13 +91,26 @@ async function withModuleNames(
   apiVersion: unknown,
 ): Promise<Record<string, Variable>> {
   if (country !== 'uk' || !Object.values(variables).some((v) => !v.moduleName)) return variables;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const prefix = typeof window === 'undefined' ? '' : publicBasePrefixFromPath(window.location.pathname);
-    const res = await fetch(`${prefix}/variable-modules-${country}.json`);
-    if (!res.ok) return variables;
-    const snapshot = await res.json();
-    return moduleMapMatches(snapshot, country, apiVersion) ? fillModuleNames(variables, snapshot.modules) : variables;
+    const request = fetch(`${prefix}/variable-modules-${country}.json`, { signal: controller.signal })
+      .then((res) => res.ok ? res.json() : null);
+    // Bound both response and body reads even if the request ignores cancellation.
+    const deadline = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(null);
+      }, MODULE_MAP_TIMEOUT_MS);
+    });
+    const snapshot: unknown = await Promise.race([request, deadline]);
+    return moduleMapMatches(snapshot, country, apiVersion)
+      ? fillModuleNames(variables, snapshot.modules, snapshot.source.commit)
+      : variables;
   } catch {
     return variables;
+  } finally {
+    clearTimeout(timer);
   }
 }

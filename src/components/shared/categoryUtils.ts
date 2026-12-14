@@ -9,6 +9,7 @@ export type Level =
   | 'reform' | 'household';
 
 export type TaxonomyCountry = 'us' | 'uk' | string;
+type ExplorerKind = 'variables' | 'parameters';
 
 // UK parameter and variable roots under gov.*, grouped by who sets them.
 const UK_DEVOLVED = new Set([
@@ -17,6 +18,13 @@ const UK_DEVOLVED = new Set([
 ]);
 const UK_ASSUMPTIONS = new Set(['economic_assumptions', 'simulation', 'dynamic', 'indices', 'benefit_uprating_cpi']);
 const UK_GOVERNMENT_TOTALS = new Set(['gov_tax', 'gov_spending', 'gov_balance']);
+const UK_INCOME_INPUTS = new Set([
+  'employment_income', 'employment_income_before_lsr', 'self_employment_income',
+  'pension_income', 'private_pension_income', 'state_pension',
+]);
+
+// HMRC administers these rates, but the Scottish Parliament sets them.
+const SCOTTISH_INCOME_TAX = 'gov.hmrc.income_tax.rates.scotland.';
 
 function getUkLevel(path: string | null): Level {
   if (!path) return 'unclassified';
@@ -26,7 +34,7 @@ function getUkLevel(path: string | null): Level {
   if (parts[0] !== 'gov') return 'unclassified';
   if (!parts[1]) return 'assumptions';
   if (parts[1] === 'local_authorities') return 'local_authority';
-  if (UK_DEVOLVED.has(parts[1])) return 'devolved';
+  if (UK_DEVOLVED.has(parts[1]) || path.startsWith(SCOTTISH_INCOME_TAX)) return 'devolved';
   if (UK_ASSUMPTIONS.has(parts[1])) return 'assumptions';
   return 'uk_government';
 }
@@ -35,13 +43,17 @@ function getUkSubGroup(path: string | null): string {
   if (!path) return 'Other';
   const parts = path.split('.');
   const level = getUkLevel(path);
+  if (path.startsWith(SCOTTISH_INCOME_TAX)) return 'scottish_income_tax';
   if (parts[0] === 'gov' && UK_GOVERNMENT_TOTALS.has(parts[1])) return 'all_government_totals';
   if (level === 'unclassified') return 'Other';
   if (level === 'reform') return parts[0] === 'gov' ? (parts[2] ?? 'Other') : (parts[1] ?? 'Other');
   if (level === 'household') {
-    // household.income.* -> income; input.vehicle.* -> vehicle; input.rent -> input
-    if (parts[0] === 'household' || parts[0] === 'input') return parts.length > 2 ? parts[1] : parts[0];
-    return 'Other';
+    if (parts.length > 2) return parts[1];
+    if (parts[0] === 'input') {
+      if (UK_INCOME_INPUTS.has(parts[1])) return 'income';
+      if (parts[1] === 'private_pension_wealth') return 'wealth';
+    }
+    return parts[0];
   }
   if (level === 'local_authority') return parts[2] ?? 'Other';
   if (level === 'assumptions') return parts[1] ?? 'Other';
@@ -112,21 +124,32 @@ const UK_SUBGROUP_LABELS: Record<string, string> = {
   revenue_scotland: 'Revenue Scotland',
   social_security_scotland: 'Social Security Scotland',
   scottish_government: 'Scottish Government',
+  scottish_income_tax: 'Scottish income tax',
   wra: 'Welsh Revenue Authority',
   welsh_government: 'Welsh Government',
   dfc: 'Department for Communities (NI)',
   economic_assumptions: 'Economic assumptions',
-  simulation: 'Simulation settings',
+  simulation: 'Labour supply responses',
   dynamic: 'Dynamic response settings',
   all_government_totals: 'Totals across all levels of government',
   indices: 'Indices',
   benefit_uprating_cpi: 'Benefit uprating',
   domestic_rates: 'Northern Ireland domestic rates',
   england: 'England-wide schemes',
-  scotland: 'Scotland-wide schemes',
   wales: 'Wales-wide schemes',
+  council_tax: 'Council Tax',
   council_tax_reduction: 'Council Tax Reduction',
   kingston_upon_thames: 'Kingston upon Thames',
+  policyengine: 'PolicyEngine',
+  ubi_center: 'UBI Center',
+  cec: "Citizens' Economic Council (CEC)",
+  cps: 'Centre for Policy Studies (CPS)',
+  behavioral_responses: 'Behavioural responses',
+  two_child_limit: 'Two-child limit',
+  abolish_council_tax: 'Abolish Council Tax',
+  abolish_state_pension: 'Abolish State Pension',
+  freeze_pension_credit: 'Freeze Pension Credit',
+  uk_totals: 'UK totals',
   demographic: 'Demographics',
   income: 'Income',
   consumption: 'Consumption',
@@ -146,7 +169,7 @@ const UK_SUBGROUP_DESCRIPTIONS: Record<string, string> = {
   dft: 'Vehicle excise duty, rail, and bus',
   dcms: 'The TV licence',
   treasury: 'Cost of Living and energy bill support payments',
-  ofgem: 'The energy price cap and Energy Price Guarantee',
+  ofgem: 'Warm Home Discount',
   revenue_scotland: 'Land and Buildings Transaction Tax',
   social_security_scotland: 'Scottish Child Payment, Pension Age Winter Heating Payment, and Carer Support Payment',
   scottish_government: 'Funded early learning and childcare',
@@ -154,23 +177,38 @@ const UK_SUBGROUP_DESCRIPTIONS: Record<string, string> = {
   welsh_government: 'Childcare Offer for Wales',
   dfc: 'Local Housing Allowance rates for Northern Ireland',
   economic_assumptions: 'Forecasts used to uprate incomes, prices, and benefits',
-  simulation: 'Behavioural response elasticities and other simulation settings',
+  simulation: 'Changes in wages, income and labour supply',
   demographic: 'Age, family, disability, and household composition',
-  income: 'Employment, self-employment, pension, investment, and other income',
+  income: 'Earnings, pensions, household income and poverty measures',
   consumption: 'Spending by category, used for VAT and duties',
-  wealth: 'Property, financial, and pension wealth',
+  wealth: 'Property, financial, private pension and total wealth',
+  input: 'Rent, Council Tax bands, savings, debts, care and disability inputs',
+};
+
+const UK_PARAMETER_DESCRIPTIONS: Record<string, string> = {
+  ofgem: 'Warm Home Discount, the energy price cap and Energy Price Guarantee',
+  simulation: 'Behavioural response elasticities and other simulation settings',
+  wealth: 'Corporate wealth, financial assets, land and property values',
 };
 
 /** Get a display label for a sub-group key. */
-export function getSubGroupLabel(key: string, level: Level, country: TaxonomyCountry = 'us'): string {
-  if (country === 'uk') return UK_SUBGROUP_LABELS[key] ?? humanize(key);
-  return getUsSubGroupLabel(key, level);
+export function getSubGroupLabel(
+  key: string, level: Level, country: TaxonomyCountry = 'us', kind: ExplorerKind = 'variables',
+): string {
+  if (country !== 'uk') return getUsSubGroupLabel(key, level);
+  if (key === 'scotland' && level === 'local_authority') return 'Scotland-wide schemes';
+  if (key === 'scotland' && level === 'reform') return 'Scottish Child Payment baby bonus';
+  if (key === 'simulation' && kind === 'parameters') return 'Simulation settings';
+  return UK_SUBGROUP_LABELS[key] ?? humanize(key);
 }
 
 /** Description for sub-groups. */
-export function getSubGroupDescription(key: string, level: Level, country: TaxonomyCountry = 'us'): string | null {
-  if (country === 'uk') return UK_SUBGROUP_DESCRIPTIONS[key] ?? null;
-  return getUsSubGroupDescription(key, level);
+export function getSubGroupDescription(
+  key: string, level: Level, country: TaxonomyCountry = 'us', kind: ExplorerKind = 'variables',
+): string | null {
+  if (country !== 'uk') return getUsSubGroupDescription(key, level);
+  if (kind === 'parameters' && UK_PARAMETER_DESCRIPTIONS[key]) return UK_PARAMETER_DESCRIPTIONS[key];
+  return UK_SUBGROUP_DESCRIPTIONS[key] ?? null;
 }
 
 function getUsSubGroupLabel(key: string, level: Level): string {
@@ -266,7 +304,7 @@ export const LEVEL_CONFIG: Record<Level, LevelInfo> = {
   local:     { label: 'Local',            description: 'City and county programs',                                          color: '#2C7A7B', order: 2 },
   territory: { label: 'Territories',      description: 'Puerto Rico and other US territories',                              color: '#2C7A7B', order: 3 },
   uk_government:   { label: 'UK government',      description: 'HMRC, DWP, DfE, DfT, HM Treasury, and other UK departments',                   color: '#2C7A7B', order: 0 },
-  devolved:        { label: 'Devolved',           description: 'Revenue Scotland, Social Security Scotland, the Scottish Government, the Welsh Revenue Authority, the Welsh Government and Northern Ireland’s Department for Communities', color: '#2C7A7B', order: 1 },
+  devolved:        { label: 'Devolved',           description: 'Revenue Scotland, Social Security Scotland, the Scottish Government, the Welsh Revenue Authority and the Welsh Government', color: '#2C7A7B', order: 1 },
   local_authority: { label: 'Local authorities',  description: 'Council Tax, Council Tax Reduction schemes and Northern Ireland domestic rates', color: '#2C7A7B', order: 2 },
   assumptions:     { label: 'Assumptions and settings', description: 'Economic forecasts, uprating indices, and simulation settings',          color: '#475569', order: 4 },
   unclassified:    { label: 'Unclassified variables', description: 'Variables whose source module is unknown or outside the recognised groups', color: colors.secondary[600], order: 6 },
@@ -284,8 +322,30 @@ export function levelsFor(country: TaxonomyCountry = 'us'): Level[] {
   return country === 'uk' ? UK_LEVELS : LEVELS_ORDERED;
 }
 
-/** Display config for a level, including country-specific descriptions. */
-export function levelConfig(level: Level, country: TaxonomyCountry = 'us'): LevelInfo {
+const UK_PARAMETER_LEVELS: Partial<Record<Level, LevelInfo>> = {
+  household: {
+    ...LEVEL_CONFIG.household,
+    label: 'Household parameters',
+    description: 'Consumption, demographics, poverty thresholds and wealth assumptions',
+  },
+  unclassified: {
+    ...LEVEL_CONFIG.unclassified,
+    label: 'Unclassified parameters',
+    description: 'Parameters outside the recognised groups',
+  },
+  devolved: {
+    ...LEVEL_CONFIG.devolved,
+    description: 'Scottish income tax rates, Revenue Scotland, Social Security Scotland, the Scottish Government, the Welsh Revenue Authority, the Welsh Government and Northern Ireland’s Department for Communities',
+  },
+};
+
+/** Display config for a level in the variables or parameters explorer. */
+export function levelConfig(
+  level: Level, country: TaxonomyCountry = 'us', kind: ExplorerKind = 'variables',
+): LevelInfo {
+  if (country === 'uk' && kind === 'parameters' && UK_PARAMETER_LEVELS[level]) {
+    return UK_PARAMETER_LEVELS[level];
+  }
   if (country === 'uk' && level === 'household') {
     return {
       ...LEVEL_CONFIG.household,

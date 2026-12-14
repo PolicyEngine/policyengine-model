@@ -447,6 +447,15 @@ export default function VariableExplorer({ variables, parameters, country, onVie
   const visibleFlat = filtered.slice(0, visibleCount);
 
   // Navigation
+  const handleSearchLevelChange = (level: Level | null) => {
+    setActiveLevel(level);
+    if (country === 'uk' && level !== activeLevel) {
+      setActiveSubGroup(null);
+      setFolderStack([]);
+      setSelectedVar(null);
+    }
+  };
+
   const goBack = () => {
     if (folderStack.length > 0) {
       setFolderStack((prev) => prev.slice(0, -1));
@@ -528,7 +537,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
               const clr = level ? levelConfig(level, country).color : colors.text.secondary;
               const isActive = activeLevel === level;
               return (
-                <button key={level ?? 'all'} onClick={() => setActiveLevel(level)} className="tw:cursor-pointer"
+                <button key={level ?? 'all'} onClick={() => handleSearchLevelChange(level)} className="tw:cursor-pointer"
                   style={{
                     padding: `${spacing.xs} ${spacing.md}`, borderRadius: spacing.radius.lg,
                     border: `1px solid ${isActive ? clr : colors.border.light}`,
@@ -642,6 +651,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
             </h2>
           </div>
           <FolderContentsView
+            key={country === 'uk' ? currentFolder : undefined}
             folders={folderContents.folders}
             directVars={folderContents.directVars}
             levelColor={levelConfig(activeLevel, country).color}

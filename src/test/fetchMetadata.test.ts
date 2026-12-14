@@ -108,6 +108,7 @@ describe('UK variable modules from the build-time map', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -142,8 +143,30 @@ describe('UK variable modules from the build-time map', () => {
     const metadata = await loadUk(snapshot, mixed);
     expect(metadata.variables).toEqual({
       ...mixed,
-      CB_HITC: { ...mixed.CB_HITC, moduleName: modules.CB_HITC },
+      CB_HITC: { ...mixed.CB_HITC, moduleName: modules.CB_HITC, sourceCommit: snapshot.source.commit },
     });
+  });
+
+  it.each(['response', 'body'])('aborts a stalled map %s and returns the API metadata', async (stage) => {
+    const { fetchMetadata, fetchMetadataRaw } = await import('../data/fetchMetadata');
+    answerFromDashboardApi(() => jsonAnswer({ status: 'ok', message: null, result: METADATA_RESULT }));
+    await fetchMetadataRaw('uk');
+
+    vi.useFakeTimers();
+    const pending = new Promise<never>(() => {});
+    const response = new Response();
+    response.json = vi.fn(() => pending);
+    vi.mocked(fetch).mockImplementationOnce(() => stage === 'response' ? pending : Promise.resolve(response));
+    const loaded = vi.fn();
+    void fetchMetadata('uk').then(loaded);
+
+    await vi.advanceTimersByTimeAsync(5000);
+    if (stage === 'body') expect(response.json).toHaveBeenCalledOnce();
+    expect(loaded).toHaveBeenCalledWith({
+      variables: METADATA_RESULT.variables,
+      parameters: METADATA_RESULT.parameters,
+    });
+    expect(vi.mocked(fetch).mock.lastCall?.[1]?.signal?.aborted).toBe(true);
   });
 
   it.each([

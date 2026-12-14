@@ -12,8 +12,9 @@ const variable = (name: string, label: string, moduleName: string | null): Varia
 describe('Variable explorer grouping', () => {
   it('browses and searches UK Reforms while keeping US exclusions', async () => {
     const variables = {
-      basic_income: variable('basic_income', 'Basic income', 'contrib.policyengine.basic_income'),
-      wealth_tax: variable('wealth_tax', 'Wealth tax', 'contrib.policyengine.wealth_tax'),
+      basic_income: variable('basic_income', 'Basic income', 'contrib.ubi_center.basic_income.basic_income'),
+      wealth_tax: variable('wealth_tax', 'Wealth tax', 'contrib.ubi_center.wealth_tax'),
+      education_budget_change: variable('education_budget_change', 'Education budget change', 'contrib.policyengine.education_budget_change'),
       puf: variable('puf', 'PUF variable', 'gov.puf.example'),
     };
     const { rerender } = render(<VariableExplorer country="us" parameters={{}} variables={variables} />);
@@ -24,13 +25,38 @@ describe('Variable explorer grouping', () => {
     const reforms = screen.getByText('Reforms');
     expect(screen.getByText('UK government')).toBeInTheDocument();
     fireEvent.click(reforms);
-    fireEvent.click(screen.getByText('Policyengine'));
+    expect(screen.getByText('PolicyEngine')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('UBI Center'));
+    expect(screen.getByText('Wealth tax')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Basic Income'));
     expect(screen.getByText('Basic income')).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText(/Search variables/), { target: { value: 'wealth_tax' } });
     expect(await screen.findByText('1 variable')).toBeInTheDocument();
     expect(screen.getByText('Wealth tax')).toBeInTheDocument();
     expect(screen.queryByText('Basic income')).not.toBeInTheDocument();
+  });
+
+  it('describes the UK variables available under Devolved and Ofgem', () => {
+    render(<VariableExplorer country="uk" parameters={{}} variables={{
+      warm_home_discount: variable('warm_home_discount', 'Warm Home Discount', 'gov.ofgem.warm_home_discount'),
+      scottish_child_payment: variable('scottish_child_payment', 'Scottish Child Payment', 'gov.social_security_scotland.scottish_child_payment'),
+    }} />);
+
+    expect.soft(screen.getByText(/Revenue Scotland, Social Security Scotland/)).not.toHaveTextContent('Department for Communities');
+    fireEvent.click(screen.getByText('UK government'));
+    expect(screen.getByText('Warm Home Discount')).toBeInTheDocument();
+  });
+
+  it('describes UK simulation variables as labour supply responses', () => {
+    render(<VariableExplorer country="uk" parameters={{}} variables={{
+      relative_wage_change: variable('relative_wage_change', 'Relative wage change', 'gov.simulation.labour_supply_response.relative_wage_change'),
+    }} />);
+    fireEvent.click(screen.getByText('Assumptions and settings'));
+    expect(screen.getByText('Changes in wages, income and labour supply')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Labour supply responses'));
+    expect(screen.getByRole('heading')).toHaveTextContent('Labour supply responses');
+    expect(screen.getByText('Relative wage change')).toBeInTheDocument();
   });
 
   it('opens both roots of UK Consumption', () => {

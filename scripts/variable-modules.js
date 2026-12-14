@@ -5,8 +5,8 @@ function readString(buffer, start, length) {
 }
 
 /** PAX records prefix each key=value line with its total byte length. */
-function paxPath(contents) {
-  let path;
+function paxValue(contents, key) {
+  let value;
   for (let offset = 0; offset < contents.length;) {
     const separator = contents.indexOf(0x20, offset);
     const length = Number(contents.subarray(offset, separator).toString('ascii'));
@@ -14,10 +14,10 @@ function paxPath(contents) {
       throw new Error('Invalid PAX archive record');
     }
     const record = contents.subarray(separator + 1, offset + length - 1).toString('utf8');
-    if (record.startsWith('path=')) path = record.slice(5);
+    if (record.startsWith(`${key}=`)) value = record.slice(key.length + 1);
     offset += length;
   }
-  return path;
+  return value;
 }
 
 function verifyHeaderChecksum(header) {
@@ -30,8 +30,9 @@ function verifyHeaderChecksum(header) {
   }
 }
 
-function* tarFiles(tar) {
+function* tarFiles(tar, country, commit) {
   const zeroBlock = Buffer.alloc(512);
+  const expectedRoot = `policyengine-${country}-${commit}/`;
   let pendingExtension = false;
   let nextPath;
   for (let offset = 0; offset < tar.length;) {
@@ -40,6 +41,9 @@ function* tarFiles(tar) {
     if (header.equals(zeroBlock)) {
       if (!tar.subarray(offset + 512, offset + 1024).equals(zeroBlock)) {
         throw new Error('Invalid archive terminator');
+      }
+      if (tar.subarray(offset + 1024).some(byte => byte !== 0)) {
+        throw new Error('Nonzero content after archive terminator');
       }
       if (pendingExtension) throw new Error('Dangling archive extension record');
       return;
@@ -61,12 +65,20 @@ function* tarFiles(tar) {
     // Even a PAX or GNU extension without a path needs a following member.
     pendingExtension = type === 'x' || type === 'g' || type === 'L' || type === 'K';
     if (pendingExtension) {
-      if (type === 'x') nextPath = paxPath(contents) ?? nextPath;
+      if (type === 'x') nextPath = paxValue(contents, 'path') ?? nextPath;
+      // Git archives can also record the full commit in a global PAX comment.
+      if (type === 'g' && commit) {
+        const comment = paxValue(contents, 'comment');
+        if (comment !== undefined && comment !== commit) throw new Error('Archive commit mismatch');
+      }
       if (type === 'L') nextPath = readString(contents, 0, contents.length).replace(/\n$/, '');
       continue;
     }
     const path = nextPath ?? (prefix ? `${prefix}/${name}` : name);
     nextPath = undefined;
+    if (commit && !path.startsWith(expectedRoot)) {
+      throw new Error(`Expected repository and commit root ${expectedRoot}, got ${path}`);
+    }
     if (type === '0' || type === '') yield { path, contents };
   }
   throw new Error('Truncated archive: missing terminator');
@@ -76,13 +88,18 @@ function* tarFiles(tar) {
  * Exact, case-sensitive class names, including several classes in one file and
  * declarations whose Variable base is split over lines. Ambiguous names are omitted.
  */
-export function extractVariableModules(country, tar) {
+export function extractVariableModules(country, tar, commit) {
   const packagePrefix = `policyengine_${country}/variables/`;
   const paths = [];
   const modules = new Map();
-  for (const file of tarFiles(tar)) {
+  let pyproject;
+  for (const file of tarFiles(tar, country, commit)) {
     // GitHub archives place the repository contents under one top-level directory.
     const packagePath = file.path.slice(file.path.indexOf('/') + 1);
+    if (packagePath === 'pyproject.toml') {
+      if (pyproject !== undefined) throw new Error('Duplicate archive pyproject.toml');
+      pyproject = file.contents.toString('utf8');
+    }
     if (!packagePath.startsWith(packagePrefix)) continue;
     const path = packagePath.slice(packagePrefix.length);
     if (!path.endsWith('.py') || path.endsWith('__init__.py')) continue;
@@ -95,6 +112,7 @@ export function extractVariableModules(country, tar) {
   }
   if (!paths.length || !modules.size) throw new Error('Archive contains no variable declarations');
   return {
+    pyproject,
     paths: paths.sort(),
     modules: Object.fromEntries([...modules].filter(([, moduleName]) => moduleName !== null).sort(([a], [b]) => a.localeCompare(b))),
   };

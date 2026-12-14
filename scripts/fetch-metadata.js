@@ -58,20 +58,28 @@ export async function resolveRepository(country, fetchImpl = globalThis.fetch) {
   return { repo, branch, commit: head.sha };
 }
 
-/** Read the literal package version without adding a TOML dependency. */
-export function readPackageVersion(pyproject) {
-  const versions = new Map();
+/** Read literal package fields from the same TOML section. */
+function readPackage(pyproject) {
+  const project = {};
+  const poetry = {};
   let section = '';
   for (const line of pyproject.split(/\r?\n/)) {
     const heading = line.match(/^\s*\[([^\]]+)\]\s*(?:#.*)?$/);
     if (heading) section = heading[1].trim();
     if (section !== 'project' && section !== 'tool.poetry') continue;
-    const version = line.match(/^\s*version\s*=\s*(["'])([^"']+)\1\s*(?:#.*)?$/);
-    if (version) versions.set(section, version[2]);
+    const field = line.match(/^\s*(name|version)\s*=\s*(["'])([^"']+)\2\s*(?:#.*)?$/);
+    if (field) {
+      const fields = section === 'project' ? project : poetry;
+      fields[field[1]] = field[3];
+    }
   }
-  const version = versions.get('project') ?? versions.get('tool.poetry');
-  if (!version) throw new Error('pyproject.toml has no literal package version');
-  return version;
+  const fields = project.version ? project : poetry;
+  if (!fields.version) throw new Error('pyproject.toml has no literal package version');
+  return fields;
+}
+
+export function readPackageVersion(pyproject) {
+  return readPackage(pyproject).version;
 }
 
 /** Keep the raw registry shape; the browser uses the existing API transform. */
@@ -191,7 +199,12 @@ export async function fetchVariableModuleSnapshot(country, repo, fetchImpl = glo
     throw new Error(`tag ${version} resolves to ${commit} with package version ${packageVersion}`);
   }
   const response = await request(`https://codeload.github.com/${repo}/tar.gz/${commit}`, fetchImpl);
-  const { modules } = extractVariableModules(country, gunzipSync(Buffer.from(await response.arrayBuffer())));
+  const archive = gunzipSync(Buffer.from(await response.arrayBuffer()));
+  const { modules, pyproject: manifest } = extractVariableModules(country, archive, commit);
+  if (!manifest) throw new Error('Archive missing pyproject.toml');
+  const embedded = readPackage(manifest);
+  if (embedded.name !== REPO_MAP[country]) throw new Error('Archive package name mismatch');
+  if (embedded.version !== version) throw new Error('Archive package version mismatch');
   return { source: { repo, version, commit }, modules };
 }
 

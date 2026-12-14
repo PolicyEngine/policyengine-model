@@ -4,7 +4,9 @@ import { extractVariableModules } from '../../scripts/variable-modules.js';
 import { fetchVariableModuleSnapshot } from '../../scripts/fetch-metadata.js';
 import { variableArchive } from './fixtures/variableArchive';
 
-const archivePrefix = 'policyengine-uk-commit/policyengine_uk/variables/';
+const tagCommit = 'b'.repeat(40);
+const root = `policyengine-uk-${tagCommit}/`;
+const archivePrefix = `${root}policyengine_uk/variables/`;
 const files = [
   { path: `${archivePrefix}gov/hmrc/income_tax/charges/child_benefit_hitc.py`, contents: 'class CB_HITC(Variable):\n    pass\n' },
   { path: `${archivePrefix}gov/hmrc/student_loans/student_loan_repayment.py`, contents: 'class student_loan_repayment(Variable):\n    pass\n\nclass has_student_loan(Variable):\n    pass\n\nclass student_loan_interest_rate(Variable):\n    pass\n' },
@@ -12,7 +14,7 @@ const files = [
   { path: `${archivePrefix}gov/dwp/jsa.py`, contents: 'class jsa(Variable):\n    pass\n' },
   { path: `${archivePrefix}gov/dwp/multiline.py`, contents: 'class multiline_class(\n    Variable\n):\n    pass\n' },
   { path: `${archivePrefix}gov/dwp/__init__.py`, contents: '' },
-  { path: 'policyengine-uk-commit/tests/example.py', contents: 'class not_a_model_variable(Variable):\n    pass\n' },
+  { path: `${root}tests/example.py`, contents: 'class not_a_model_variable(Variable):\n    pass\n' },
 ];
 
 describe('UK class-to-module snapshot', () => {
@@ -82,6 +84,13 @@ describe('UK class-to-module snapshot', () => {
     expect(() => extractVariableModules('uk', archive)).toThrow('terminator');
   });
 
+  it('allows zero padding after the terminator but rejects later nonzero bytes', () => {
+    const padded = Buffer.concat([variableArchive(files), Buffer.alloc(1024)]);
+    expect(extractVariableModules('uk', padded).modules.jsa).toBe('gov.dwp.jsa');
+    padded[padded.length - 1] = 1;
+    expect(() => extractVariableModules('uk', padded)).toThrow(/after.*terminator/);
+  });
+
   it('checks the header checksum of every member', () => {
     const archive = variableArchive(files);
     archive[1024] ^= 1; // Change the second member's name without updating its checksum.
@@ -99,7 +108,6 @@ describe('UK class-to-module snapshot', () => {
   });
 
   const repo = 'PolicyEngine/policyengine-uk';
-  const tagCommit = 'b'.repeat(40);
   const metadataUrl = 'https://www.policyengine.org/api/metadata/uk';
   const routes = (overrides: Record<string, unknown> = {}) => {
     const all: Record<string, unknown> = {
@@ -108,7 +116,10 @@ describe('UK class-to-module snapshot', () => {
       [`https://api.github.com/repos/${repo}/git/ref/tags/2.130.1`]: { object: { type: 'tag', sha: 'tagobject' } },
       [`https://api.github.com/repos/${repo}/git/tags/tagobject`]: { object: { type: 'commit', sha: tagCommit } },
       [`https://raw.githubusercontent.com/${repo}/${tagCommit}/pyproject.toml`]: new Response('[project]\nversion = "2.130.1"'),
-      [`https://codeload.github.com/${repo}/tar.gz/${tagCommit}`]: new Response(gzipSync(variableArchive(files))),
+      [`https://codeload.github.com/${repo}/tar.gz/${tagCommit}`]: new Response(gzipSync(variableArchive([
+        ...files,
+        { path: `${root}pyproject.toml`, contents: '[project]\nname = "policyengine-uk"\nversion = "2.130.1"' },
+      ]))),
       ...overrides,
     };
     return vi.fn<typeof fetch>(async input => {
