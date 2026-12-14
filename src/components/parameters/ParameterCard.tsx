@@ -1,8 +1,10 @@
 import type { ParameterLeaf, ParameterNode } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
+import { formatCount } from '../shared/categoryUtils';
 
 interface ParameterCardProps {
   parameter: ParameterLeaf | ParameterNode;
+  country: string;
   isSelected: boolean;
   onClick: () => void;
 }
@@ -29,7 +31,7 @@ function getCurrentValue(param: ParameterLeaf): { text: string; isList: boolean;
   return { text: str, isList: false, count: 0 };
 }
 
-export default function ParameterCard({ parameter: param, isSelected, onClick }: ParameterCardProps) {
+export default function ParameterCard({ parameter: param, country, isSelected, onClick }: ParameterCardProps) {
   const isLeaf = param.type === 'parameter';
 
   return (
@@ -84,6 +86,7 @@ export default function ParameterCard({ parameter: param, isSelected, onClick }:
           {/* Current value badge (leaf only) */}
           {isLeaf && (() => {
             const { text, isList, count } = getCurrentValue(param as ParameterLeaf);
+            const itemCount = country === 'uk' ? formatCount(count, 'item') : `${count} items`;
             return (
               <span
                 title={isList ? text : `Current value: ${text}`}
@@ -101,7 +104,7 @@ export default function ParameterCard({ parameter: param, isSelected, onClick }:
                   whiteSpace: 'nowrap',
                 }}
               >
-                {isList ? (count === 0 ? '(empty)' : `${count} items`) : text}
+                {isList ? (count === 0 ? '(empty)' : itemCount) : text}
               </span>
             );
           })()}

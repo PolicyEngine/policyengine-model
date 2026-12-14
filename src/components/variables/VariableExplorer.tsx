@@ -6,8 +6,8 @@ import { colors, typography, spacing } from '../../designTokens';
 import { useDebounce } from '../../hooks/useDebounce';
 import {
   getLevel as getLevelFromPath, getSubGroup as getSubGroupFromPath,
-  getSubGroupLabel, getSubGroupDescription,
-  LEVEL_CONFIG, LEVELS_ORDERED,
+  getSubGroupLabel, getSubGroupDescription, getFolderLabel,
+  levelConfig, levelsFor, emptyLevelRecord, formatCount, levelSummary,
   type Level,
 } from '../shared/categoryUtils';
 import VariableCard from './VariableCard';
@@ -26,17 +26,17 @@ interface VariableExplorerProps {
   onViewFlowchart?: (varName: string) => void;
 }
 
-function getLevel(v: Variable): Level {
-  return getLevelFromPath(v.moduleName);
+function getLevel(v: Variable, country: string): Level {
+  return getLevelFromPath(v.moduleName, country);
 }
 
-function getSubGroup(v: Variable): string {
-  return getSubGroupFromPath(v.moduleName);
+function getSubGroup(v: Variable, country: string): string {
+  return getSubGroupFromPath(v.moduleName, country);
 }
 
-function getFolderLabel(fullPath: string): string {
-  const parts = fullPath.split('.');
-  return parts[parts.length - 1].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+function variableFolderLabel(path: string, country: string, parameters: Record<string, Parameter>): string {
+  const node = parameters[path];
+  return getFolderLabel(path, country, country === 'uk' && node?.type === 'parameterNode' ? node.label : undefined);
 }
 
 /** Find the longest common dot-separated prefix. */
@@ -62,7 +62,7 @@ function getVarFolderContents(
   folders: { segment: string; fullPath: string; varCount: number }[];
   directVars: Variable[];
 } {
-  const prefixDot = prefix + '.';
+  const prefixDot = prefix ? prefix + '.' : '';
   const folderCounts = new Map<string, number>();
   const directVars: Variable[] = [];
 
@@ -80,7 +80,7 @@ function getVarFolderContents(
   }
 
   const folders = [...folderCounts.entries()]
-    .map(([segment, varCount]) => ({ segment, fullPath: `${prefix}.${segment}`, varCount }))
+    .map(([segment, varCount]) => ({ segment, fullPath: prefixDot + segment, varCount }))
     .sort((a, b) => a.segment.localeCompare(b.segment));
 
   return { folders, directVars: directVars.sort((a, b) => a.label.localeCompare(b.label)) };
@@ -163,19 +163,21 @@ function StateTileGrid({
 function SubGroupCardGrid({
   subGroups,
   level,
+  country,
   levelColor,
   onSelect,
 }: {
   subGroups: [string, Variable[]][];
   level: Level;
+  country: string;
   levelColor: string;
   onSelect: (key: string) => void;
 }) {
   return (
     <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]" style={{ gap: spacing.md }}>
       {subGroups.map(([key, vars], i) => {
-        const label = getSubGroupLabel(key, level);
-        const desc = getSubGroupDescription(key, level);
+        const label = getSubGroupLabel(key, level, country);
+        const desc = getSubGroupDescription(key, level, country);
         return (
           <motion.button
             key={key}
@@ -250,7 +252,7 @@ function FolderContentsView({
         <div>
           <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]" style={{ gap: spacing.sm }}>
             {visibleFolders.map((folder, i) => {
-              const label = getFolderLabel(folder.fullPath);
+              const label = variableFolderLabel(folder.fullPath, country, parameters);
               return (
                 <motion.button
                   key={folder.fullPath}
@@ -279,7 +281,7 @@ function FolderContentsView({
                       padding: `1px ${spacing.xs}`, borderRadius: spacing.radius.sm,
                       backgroundColor: `${levelColor}15`, color: levelColor, flexShrink: 0,
                     }}>
-                      {folder.varCount} vars
+                      {country === 'uk' ? formatCount(folder.varCount, 'variable') : `${folder.varCount} vars`}
                     </span>
                   </div>
                 </motion.button>
@@ -305,7 +307,7 @@ function FolderContentsView({
           <div className="tw:flex tw:flex-col" style={{ gap: spacing.sm }}>
             {visibleVars.map((v) => (
               <div key={v.name}>
-                <VariableCard variable={v} isSelected={selectedVar === v.name} onClick={() => onVarSelect(v.name)} />
+                <VariableCard variable={v} country={country} isSelected={selectedVar === v.name} onClick={() => onVarSelect(v.name)} />
                 <AnimatePresence>
                   {selectedVar === v.name && (
                     <VariableDetail variable={v} variables={allVariables} parameters={parameters} country={country} onViewFlowchart={onViewFlowchart} />
@@ -335,19 +337,21 @@ export default function VariableExplorer({ variables, parameters, country, onVie
   const debouncedSearch = useDebounce(search, 200);
   const isSearching = !!debouncedSearch;
 
-  // All variables (hidden_input + contrib excluded), sorted
+  // Only the US explorer excludes contrib and gov.puf modules.
   const allVariables = useMemo(() => {
     return Object.values(variables)
-      .filter((v) => !v.hidden_input && !v.moduleName?.startsWith('contrib') && !v.moduleName?.startsWith('gov.puf'))
+      .filter((v) => !v.hidden_input && (
+        country !== 'us' || (!v.moduleName?.startsWith('contrib') && !v.moduleName?.startsWith('gov.puf'))
+      ))
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [variables]);
+  }, [variables, country]);
 
   // Count per level
   const levelCounts = useMemo(() => {
-    const counts: Record<Level, number> = { federal: 0, state: 0, local: 0, territory: 0, reform: 0, household: 0 };
-    for (const v of allVariables) counts[getLevel(v)]++;
+    const counts = emptyLevelRecord(() => 0);
+    for (const v of allVariables) counts[getLevel(v, country)]++;
     return counts;
-  }, [allVariables]);
+  }, [allVariables, country]);
 
   // Filtered list
   const filtered = useMemo(() => {
@@ -359,21 +363,21 @@ export default function VariableExplorer({ variables, parameters, country, onVie
         return words.every((w) => haystack.includes(w));
       });
     }
-    if (activeLevel) result = result.filter((v) => getLevel(v) === activeLevel);
+    if (activeLevel) result = result.filter((v) => getLevel(v, country) === activeLevel);
     return result;
-  }, [allVariables, debouncedSearch, activeLevel]);
+  }, [allVariables, debouncedSearch, activeLevel, country]);
 
   // Sub-groups for the active level
   const subGroups = useMemo(() => {
     if (!activeLevel) return [];
     const map = new Map<string, Variable[]>();
     for (const v of filtered) {
-      const key = getSubGroup(v);
+      const key = getSubGroup(v, country);
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(v);
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [filtered, activeLevel]);
+  }, [filtered, activeLevel, country]);
 
   // Variables in active sub-group
   const subGroupVars = useMemo(() => {
@@ -406,9 +410,10 @@ export default function VariableExplorer({ variables, parameters, country, onVie
 
   // Folder contents at current level
   const folderContents = useMemo(() => {
-    if (!activeSubGroup || !currentFolder) return { folders: [], directVars: [] };
+    if (!activeSubGroup || (country === 'us' && !currentFolder)) return { folders: [], directVars: [] };
+    if (country === 'uk' && activeLevel === 'unclassified') return { folders: [], directVars: subGroupVars };
     return getVarFolderContents(subGroupVars, currentFolder);
-  }, [subGroupVars, currentFolder, activeSubGroup]);
+  }, [subGroupVars, currentFolder, activeSubGroup, activeLevel, country]);
 
   // Reset folder stack when sub-group changes
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reset navigation when sub-group changes
@@ -418,9 +423,10 @@ export default function VariableExplorer({ variables, parameters, country, onVie
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reset pagination when filters change
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [debouncedSearch, activeLevel, activeSubGroup]);
 
-  // Infinite scroll for search mode
+  // A UK level change can restore the scroll target without changing the result count.
+  const observeSearch = isSearching && (country !== 'uk' || visibleCount < filtered.length);
   useEffect(() => {
-    if (!isSearching) return;
+    if (!observeSearch) return;
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
     const observer = new IntersectionObserver(
@@ -433,7 +439,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [filtered.length, isSearching]);
+  }, [filtered.length, observeSearch]);
 
   const handleSelect = useCallback((name: string) => {
     setSelectedVar((prev) => (prev === name ? null : name));
@@ -442,6 +448,17 @@ export default function VariableExplorer({ variables, parameters, country, onVie
   const visibleFlat = filtered.slice(0, visibleCount);
 
   // Navigation
+  const handleSearchLevelChange = (level: Level | null) => {
+    setActiveLevel(level);
+    if (country === 'uk' && level !== activeLevel) {
+      // Reset before rendering so the new results keep their scroll sentinel.
+      setVisibleCount(PAGE_SIZE);
+      setActiveSubGroup(null);
+      setFolderStack([]);
+      setSelectedVar(null);
+    }
+  };
+
   const goBack = () => {
     if (folderStack.length > 0) {
       setFolderStack((prev) => prev.slice(0, -1));
@@ -466,31 +483,31 @@ export default function VariableExplorer({ variables, parameters, country, onVie
     const items: { label: string; onClick: () => void }[] = [];
     if (activeLevel) {
       items.push({
-        label: LEVEL_CONFIG[activeLevel].label,
+        label: levelConfig(activeLevel, country).label,
         onClick: () => { setActiveLevel(activeLevel); setActiveSubGroup(null); setFolderStack([]); setSelectedVar(null); },
       });
     }
     if (activeSubGroup && activeLevel) {
       items.push({
-        label: getSubGroupLabel(activeSubGroup, activeLevel),
+        label: getSubGroupLabel(activeSubGroup, activeLevel, country),
         onClick: () => { setFolderStack([]); setSelectedVar(null); },
       });
     }
     for (let i = 0; i < folderStack.length; i++) {
       const stackIndex = i;
       items.push({
-        label: getFolderLabel(folderStack[i]),
+        label: variableFolderLabel(folderStack[i], country, parameters),
         onClick: () => { setFolderStack((prev) => prev.slice(0, stackIndex + 1)); setSelectedVar(null); },
       });
     }
     return items;
-  }, [activeLevel, activeSubGroup, folderStack]);
+  }, [activeLevel, activeSubGroup, folderStack, country, parameters]);
 
   // Current heading
   const currentHeadingLabel = folderStack.length > 0
-    ? getFolderLabel(currentFolder)
+    ? variableFolderLabel(currentFolder, country, parameters)
     : activeSubGroup && activeLevel
-      ? getSubGroupLabel(activeSubGroup, activeLevel)
+      ? getSubGroupLabel(activeSubGroup, activeLevel, country)
       : '';
 
 
@@ -518,12 +535,12 @@ export default function VariableExplorer({ variables, parameters, country, onVie
       {isSearching && (
         <div className="tw:flex tw:flex-wrap tw:items-center" style={{ gap: spacing.lg, marginBottom: spacing.xl }}>
           <div className="tw:flex tw:flex-wrap" style={{ gap: spacing.xs }}>
-            {([null, ...LEVELS_ORDERED] as (Level | null)[]).map((level) => {
-              const label = level ? LEVEL_CONFIG[level].label : 'All';
-              const clr = level ? LEVEL_CONFIG[level].color : colors.text.secondary;
+            {([null, ...levelsFor(country)] as (Level | null)[]).map((level) => {
+              const label = level ? levelConfig(level, country).label : 'All';
+              const clr = level ? levelConfig(level, country).color : colors.text.secondary;
               const isActive = activeLevel === level;
               return (
-                <button key={level ?? 'all'} onClick={() => setActiveLevel(level)} className="tw:cursor-pointer"
+                <button key={level ?? 'all'} onClick={() => handleSearchLevelChange(level)} className="tw:cursor-pointer"
                   style={{
                     padding: `${spacing.xs} ${spacing.md}`, borderRadius: spacing.radius.lg,
                     border: `1px solid ${isActive ? clr : colors.border.light}`,
@@ -538,7 +555,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
             })}
           </div>
           <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-            {filtered.length.toLocaleString()} variable{filtered.length !== 1 ? 's' : ''}
+            {formatCount(filtered.length, 'variable')}
           </span>
         </div>
       )}
@@ -549,7 +566,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
           <div className="tw:flex tw:flex-col" style={{ gap: spacing.sm }}>
             {visibleFlat.map((v) => (
               <div key={v.name}>
-                <VariableCard variable={v} isSelected={selectedVar === v.name} onClick={() => handleSelect(v.name)} />
+                <VariableCard variable={v} country={country} isSelected={selectedVar === v.name} onClick={() => handleSelect(v.name)} />
                 <AnimatePresence>
                   {selectedVar === v.name && (
                     <VariableDetail variable={v} variables={variables} parameters={parameters} country={country} onViewFlowchart={onViewFlowchart} />
@@ -570,8 +587,8 @@ export default function VariableExplorer({ variables, parameters, country, onVie
       {/* ─── View: Level overview cards ─── */}
       {!isSearching && !activeLevel && (
         <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]" style={{ gap: spacing.lg }}>
-          {LEVELS_ORDERED.map((level) => {
-            const config = LEVEL_CONFIG[level];
+          {levelsFor(country).map((level) => {
+            const config = levelConfig(level, country);
             const count = levelCounts[level];
             if (!count) return null;
             return (
@@ -612,17 +629,17 @@ export default function VariableExplorer({ variables, parameters, country, onVie
         <div>
           <BreadcrumbNav items={breadcrumbItems} onBack={goBack} />
           <div style={{ marginBottom: spacing.xl }}>
-            <h2 style={{ fontSize: typography.fontSize['2xl'], fontWeight: typography.fontWeight.bold, color: LEVEL_CONFIG[activeLevel].color, margin: 0 }}>
-              {LEVEL_CONFIG[activeLevel].label}
+            <h2 style={{ fontSize: typography.fontSize['2xl'], fontWeight: typography.fontWeight.bold, color: levelConfig(activeLevel, country).color, margin: 0 }}>
+              {levelConfig(activeLevel, country).label}
             </h2>
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {filtered.length.toLocaleString()} variables across {subGroups.length} groups
+              {levelSummary(filtered.length, 'variable', subGroups.length, country)}
             </span>
           </div>
           {activeLevel === 'state' ? (
-            <StateTileGrid subGroups={subGroups} levelColor={LEVEL_CONFIG[activeLevel].color} onSelect={setActiveSubGroup} />
+            <StateTileGrid subGroups={subGroups} levelColor={levelConfig(activeLevel, country).color} onSelect={setActiveSubGroup} />
           ) : (
-            <SubGroupCardGrid subGroups={subGroups} level={activeLevel} levelColor={LEVEL_CONFIG[activeLevel].color} onSelect={setActiveSubGroup} />
+            <SubGroupCardGrid subGroups={subGroups} level={activeLevel} country={country} levelColor={levelConfig(activeLevel, country).color} onSelect={setActiveSubGroup} />
           )}
         </div>
       )}
@@ -632,14 +649,15 @@ export default function VariableExplorer({ variables, parameters, country, onVie
         <div>
           <BreadcrumbNav items={breadcrumbItems} onBack={goBack} />
           <div style={{ marginBottom: spacing.xl }}>
-            <h2 style={{ fontSize: typography.fontSize['2xl'], fontWeight: typography.fontWeight.bold, color: LEVEL_CONFIG[activeLevel].color, margin: 0 }}>
+            <h2 style={{ fontSize: typography.fontSize['2xl'], fontWeight: typography.fontWeight.bold, color: levelConfig(activeLevel, country).color, margin: 0 }}>
               {currentHeadingLabel}
             </h2>
           </div>
           <FolderContentsView
+            key={country === 'uk' ? currentFolder : undefined}
             folders={folderContents.folders}
             directVars={folderContents.directVars}
-            levelColor={LEVEL_CONFIG[activeLevel].color}
+            levelColor={levelConfig(activeLevel, country).color}
             allVariables={variables}
             parameters={parameters}
             country={country}

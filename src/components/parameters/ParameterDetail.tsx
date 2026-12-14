@@ -4,6 +4,7 @@ import { IconExternalLink, IconChevronDown, IconChevronRight } from '@tabler/ico
 import type { Parameter, ParameterLeaf } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 import { publicBasePrefixFromPath } from '../../hooks/usePublicBasePrefix';
+import { formatCount } from '../shared/categoryUtils';
 
 interface ParameterDetailProps {
   parameter: Parameter;
@@ -68,7 +69,8 @@ function formatValue(val: number | string | boolean | string[], unit: string | n
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-function ValueRow({ date, val, nextDate, unit, isProjected }: {
+function ValueRow({ date, val, nextDate, unit, isProjected, country }: {
+  country: string;
   date: string;
   val: number | string | boolean | string[];
   nextDate: string | null;
@@ -106,7 +108,7 @@ function ValueRow({ date, val, nextDate, unit, isProjected }: {
         )}
         {items && (
           <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-            {items.length} items
+            {country === 'uk' ? formatCount(items.length, 'item') : `${items.length} items`}
           </span>
         )}
       </div>
@@ -134,7 +136,7 @@ function ValueRow({ date, val, nextDate, unit, isProjected }: {
   );
 }
 
-function ValueTimeline({ param }: { param: ParameterLeaf }) {
+function ValueTimeline({ param, country }: { param: ParameterLeaf; country: string }) {
   const [showProjected, setShowProjected] = useState(false);
   const rawEntries = Object.entries(param.values).sort(([a], [b]) => a.localeCompare(b));
   if (rawEntries.length === 0) return null;
@@ -210,7 +212,7 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
             : projected.length > 0 ? projected[0][0] : null;
           return (
             <div key={date} style={{ borderBottom: `1px solid ${colors.border.light}` }}>
-              <ValueRow date={date} val={val} nextDate={nextDate} unit={param.unit} isProjected={false} />
+              <ValueRow date={date} val={val} nextDate={nextDate} unit={param.unit} isProjected={false} country={country} />
             </div>
           );
         })}
@@ -237,13 +239,13 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
                 ? <IconChevronDown size={14} stroke={1.5} />
                 : <IconChevronRight size={14} stroke={1.5} />
               }
-              Projected values ({projected.length} years, uprated)
+              Projected values ({projected.length} {country === 'uk' ? 'entries' : 'years'}, uprated)
             </button>
             {showProjected && projected.map(([date, val], i) => {
               const nextDate = i < projected.length - 1 ? projected[i + 1][0] : null;
               return (
                 <div key={date} style={{ borderBottom: i < projected.length - 1 ? `1px solid ${colors.border.light}` : 'none' }}>
-                  <ValueRow date={date} val={val} nextDate={nextDate} unit={param.unit} isProjected={true} />
+                  <ValueRow date={date} val={val} nextDate={nextDate} unit={param.unit} isProjected={true} country={country} />
                 </div>
               );
             })}
@@ -253,7 +255,7 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
         {/* Single projected entry (no collapse needed) */}
         {projected.length === 1 && (
           <div key={projected[0][0]}>
-            <ValueRow date={projected[0][0]} val={projected[0][1]} nextDate={null} unit={param.unit} isProjected={false} />
+            <ValueRow date={projected[0][0]} val={projected[0][1]} nextDate={null} unit={param.unit} isProjected={false} country={country} />
           </div>
         )}
       </div>
@@ -377,7 +379,7 @@ export default function ParameterDetail({ parameter: param, country }: Parameter
         </div>
 
         {/* Value history */}
-        {isLeaf && <ValueTimeline param={param as ParameterLeaf} />}
+        {isLeaf && <ValueTimeline param={param as ParameterLeaf} country={country} />}
 
         {/* Links */}
         <div className="tw:flex tw:flex-wrap" style={{ gap: spacing.md }}>

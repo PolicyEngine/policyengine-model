@@ -7,8 +7,11 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { createPolicyEngineApiClient } from '@policyengine/api-client';
 import yaml from 'js-yaml';
+import { parse } from 'smol-toml';
+import { extractVariableModules } from './variable-modules.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const REPO_MAP = {
@@ -56,19 +59,12 @@ export async function resolveRepository(country, fetchImpl = globalThis.fetch) {
   return { repo, branch, commit: head.sha };
 }
 
-/** Read the literal package version without adding a TOML dependency. */
-export function readPackageVersion(pyproject) {
-  const versions = new Map();
-  let section = '';
-  for (const line of pyproject.split(/\r?\n/)) {
-    const heading = line.match(/^\s*\[([^\]]+)\]\s*(?:#.*)?$/);
-    if (heading) section = heading[1].trim();
-    if (section !== 'project' && section !== 'tool.poetry') continue;
-    const version = line.match(/^\s*version\s*=\s*(["'])([^"']+)\1\s*(?:#.*)?$/);
-    if (version) versions.set(section, version[2]);
-  }
-  const version = versions.get('project') ?? versions.get('tool.poetry');
-  if (!version) throw new Error('pyproject.toml has no literal package version');
+/* Poetry supplies package metadata only for manifests without a project. */
+export function readPackageVersion(pyproject, expectedName) {
+  const { project, tool } = parse(pyproject);
+  const { name, version } = project ?? tool?.poetry ?? {};
+  if (expectedName && name !== expectedName) throw new Error('pyproject.toml package name mismatch');
+  if (typeof version !== 'string' || !version) throw new Error('pyproject.toml has no string package version');
   return version;
 }
 
@@ -148,6 +144,56 @@ export async function fetchParameterYamlPaths(country, source, fetchImpl = globa
     .map(entry => entry.path);
 }
 
+/** The country package version the production API serves, read through the dashboard API. */
+export async function fetchApiModelVersion(country, fetchImpl = globalThis.fetch) {
+  const metadata = await dashboardApiClient(fetchImpl).getMetadata(country, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS),
+  });
+  const version = metadata?.version;
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
+    throw new Error('production API returned no package version');
+  }
+  return version;
+}
+
+/** The commit a release tag names, following an annotated tag to its commit. */
+export async function resolveTagCommit(repo, tag, fetchImpl = globalThis.fetch) {
+  const ref = await (await request(`https://api.github.com/repos/${repo}/git/ref/tags/${tag}`, fetchImpl)).json();
+  let target = ref.object;
+  if (target?.type === 'tag') {
+    target = (await (await request(`https://api.github.com/repos/${repo}/git/tags/${target.sha}`, fetchImpl)).json()).object;
+  }
+  if (target?.type !== 'commit' || !/^[0-9a-f]{40}$/.test(target.sha ?? '')) {
+    throw new Error(`tag ${tag} does not resolve to a commit`);
+  }
+  return target.sha;
+}
+
+/**
+ * The class-to-module map for the package release the production API serves.
+ * The UK API serves no module names, so the variables explorer files UK
+ * variables by this map. It comes from the release with the API's version,
+ * not the default branch, and the browser applies it only while the versions
+ * still match.
+ */
+export async function fetchVariableModuleSnapshot(country, repo, fetchImpl = globalThis.fetch) {
+  const version = await fetchApiModelVersion(country, fetchImpl);
+  const commit = await resolveTagCommit(repo, version, fetchImpl);
+  const pyproject = await request(`https://raw.githubusercontent.com/${repo}/${commit}/pyproject.toml`, fetchImpl);
+  const packageVersion = readPackageVersion(await pyproject.text(), REPO_MAP[country]);
+  if (packageVersion !== version) {
+    throw new Error(`tag ${version} resolves to ${commit} with package version ${packageVersion}`);
+  }
+  const response = await request(`https://codeload.github.com/${repo}/tar.gz/${commit}`, fetchImpl);
+  const archive = gunzipSync(Buffer.from(await response.arrayBuffer()));
+  const { modules, pyproject: manifest } = extractVariableModules(country, archive, commit);
+  if (!manifest) throw new Error('Archive missing pyproject.toml');
+  if (readPackageVersion(manifest, REPO_MAP[country]) !== version) {
+    throw new Error('Archive package version mismatch');
+  }
+  return { source: { repo, version, commit }, modules };
+}
+
 export async function fetchMetadataFiles({
   countries = ['us', 'uk'],
   outputDir = PUBLIC_DIR,
@@ -165,12 +211,14 @@ export async function fetchMetadataFiles({
   for (const country of countries) {
     const snapshotPath = join(outputDir, `programs-${country}.json`);
     const treePath = join(outputDir, `param-tree-${country}.json`);
+    const modulesPath = join(outputDir, `variable-modules-${country}.json`);
     let source;
     try {
       // A failed refresh must not leave a snapshot or parameter tree from an
       // earlier build behind, so whatever is written comes from one commit.
       rmSync(snapshotPath, { force: true });
       rmSync(treePath, { force: true });
+      rmSync(modulesPath, { force: true });
       source = await resolveRepository(country, fetchImpl);
     } catch (error) {
       logger.warn(`  ${country}: could not resolve registry source — ${error.message}`);
@@ -194,6 +242,17 @@ export async function fetchMetadataFiles({
           logger.log(`  ${country}: wrote ${treePath} (${paths.length} files)`);
         } catch (error) {
           logger.warn(`  ${country}: parameter tree skipped — ${error.message}`);
+        }
+      })(),
+      (async () => {
+        // The UK API serves no module names; the US API does.
+        if (country !== 'uk') return;
+        try {
+          const snapshot = await fetchVariableModuleSnapshot(country, source.repo, fetchImpl);
+          writeFileSync(modulesPath, JSON.stringify(snapshot));
+          logger.log(`  ${country}: wrote ${modulesPath} (${Object.keys(snapshot.modules).length} classes, ${snapshot.source.version})`);
+        } catch (error) {
+          logger.warn(`  ${country}: variable module map skipped — ${error.message}`);
         }
       })(),
     ]);

@@ -3,7 +3,7 @@ import { IconExternalLink } from '@tabler/icons-react';
 import type { Variable, Parameter } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 import ComputationTree from './ComputationTree';
-import { entityLabels } from './VariableCard';
+import { getEntityLabel } from './VariableCard';
 
 interface VariableDetailProps {
   variable: Variable;
@@ -53,6 +53,7 @@ export default function VariableDetail({ variable, variables, parameters, countr
   const subtracts = Array.isArray(variable.subtracts) ? variable.subtracts : (variable.subtracts ? Object.keys(variable.subtracts) : []);
   const hasTree = adds.length > 0 || subtracts.length > 0;
   const githubRepo = country === 'uk' ? 'policyengine-uk' : 'policyengine-us';
+  const sourceRef = country === 'uk' && variable.sourceCommit ? variable.sourceCommit : 'main';
   // moduleName is e.g. "gov.states.al.tax.income.al_agi"
   // maps to variables/gov/states/al/tax/income/al_agi.py
   const modulePath = variable.moduleName?.replace(/\./g, '/');
@@ -91,7 +92,7 @@ export default function VariableDetail({ variable, variables, parameters, countr
 
         {/* Metadata */}
         <div style={{ marginBottom: spacing.lg }}>
-          <MetaRow label="Entity" value={entityLabels[variable.entity] || variable.entity} />
+          <MetaRow label="Entity" value={getEntityLabel(variable.entity, country)} />
           <MetaRow label="Value type" value={variable.valueType} />
           <MetaRow label="Period" value={variable.definitionPeriod} />
           <MetaRow label="Unit" value={formatUnit(variable.unit, country)} />
@@ -139,7 +140,7 @@ export default function VariableDetail({ variable, variables, parameters, countr
         <div className="tw:flex tw:flex-wrap" style={{ gap: spacing.md, marginBottom: hasTree ? spacing.lg : 0 }}>
           {variable.moduleName && (
             <a
-              href={`https://github.com/PolicyEngine/${githubRepo}/blob/main/${githubRepo.replace('-', '_')}/variables/${modulePath}.py`}
+              href={`https://github.com/PolicyEngine/${githubRepo}/blob/${sourceRef}/${githubRepo.replace('-', '_')}/variables/${modulePath}.py`}
               target="_blank"
               rel="noopener noreferrer"
               className="tw:flex tw:items-center"
