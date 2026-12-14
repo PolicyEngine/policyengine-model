@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import BehavioralResponses from '../components/theory/BehavioralResponses';
+import BehavioralResponses, { formatAxisAmount } from '../components/theory/BehavioralResponses';
 
 // Parameter paths below are from PolicyEngine/policyengine-us at
 // ee1b3e79b63bf60901c7512f4b48e331b68e0c14. They default to zero.
@@ -15,7 +15,7 @@ it('displays the US sensitivity estimates with their labels', () => {
 
   // policyengine_us/parameters/gov/simulation/labor_supply_responses/elasticities/substitution.yaml
   const substitution = within(
-    screen.getByRole('heading', { name: 'Substitution elasticity by income decile' }).parentElement!,
+    screen.getByRole('heading', { name: 'Substitution elasticity by earnings decile' }).parentElement!,
   );
   expect(substitution.getByText(/Primary earners by earnings decile/)).toHaveTextContent(
     'CBO, "How the Supply of Labor Responds to Changes in Fiscal Policy" (2012), Table 1.',
@@ -41,4 +41,11 @@ it('displays the US sensitivity estimates with their labels', () => {
   for (const [label, value] of [['Persistent', '-0.79'], ['Transitory', '-1.20']]) {
     expect(within(screen.getByText(label).parentElement!).getByText(value)).toBeInTheDocument();
   }
+});
+
+it('labels the weekly budget chart in whole currency units', () => {
+  // $900 and $1,350 a week both read "$1k" under the old thousands format.
+  expect(['$', '£'].flatMap(symbol => [0, 900, 1350, 1441].map(v => formatAxisAmount(v, symbol)))).toEqual([
+    '$0', '$900', '$1,350', '$1,441', '£0', '£900', '£1,350', '£1,441',
+  ]);
 });
