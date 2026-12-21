@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROUTES } from './catalogAnswers';
+import { ROUTES, type StoredCatalog } from './catalogAnswers';
 import { renderParameterExplorer } from './renderParameterExplorer';
 
 const CTC_AMOUNT = 'gov.irs.credits.ctc.amount';
@@ -27,8 +27,8 @@ const cardOf = (label: string) => screen.getByText(label).closest('button')!;
 const numberOn = async (label: string) =>
   within((await screen.findByText(label)).closest('button')!).getByText(/^[\d,]+$/).textContent;
 
-async function openCredits() {
-  const catalog = await renderParameterExplorer('us', US_CATALOG);
+async function openCredits(stored: StoredCatalog = US_CATALOG) {
+  const catalog = await renderParameterExplorer('us', stored);
   click(await screen.findByText('Federal'));
   click(screen.getByText('Internal Revenue Service (IRS)'));
   click(await screen.findByText('Credits'));
@@ -234,6 +234,16 @@ describe('What the parameter explorer reads', () => {
     expect(catalog.valuesRead()).toEqual([['gov.irs.credits.refundable'], [CTC_AMOUNT]]);
   });
 
+  it("shows a parameter's current value in its row, without its unit or kind", async () => {
+    await openCredits({ ...US_CATALOG, parameters: {
+      ...US_CATALOG.parameters,
+      'gov.irs.credits.refundable': { label: 'Refundable credits', unit: 'list', values: { '2026-01-01': ['ctc', 'eitc'] } },
+    } });
+    const listRow = cardOf('Refundable credits');
+    await waitFor(() => expect(within(listRow).getByText('2 items')).toBeInTheDocument());
+    for (const word of ['list', 'value']) expect(within(listRow).queryByText(word)).not.toBeInTheDocument();
+  });
+
   it("shows an opened parameter's period and its value from each date", async () => {
     await openCredits();
     click(screen.getByText('Ctc'));
@@ -330,6 +340,14 @@ describe('Parameter search', () => {
     search('allotment');
     expect(await screen.findByText('1 parameter')).toBeInTheDocument();
     expect(screen.getAllByText(/^(One person|Two people)/)).toHaveLength(3);
+  });
+
+  it("shows a result's current value without its unit or kind", async () => {
+    await renderParameterExplorer('us', US_CATALOG);
+    search('CTC amount');
+    const resultRow = (await screen.findByText('CTC amount')).closest('button')!;
+    await waitFor(() => expect(within(resultRow).getByText('2,200')).toBeInTheDocument());
+    for (const word of ['$', 'value']) expect(within(resultRow).queryByText(word)).not.toBeInTheDocument();
   });
 
   it('names a result without a label by the last part of its path', async () => {
