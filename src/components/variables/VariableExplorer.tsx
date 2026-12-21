@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconSearch, IconFolder } from '@tabler/icons-react';
-import type { Variable, Parameter } from '../../types/Variable';
+import type { Variable } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 import { useDebounce } from '../../hooks/useDebounce';
 import {
@@ -21,7 +21,8 @@ const PAGE_SIZE = 50;
 
 interface VariableExplorerProps {
   variables: Record<string, Variable>;
-  parameters: Record<string, Parameter>;
+  /** Stored folder labels by path, where the country's folders have them. */
+  folderLabels: Record<string, string>;
   country: string;
   onViewFlowchart?: (varName: string) => void;
 }
@@ -32,11 +33,6 @@ function getLevel(v: Variable, country: string): Level {
 
 function getSubGroup(v: Variable, country: string): string {
   return getSubGroupFromPath(v.moduleName, country);
-}
-
-function variableFolderLabel(path: string, country: string, parameters: Record<string, Parameter>): string {
-  const node = parameters[path];
-  return getFolderLabel(path, country, country === 'uk' && node?.type === 'parameterNode' ? node.label : undefined);
 }
 
 /** Find the longest common dot-separated prefix. */
@@ -219,7 +215,7 @@ function FolderContentsView({
   directVars,
   levelColor,
   allVariables,
-  parameters,
+  folderLabels,
   country,
   selectedVar,
   onFolderSelect,
@@ -230,7 +226,7 @@ function FolderContentsView({
   directVars: Variable[];
   levelColor: string;
   allVariables: Record<string, Variable>;
-  parameters: Record<string, Parameter>;
+  folderLabels: Record<string, string>;
   country: string;
   selectedVar: string | null;
   onFolderSelect: (fullPath: string) => void;
@@ -252,7 +248,7 @@ function FolderContentsView({
         <div>
           <div className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]" style={{ gap: spacing.sm }}>
             {visibleFolders.map((folder, i) => {
-              const label = variableFolderLabel(folder.fullPath, country, parameters);
+              const label = getFolderLabel(folder.fullPath, country, folderLabels[folder.fullPath]);
               return (
                 <motion.button
                   key={folder.fullPath}
@@ -310,7 +306,7 @@ function FolderContentsView({
                 <VariableCard variable={v} country={country} isSelected={selectedVar === v.name} onClick={() => onVarSelect(v.name)} />
                 <AnimatePresence>
                   {selectedVar === v.name && (
-                    <VariableDetail variable={v} variables={allVariables} parameters={parameters} country={country} onViewFlowchart={onViewFlowchart} />
+                    <VariableDetail variable={v} variables={allVariables} country={country} onViewFlowchart={onViewFlowchart} />
                   )}
                 </AnimatePresence>
               </div>
@@ -325,7 +321,7 @@ function FolderContentsView({
 
 // ─── Main explorer ───────────────────────────────────────────────────────────
 
-export default function VariableExplorer({ variables, parameters, country, onViewFlowchart }: VariableExplorerProps) {
+export default function VariableExplorer({ variables, folderLabels, country, onViewFlowchart }: VariableExplorerProps) {
   const [search, setSearch] = useState('');
   const [activeLevel, setActiveLevel] = useState<Level | null>(null);
   const [activeSubGroup, setActiveSubGroup] = useState<string | null>(null);
@@ -496,16 +492,16 @@ export default function VariableExplorer({ variables, parameters, country, onVie
     for (let i = 0; i < folderStack.length; i++) {
       const stackIndex = i;
       items.push({
-        label: variableFolderLabel(folderStack[i], country, parameters),
+        label: getFolderLabel(folderStack[i], country, folderLabels[folderStack[i]]),
         onClick: () => { setFolderStack((prev) => prev.slice(0, stackIndex + 1)); setSelectedVar(null); },
       });
     }
     return items;
-  }, [activeLevel, activeSubGroup, folderStack, country, parameters]);
+  }, [activeLevel, activeSubGroup, folderStack, country, folderLabels]);
 
   // Current heading
   const currentHeadingLabel = folderStack.length > 0
-    ? variableFolderLabel(currentFolder, country, parameters)
+    ? getFolderLabel(currentFolder, country, folderLabels[currentFolder])
     : activeSubGroup && activeLevel
       ? getSubGroupLabel(activeSubGroup, activeLevel, country)
       : '';
@@ -569,7 +565,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
                 <VariableCard variable={v} country={country} isSelected={selectedVar === v.name} onClick={() => handleSelect(v.name)} />
                 <AnimatePresence>
                   {selectedVar === v.name && (
-                    <VariableDetail variable={v} variables={variables} parameters={parameters} country={country} onViewFlowchart={onViewFlowchart} />
+                    <VariableDetail variable={v} variables={variables} country={country} onViewFlowchart={onViewFlowchart} />
                   )}
                 </AnimatePresence>
               </div>
@@ -659,7 +655,7 @@ export default function VariableExplorer({ variables, parameters, country, onVie
             directVars={folderContents.directVars}
             levelColor={levelConfig(activeLevel, country).color}
             allVariables={variables}
-            parameters={parameters}
+            folderLabels={folderLabels}
             country={country}
             selectedVar={selectedVar}
             onFolderSelect={handleFolderSelect}

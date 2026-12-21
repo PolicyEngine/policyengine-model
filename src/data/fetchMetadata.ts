@@ -1,43 +1,69 @@
-import { createPolicyEngineApiClient } from '@policyengine/api-client';
+import type { CatalogVariable } from '@policyengine/api-client';
 
-import type { Metadata, Variable } from '../types/Variable';
+import type { Variable } from '../types/Variable';
 import { publicBasePrefixFromPath } from '../hooks/usePublicBasePrefix';
+import { policyengine, servedCountry } from './apiClient';
 
-// www.policyengine.org's dashboard API, which forwards metadata reads to the
-// PolicyEngine Public API with PolicyEngine's credential.
-const policyengine = createPolicyEngineApiClient();
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const rawCache = new Map<string, any>();
-const metadataCache = new Map<string, Metadata>();
-
-/** Fetch and cache a country's metadata `result` (shared with fetchPrograms). */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function fetchMetadataRaw(country: string = 'us'): Promise<any> {
-  if (rawCache.has(country)) return rawCache.get(country)!;
-
-  if (country !== 'us' && country !== 'uk') {
-    throw new Error(`No metadata for country "${country}"`);
-  }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const result = await policyengine.getMetadata<any>(country);
-
-  rawCache.set(country, result);
-  return result;
+/** What the Variables page shows for one country. */
+export interface CountryVariables {
+  variables: Record<string, Variable>;
+  /** The UK's stored folder labels, by path. The US page names folders by their paths. */
+  folderLabels: Record<string, string>;
 }
 
-/** Fetch and cache structured metadata (variables + parameters). */
-export async function fetchMetadata(country: string = 'us'): Promise<Metadata> {
-  if (metadataCache.has(country)) return metadataCache.get(country)!;
+// API v1 gives a default only for these types, so dates and text show none.
+const TYPES_WITH_DEFAULTS = new Set(['float', 'int', 'bool', 'Enum']);
 
-  const raw = await fetchMetadataRaw(country);
-
-  const result: Metadata = {
-    variables: await withModuleNames(country, raw.variables ?? {}, raw.version),
-    parameters: raw.parameters ?? {},
+/** Rename a catalog variable's fields to the page's own. */
+export function variableFromCatalog(variable: CatalogVariable): Variable {
+  const valueType = variable.enum_values ? 'Enum' : variable.data_type;
+  return {
+    name: variable.name,
+    label: variable.label ?? variable.name,
+    documentation: variable.description,
+    entity: variable.entity,
+    valueType: valueType as Variable['valueType'],
+    definitionPeriod: variable.definition_period ?? '',
+    unit: variable.unit,
+    moduleName: variable.module_name,
+    isInputVariable: variable.is_input_variable ?? false,
+    defaultValue: TYPES_WITH_DEFAULTS.has(valueType ?? '')
+      ? variable.default_value as Variable['defaultValue']
+      : null,
+    adds: variable.adds,
+    subtracts: variable.subtracts,
+    hidden_input: variable.hidden_input ?? false,
+    possibleValues: variable.enum_values?.map(({ value, label }) => ({ value, label: String(label ?? value) })),
   };
+}
 
-  metadataCache.set(country, result);
+const variableCache = new Map<string, CountryVariables>();
+
+/** Read and cache a country's variables, with the UK's modules and folder labels. */
+export async function fetchVariables(country: string): Promise<CountryVariables> {
+  const cached = variableCache.get(country);
+  if (cached) return cached;
+
+  const served = servedCountry(country);
+  const readVariables = async () => Object.fromEntries(
+    (await policyengine.getVariables(served)).variables.map((variable) => [variable.name, variableFromCatalog(variable)]),
+  );
+  let result: CountryVariables;
+  if (served === 'uk') {
+    const [variables, { version }, { nodes }] = await Promise.all([
+      readVariables(),
+      policyengine.getMetadata<{ version?: string }>(served),
+      policyengine.getParameterSearchFile(served),
+    ]);
+    result = {
+      variables: await withModuleNames(country, variables, version),
+      folderLabels: Object.fromEntries(nodes.map(({ path, label }) => [path, label])),
+    };
+  } else {
+    result = { variables: await readVariables(), folderLabels: {} };
+  }
+
+  variableCache.set(country, result);
   return result;
 }
 

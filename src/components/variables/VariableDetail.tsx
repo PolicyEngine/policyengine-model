@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { IconExternalLink } from '@tabler/icons-react';
-import type { Variable, Parameter } from '../../types/Variable';
+import type { Variable } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 import ComputationTree from './ComputationTree';
 import { getEntityLabel } from './VariableCard';
@@ -8,7 +8,6 @@ import { getEntityLabel } from './VariableCard';
 interface VariableDetailProps {
   variable: Variable;
   variables: Record<string, Variable>;
-  parameters: Record<string, Parameter>;
   country: string;
   onViewFlowchart?: (varName: string) => void;
 }
@@ -48,7 +47,7 @@ function MetaRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function VariableDetail({ variable, variables, parameters, country, onViewFlowchart }: VariableDetailProps) {
+export default function VariableDetail({ variable, variables, country, onViewFlowchart }: VariableDetailProps) {
   const adds = Array.isArray(variable.adds) ? variable.adds : (variable.adds ? Object.keys(variable.adds) : []);
   const subtracts = Array.isArray(variable.subtracts) ? variable.subtracts : (variable.subtracts ? Object.keys(variable.subtracts) : []);
   const hasTree = adds.length > 0 || subtracts.length > 0;
@@ -176,7 +175,6 @@ export default function VariableDetail({ variable, variables, parameters, countr
           <ComputationTree
             variableName={variable.name}
             variables={variables}
-            parameters={parameters}
             country={country}
           />
         )}

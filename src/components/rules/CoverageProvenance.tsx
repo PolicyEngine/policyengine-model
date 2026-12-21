@@ -18,9 +18,6 @@ export default function CoverageProvenance({
       text += ` The production API served ${source.apiVersion} when the snapshot was fetched.`;
     }
     if (aheadNote && source.apiVersion !== source.version) text += ` ${aheadNote}`;
-  } else if (source.kind === 'api') {
-    const model = source.repo.split('/').pop();
-    text = `Coverage reflects the production API, ${model} ${source.apiVersion || '(version unavailable)'}.`;
   } else {
     text = 'Coverage reflects the bundled fallback registry.';
   }

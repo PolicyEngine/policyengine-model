@@ -37,7 +37,6 @@ export type ProgramsSource =
       version: string;
       apiVersion?: string;
     }
-  | { kind: 'api'; repo: string; apiVersion?: string }
   | { kind: 'fallback' };
 
 export interface ProgramsWithSource {
@@ -172,24 +171,7 @@ export async function fetchProgramsWithSource(country: Country = 'us'): Promise<
     cache.set(cacheKey, result);
     return result;
   } catch (err) {
-    console.warn(`Failed to load ${country} program snapshot, trying API:`, err);
-  }
-
-  try {
-    // Use the shared metadata fetch to avoid duplicate API calls
-    const { fetchMetadataRaw } = await import('./fetchMetadata');
-    const data = await fetchMetadataRaw(country);
-    const result: ProgramsWithSource = {
-      programs: transformPrograms(data.modelled_policies?.programs, githubBase('HEAD')),
-      source: {
-        kind: 'api', repo,
-        apiVersion: typeof data.version === 'string' ? data.version : undefined,
-      },
-    };
-    cache.set(cacheKey, result);
-    return result;
-  } catch (err) {
-    console.warn('Failed to fetch programs from API, using fallback:', err);
+    console.warn(`Failed to load ${country} program snapshot:`, err);
     // The bundled fallback registry is the US one; never show it for another country.
     if (country !== 'us') return { programs: [], source: { kind: 'fallback' } };
     const { programs } = await import('./programs');

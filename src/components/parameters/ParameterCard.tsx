@@ -10,9 +10,9 @@ interface ParameterCardProps {
 }
 
 function getCurrentValue(param: ParameterLeaf): { text: string; isList: boolean; count: number } {
-  const entries = Object.entries(param.values).sort(([a], [b]) => b.localeCompare(a));
-  if (entries.length === 0) return { text: '—', isList: false, count: 0 };
-  const [, val] = entries[0];
+  const entries = Object.entries(param.values ?? {}).sort(([a], [b]) => b.localeCompare(a));
+  const val = entries[0]?.[1] ?? null;
+  if (val === null) return { text: '—', isList: false, count: 0 };
   // Handle arrays (list-type parameters)
   if (Array.isArray(val)) {
     if (val.length === 0) return { text: '(empty)', isList: true, count: 0 };
@@ -84,7 +84,16 @@ export default function ParameterCard({ parameter: param, country, isSelected, o
         </div>
         <div className="tw:flex tw:items-center tw:flex-shrink-0" style={{ gap: spacing.xs }}>
           {/* Current value badge (leaf only) */}
-          {isLeaf && (() => {
+          {isLeaf && !param.values && (
+            <span
+              role="img"
+              aria-label="Loading value"
+              style={{ fontSize: '10px', color: colors.text.tertiary, fontFamily: typography.fontFamily.mono }}
+            >
+              …
+            </span>
+          )}
+          {isLeaf && param.values && (() => {
             const { text, isList, count } = getCurrentValue(param as ParameterLeaf);
             const itemCount = country === 'uk' ? formatCount(count, 'item') : `${count} items`;
             return (
