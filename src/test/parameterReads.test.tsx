@@ -281,6 +281,17 @@ describe('US levels', () => {
     expect(catalog.foldersRead()).toEqual(['gov', 'gov.local', 'gov.local.ny', 'gov.local.tx']);
   });
 
+  it('names an opened locality in the heading and breadcrumb, though its only folder is skipped', async () => {
+    await renderParameterExplorer('us', { parameters });
+    click(await screen.findByText('Local'));
+    click(await screen.findByText('New York'));
+    click(await screen.findByText('New York City'));
+    // The locality's only folder, `tax`, holds one parameter, which shows once the skip is done.
+    expect(await screen.findByText('1 parameter')).toBeInTheDocument();
+    expect(screen.getByRole('heading')).toHaveTextContent('New York City');
+    expect(screen.getByText('New York City', { selector: 'span' })).toBeInTheDocument();
+  });
+
   it('opens territories and reforms from their own folders', async () => {
     await renderParameterExplorer('us', { parameters });
     click(await screen.findByText('Territories'));

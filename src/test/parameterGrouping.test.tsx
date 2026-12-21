@@ -124,6 +124,20 @@ describe('UK parameter explorer grouping', () => {
     expect(screen.queryByText(/scotland/i)).not.toBeInTheDocument();
   });
 
+  it('stops before a folder that breaks one parameter down, as master did', async () => {
+    const catalog = await renderParameters(
+      'gov.hmrc.business_rates.statistics.revenue.ENGLAND', 'gov.hmrc.business_rates.statistics.revenue.WALES',
+      'gov.hmrc.vat.standard_rate',
+    );
+    await openGroup('UK government', /HM Revenue and Customs/);
+    click(await screen.findByText('Business Rates'));
+    // The folder `revenue`, read last, decides where the skip stops.
+    await waitFor(() => expect(catalog.foldersRead()).toContain('gov.hmrc.business_rates.statistics.revenue'));
+    expect(await screen.findByText('1 folder')).toBeInTheDocument();
+    expect(screen.getByRole('heading')).toHaveTextContent('Business rates statistics');
+    expect(cardOf('Revenue')).toHaveTextContent('2 items');
+  });
+
   it('describes the UK government and each assumptions index or setting', async () => {
     await renderParameters('gov.boe.rate', 'gov.dynamic.obr_labour_supply_assumptions',
       'gov.indices.private_rent_index', 'gov.benefit_uprating_cpi');
