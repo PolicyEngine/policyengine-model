@@ -114,6 +114,16 @@ describe('UK parameter explorer grouping', () => {
     expect(catalog.foldersRead()).toContain('gov.hmrc.income_tax.rates');
   });
 
+  it("leaves Scottish income tax out of HMRC's income tax rates, as search under UK government does", async () => {
+    await renderParameters(
+      'gov.hmrc.income_tax.rates.scotland.rates[0].rate', 'gov.hmrc.income_tax.rates.uk[0].rate', 'gov.hmrc.vat.standard_rate',
+    );
+    await openGroup('UK government', /HM Revenue and Customs/);
+    click(await screen.findByText('Income Tax'));
+    expect(await screen.findByText('1 folder')).toBeInTheDocument();
+    expect(screen.queryByText(/scotland/i)).not.toBeInTheDocument();
+  });
+
   it('describes the UK government and each assumptions index or setting', async () => {
     await renderParameters('gov.boe.rate', 'gov.dynamic.obr_labour_supply_assumptions',
       'gov.indices.private_rent_index', 'gov.benefit_uprating_cpi');
