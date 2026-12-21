@@ -491,6 +491,8 @@ export default function ParameterExplorer({ country }: { country: string }) {
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   // The folders opened below the active group, outermost first.
   const [openedFolders, setOpenedFolders] = useState<ParameterNode[]>([]);
+  // The folders that the visitor saw as a page and opened a card from, which are never skipped.
+  const [keptFolders, setKeptFolders] = useState<string[]>([]);
   const [selectedParam, setSelectedParam] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 200);
@@ -535,7 +537,7 @@ export default function ParameterExplorer({ country }: { country: string }) {
   const rootFolder = group ? groupFolder(group.items) : null;
   // A state with one locality still names it, so a state's folder is never skipped.
   const skippable = rootFolder && activeLevel !== 'local' ? [rootFolder, ...openedFolders] : openedFolders;
-  const shown = useShownFolders(country, skippable);
+  const shown = useShownFolders(country, skippable, keptFolders);
   const shownFolders = shown.folders;
   const currentFolder = activeLevel === 'local' && openedFolders.length === 0 ? rootFolder : shownFolders.at(-1);
   const folder = useParameterFolder(country, currentFolder?.parameter ?? null);
@@ -554,6 +556,7 @@ export default function ParameterExplorer({ country }: { country: string }) {
     setActiveLevel(level);
     setActiveGroup(null);
     setOpenedFolders([]);
+    setKeptFolders([]);
     setSelectedParam(null);
   };
 
@@ -562,6 +565,7 @@ export default function ParameterExplorer({ country }: { country: string }) {
     const onlyItem = opened?.items.length === 1 ? opened.items[0] : null;
     setActiveGroup(key);
     setOpenedFolders([]);
+    setKeptFolders([]);
     setSelectedParam(onlyItem && isParameter(onlyItem) ? onlyItem.parameter : null);
   };
 
@@ -813,7 +817,10 @@ export default function ParameterExplorer({ country }: { country: string }) {
               items={items}
               levelColor={activeConfig.color}
               selectedParam={selectedParam}
-              onFolderSelect={(opened) => showFolders([...openedFolders, opened])}
+              onFolderSelect={(opened) => {
+                if (currentFolder) setKeptFolders((kept) => [...kept, currentFolder.parameter]);
+                showFolders([...openedFolders, opened]);
+              }}
               onParamSelect={handleSelect}
             />
           ) : (

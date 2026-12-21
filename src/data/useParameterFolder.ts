@@ -54,8 +54,10 @@ const CASE_NAME = /^([A-Z][A-Z_0-9]+|\d+)$/;
 
 /**
  * Whether a folder's items are the cases of one parameter: its brackets, or
- * values named in capitals or by number. `master` listed such a folder as one
- * group of parameters, so a folder holding only it is not skipped.
+ * values named in capitals or by number, judged by the last part of each item
+ * directly inside. The explorer before API v2 listed such cases as one group
+ * of parameters and never skipped into them, so a folder holding only such a
+ * folder is not skipped either.
  */
 function breaksOneParameterDown(items: Parameter[]): boolean {
   return items.length > 0 && items.every(({ parameter }) =>
@@ -72,13 +74,18 @@ export interface ShownFolders {
 /**
  * The folders shown for the ones opened: a folder that holds nothing but one
  * other folder is skipped for that one, unless that one breaks one parameter
- * down. The inner folder is read before the skip is decided.
+ * down. The inner folder is read before the skip is decided. A folder in
+ * `kept`, which the visitor saw as a page and opened a card from, is never
+ * skipped, so going back to it shows that page again.
  */
-export function useShownFolders(country: string, opened: ParameterNode[]): ShownFolders {
+export function useShownFolders(
+  country: string, opened: ParameterNode[], kept: readonly string[] = [],
+): ShownFolders {
   const reads = useReads(folderReads);
   const deciding: string[] = [];
   const folders = opened.map((folder) => {
     for (;;) {
+      if (kept.includes(folder.parameter)) return folder;
       const read = reads.get(folderKey(country, folder.parameter));
       const onlyItem = read?.phase === 'ready' && read.result.length === 1 ? read.result[0] : null;
       if (onlyItem?.type !== 'parameterNode' || onlyItem.parameter.endsWith(']')) return folder;
