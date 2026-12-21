@@ -228,6 +228,16 @@ describe('Parameter search', () => {
     expect(await screen.findByText('max allotment')).toBeInTheDocument();
   });
 
+  it('orders results by the numbers in their labels, as folders are ordered', async () => {
+    await renderParameterExplorer('us', { parameters: {
+      'gov.irs.example.rate_10': { label: 'Rate 10' },
+      'gov.irs.example.rate_2': { label: 'Rate 2' },
+    } });
+    search('example');
+    await screen.findByText('Rate 2');
+    expect(screen.getAllByText(/^Rate \d+$/).map((result) => result.textContent)).toEqual(['Rate 2', 'Rate 10']);
+  });
+
   it('shows an error when the list fails, and reads it again on request', async () => {
     const catalog = await renderParameterExplorer('us', { ...US_CATALOG, refused: [ROUTES.searchFile] });
     search('ctc');
