@@ -36,6 +36,8 @@ export interface StoredCatalog {
   removed?: string[];
   /** Routes that fail until `answerAgain` is called for them. */
   refused?: string[];
+  /** Answer folders without `logical_parameter_count`, as an API v2 deployed before E8 · 1a does. */
+  withoutCounts?: boolean;
 }
 
 const isDynamic = (name: string) => DYNAMIC_PREFIXES.some((prefix) => name.startsWith(prefix));
@@ -74,6 +76,17 @@ export function serveCatalog(stored: StoredCatalog) {
     }
   }
 
+  /**
+   * What E8 · 1a stores at catalog publication: the logical parameters whose key is the
+   * folder or below it, as `master`'s folder cards counted them, or 1 for a folder that
+   * holds only parts of a logical parameter above it, such as a bracket.
+   */
+  const storedCount = (folder: string) => {
+    const keys = new Set(names.filter((name) => !isDynamic(name) && !name.includes('.abolition') && isBelow(name, folder))
+      .map(logicalParameterOf));
+    const atOrBelow = [...keys].filter((key) => key === folder || isBelow(key, folder)).length;
+    return atOrBelow || Math.min(keys.size, 1);
+  };
   const summary = (name: string) => ({
     id: `id of ${name}`, name, label: parameters[name].label ?? null,
     description: parameters[name].description ?? null, data_type: 'float',
@@ -94,14 +107,15 @@ export function serveCatalog(stored: StoredCatalog) {
       label: bracket ? `Bracket ${Number(bracket[1]) + 1}` : displayed(entry?.label ?? path.split('.').at(-1)!),
       type: inside ? 'node' : 'parameter',
       child_count: inside?.size ?? null,
-      // What E8 · 1a stores at catalog publication: the logical parameters below a folder.
-      logical_parameter_count: inside
-        ? new Set(names.filter((name) => !isDynamic(name) && !name.includes('.abolition') && isBelow(name, path))
-          .map(logicalParameterOf)).size
-        : null,
+      logical_parameter_count: inside ? storedCount(path) : null,
       description: entry?.description ?? null,
       parameter: inside ? null : summary(path),
     };
+  };
+  const answeredChild = (path: string) => {
+    const answer = child(path);
+    if (!stored.withoutCounts) return answer;
+    return Object.fromEntries(Object.entries(answer).filter(([field]) => field !== 'logical_parameter_count'));
   };
 
   const answers: Record<string, (query: URLSearchParams) => Response> = {
@@ -110,7 +124,7 @@ export function serveCatalog(stored: StoredCatalog) {
       const limit = Number(query.get('limit') ?? 500);
       const all = [...childPaths.get(query.get('parent_path') ?? '') ?? []].sort();
       return inOneAnswer({
-        items: all.slice(offset, offset + limit).map(child),
+        items: all.slice(offset, offset + limit).map(answeredChild),
         total: all.length, offset, limit, has_more: offset + limit < all.length,
       });
     },

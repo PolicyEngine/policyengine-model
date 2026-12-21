@@ -82,12 +82,31 @@ describe('What the parameter explorer reads', () => {
     click(screen.getByText('USDA'));
     expect(await screen.findByText('3 parameters across 2 programs')).toBeInTheDocument();
     expect(cardOf('Max allotment')).toHaveTextContent('2 params');
-    expect(cardOf('Income')).toHaveTextContent('1 param');
+    expect(within(cardOf('Income')).getByText('1 param')).toBeInTheDocument();
     click(cardOf('Max allotment'));
     expect(await screen.findByText('2 parameters across 2 groups')).toBeInTheDocument();
     click(cardOf('Main'));
     expect(await screen.findByText('1 parameter')).toBeInTheDocument();
-    expect(cardOf('CONTIGUOUS US')).toHaveTextContent('1 param');
+    expect(within(cardOf('CONTIGUOUS US')).getByText('1 param')).toBeInTheDocument();
+  });
+
+  it('hides a folder that holds no parameter it counts, as before', async () => {
+    await renderParameterExplorer('us', { parameters: { 'gov.hud.abolition': {}, 'gov.irs.rate': {} } });
+    click(await screen.findByText('Federal'));
+    expect(await screen.findByText('Internal Revenue Service (IRS)')).toBeInTheDocument();
+    expect(screen.queryByText('Housing & Urban Development (HUD)')).not.toBeInTheDocument();
+  });
+
+  it('shows folders without numbers when API v2 gives no counts', async () => {
+    await renderParameterExplorer('us', { withoutCounts: true, parameters: {
+      'gov.irs.credits.ctc.amount': {}, 'gov.irs.credits.ctc.rate': {}, 'gov.irs.rate': {},
+    } });
+    expect((await screen.findByText('Federal')).closest('button')).not.toHaveTextContent(/\d/);
+    click(screen.getByText('Federal'));
+    click(await screen.findByText('Internal Revenue Service (IRS)'));
+    expect(await screen.findByText('Credits')).toBeInTheDocument();
+    expect(cardOf('Credits')).not.toHaveTextContent('param');
+    expect(screen.queryByText(/parameters/)).not.toBeInTheDocument();
   });
 
   it('asks once for each 500 items of a larger folder', async () => {
@@ -107,7 +126,7 @@ describe('What the parameter explorer reads', () => {
     click(screen.getByText('Simulation'));
     expect(await screen.findByText('Labor supply responses')).toBeInTheDocument();
     expect(cardOf('Branch')).toHaveTextContent('false');
-    expect(cardOf('Labor supply responses')).toHaveTextContent('1 param');
+    expect(within(cardOf('Labor supply responses')).getByText('1 param')).toBeInTheDocument();
     expect(catalog.foldersRead()).toEqual(['gov']);
     expect(catalog.valuesRead()).toEqual([]);
   });
@@ -123,6 +142,20 @@ describe('What the parameter explorer reads', () => {
     click(await screen.findByText('Simulation'));
     expect(await screen.findByText('3 parameters across 2 programs')).toBeInTheDocument();
     expect(cardOf('Labor supply responses')).toHaveTextContent('2 params');
+  });
+
+  it("counts a folder of dynamics as API v2 counts a folder, leaving out a dynamic above it", async () => {
+    const responses = 'gov.simulation.responses';
+    await renderParameterExplorer('us', { parameters: {
+      [`${responses}.HIGH.1`]: {}, [`${responses}.HIGH.elasticity`]: {}, [`${responses}.LOW.1`]: {}, 'gov.irs.rate': {},
+    } });
+    click(await screen.findByText('Federal'));
+    click(await screen.findByText('Simulation'));
+    click(await screen.findByText('Responses'));
+    // HIGH holds a case of `responses` and a dynamic of its own; LOW holds only a case.
+    expect(await screen.findByText('HIGH')).toBeInTheDocument();
+    expect(within(cardOf('HIGH')).getByText('1 param')).toBeInTheDocument();
+    expect(within(cardOf('LOW')).getByText('1 param')).toBeInTheDocument();
   });
 
   it("keeps the UK's other folder of dynamics beside its labour supply settings", async () => {
@@ -344,6 +377,12 @@ describe('US levels', () => {
     expect(await screen.findByText('Calfresh')).toBeInTheDocument();
     expect(screen.getByRole('heading')).toHaveTextContent('California');
     expect(catalog.foldersRead()).toEqual(['gov', 'gov.states', 'gov.states.ca']);
+  });
+
+  it('names a state level group without a number when API v2 gives no count', async () => {
+    await renderParameterExplorer('us', { parameters, withoutCounts: true });
+    click(await screen.findByText('State'));
+    expect(await screen.findByRole('button', { name: 'Household' })).toBeInTheDocument();
   });
 
   it('opens a state before its localities, and names them', async () => {
