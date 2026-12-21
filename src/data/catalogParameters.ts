@@ -10,6 +10,13 @@ import { policyengine, servedCountry } from './apiClient';
 const ALWAYS = '0000-01-01';
 const STORED_ALWAYS = '0001-01-01';
 
+const labelOrder = new Intl.Collator('en', { numeric: true });
+
+/** Folders, parameters and search results are listed by label, with numbers in order ("Bracket 2" before "Bracket 10"). */
+export function byLabel(first: { label: string }, second: { label: string }): number {
+  return labelOrder.compare(first.label, second.label);
+}
+
 /** Parameters that abolish a program are left out of every view. */
 export function isShown({ parameter }: { parameter: string }): boolean {
   return !parameter.includes('.abolition');

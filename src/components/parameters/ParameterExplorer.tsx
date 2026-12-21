@@ -118,7 +118,7 @@ function ReadStatus({ error, onRetry }: { error: string | null; onRetry: () => v
   }
   return (
     <div style={{ padding: spacing['4xl'], textAlign: 'center' }}>
-      <p style={{ color: colors.text.tertiary, fontSize: typography.fontSize.sm }}>
+      <p role="status" style={{ color: colors.text.tertiary, fontSize: typography.fontSize.sm }}>
         Loading parameters...
       </p>
     </div>
@@ -537,7 +537,11 @@ export default function ParameterExplorer({ country }: { country: string }) {
   // A state with one locality still names it, so its folder isn't skipped.
   const currentFolder = activeLevel === 'local' && openedFolders.length === 0 ? rootFolder : shownFolders.at(-1);
   const folder = useParameterFolder(country, currentFolder?.parameter ?? null);
-  const items = currentFolder ? folder.items : group?.items ?? null;
+  // A folder lists only the items of the level it was opened under, as search does: the UK
+  // Scottish income tax rates sit in HMRC's income tax rates folder but belong to Devolved.
+  const items = currentFolder
+    ? folder.items?.filter(({ parameter }) => getLevel(parameter, country) === activeLevel) ?? null
+    : group?.items ?? null;
 
   const handleSelect = (name: string) => {
     setSelectedParam((previous) => (previous === name ? null : name));

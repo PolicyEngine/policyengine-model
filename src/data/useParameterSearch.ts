@@ -2,12 +2,11 @@ import { useEffect, useMemo } from 'react';
 
 import type { ParameterLeaf } from '../types/Variable';
 import { policyengine, servedCountry } from './apiClient';
-import { dynamicLeaf, isShown, pathWords, readDynamics } from './catalogParameters';
+import { byLabel, dynamicLeaf, isShown, pathWords, readDynamics } from './catalogParameters';
 import { createReadStore, readInto, useReads } from './readStore';
 import { ROOT_FOLDER } from './useParameterFolder';
 
 const searchReads = createReadStore<ParameterLeaf[]>();
-const labelOrder = new Intl.Collator('en');
 
 /** Every parameter that a search can find, in the order of their labels. */
 async function readSearchList(country: string): Promise<void> {
@@ -26,7 +25,7 @@ async function readSearchList(country: string): Promise<void> {
     const listedDynamics = dynamics.parameters
       .filter(({ name }) => name.startsWith(`${ROOT_FOLDER}.`))
       .map(dynamicLeaf);
-    return [...listed, ...listedDynamics].filter(isShown).sort((first, second) => labelOrder.compare(first.label, second.label));
+    return [...listed, ...listedDynamics].filter(isShown).sort(byLabel);
   });
 }
 

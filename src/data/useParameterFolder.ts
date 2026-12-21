@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import type { Parameter, ParameterNode } from '../types/Variable';
 import { policyengine, servedCountry } from './apiClient';
-import { dynamicChildren, isShown, parameterFromChild, readDynamics } from './catalogParameters';
+import { byLabel, dynamicChildren, isShown, parameterFromChild, readDynamics } from './catalogParameters';
 import { createReadStore, readInto, useReads } from './readStore';
 
 /** The folder that holds every parameter the explorer shows. */
@@ -22,11 +22,9 @@ async function readItems(country: string, path: string): Promise<Parameter[]> {
   return dynamicItems.length > 0 ? dynamicItems : readChildren();
 }
 
-const labelOrder = new Intl.Collator('en', { numeric: true });
-
 async function readFolder(country: string, path: string): Promise<void> {
   await readInto(folderReads, folderKey(country, path), async () =>
-    (await readItems(country, path)).filter(isShown).sort((first, second) => labelOrder.compare(first.label, second.label)));
+    (await readItems(country, path)).filter(isShown).sort(byLabel));
 }
 
 export interface ParameterFolder {

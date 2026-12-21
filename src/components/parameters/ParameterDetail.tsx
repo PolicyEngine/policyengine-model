@@ -206,7 +206,7 @@ function ValueTimeline({ param, country }: { param: ParameterLeaf; country: stri
         }}
       >
         {rawEntries.length === 0 && (
-          <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
+          <span role={param.values ? undefined : 'status'} style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
             {param.values ? '—' : 'Loading values...'}
           </span>
         )}

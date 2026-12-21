@@ -47,7 +47,7 @@ from api.policyengine.org directly:
 - The parameter page reads one folder's contents when it is opened
   (`GET /api/metadata/v2/parameters/children`), the values of the parameters it
   shows, at most 50 names a read (`GET /api/metadata/v2/model-catalog/parameters`),
-  and the dynamics (`gov.simulation` in the US, `gov.dynamic` in the UK) once
+  and the dynamics (`gov.simulation`, and in the UK also `gov.dynamic`) once
   (`GET /api/metadata/v2/model-catalog/dynamic-parameters`). It reads the search
   file (`GET /api/metadata/v2/parameters/search-file`) only once something is typed
   into search.
