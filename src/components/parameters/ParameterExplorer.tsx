@@ -7,9 +7,10 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { ROOT_FOLDER, useParameterFolder, useShownFolders } from '../../data/useParameterFolder';
 import { useParameterSearch } from '../../data/useParameterSearch';
 import { useParameterValues } from '../../data/useParameterValues';
+import { countContents, countLogicalParameters, type ContentsCount } from '../../data/logicalParameters';
 import {
   getLevel, getSubGroup, getSubGroupLabel, getSubGroupDescription, getFolderLabel,
-  levelConfig, levelsFor, formatCount, SCOTTISH_INCOME_TAX,
+  levelConfig, levelsFor, formatCount, levelSummary, SCOTTISH_INCOME_TAX,
   type Level,
 } from '../shared/categoryUtils';
 import ParameterCard from './ParameterCard';
@@ -59,11 +60,6 @@ function groupFolder(items: Parameter[]): ParameterNode | null {
   return items.length === 1 && isFolder(items[0]) ? items[0] : null;
 }
 
-/** How many items a group shows once it is opened. */
-function groupItemCount(items: Parameter[]): number {
-  return groupFolder(items)?.childCount ?? items.length;
-}
-
 /** Put a level's items into its groups, in the order of the groups' keys. */
 function groupItems(items: Parameter[], level: Level, country: string): Group[] {
   const itemsByGroup = new Map<string, Parameter[]>();
@@ -81,13 +77,25 @@ function groupItems(items: Parameter[], level: Level, country: string): Group[] 
     });
 }
 
-function contentsSummary(items: Parameter[]): string {
-  const folderCount = items.filter(isFolder).length;
-  const parameterCount = items.length - folderCount;
-  return [
-    ...(folderCount ? [formatCount(folderCount, 'folder')] : []),
-    ...(parameterCount || !folderCount ? [formatCount(parameterCount, 'parameter')] : []),
-  ].join(' and ');
+/** How many logical parameters a folder holds: the count below a folder. */
+type CountBelow = (folder: ParameterNode) => number | null;
+
+/** A heading's count, as the explorer before API v2 wrote it, such as "140 parameters across 14 programs". */
+function contentsSummary({ total, folders, singles }: ContentsCount, country: string): string | null {
+  if (total === null) return null;
+  const parameters = formatCount(total, 'parameter');
+  if (country === 'uk') {
+    if (!folders) return parameters;
+    const groups = formatCount(folders, 'group');
+    return singles ? `${parameters}: ${groups} and ${formatCount(singles, 'single parameter')}` : `${parameters} in ${groups}`;
+  }
+  const shown = folders + singles;
+  return shown > 1 ? `${parameters} across ${shown} ${folders ? 'programs' : 'groups'}` : parameters;
+}
+
+/** The number on a level's or a group's card: its logical parameters. */
+function cardNumber(items: Parameter[], countBelow: CountBelow): string {
+  return countContents(items, countBelow).total?.toLocaleString() ?? '';
 }
 
 // ─── Loading and failed states ──────────────────────────────────────────────
@@ -216,10 +224,12 @@ function SearchResults({
 function StateTileGrid({
   groups,
   levelColor,
+  countBelow,
   onSelect,
 }: {
   groups: Group[];
   levelColor: string;
+  countBelow: CountBelow;
   onSelect: (key: string) => void;
 }) {
   const states = groups.filter(({ key }) => key.length === 2);
@@ -264,7 +274,7 @@ function StateTileGrid({
                 color: colors.text.tertiary,
                 marginTop: '2px',
               }}>
-                {formatCount(groupItemCount(items), 'item')}
+                {cardNumber(items, countBelow)}
               </div>
             </motion.button>
           );
@@ -287,7 +297,7 @@ function StateTileGrid({
                 color: colors.text.secondary,
               }}
             >
-              {label} ({formatCount(groupItemCount(items), 'item')})
+              {label} ({cardNumber(items, countBelow)})
             </button>
           ))}
         </div>
@@ -303,12 +313,14 @@ function GroupCardGrid({
   level,
   country,
   levelColor,
+  countBelow,
   onSelect,
 }: {
   groups: Group[];
   level: Level;
   country: string;
   levelColor: string;
+  countBelow: CountBelow;
   onSelect: (key: string) => void;
 }) {
   return (
@@ -353,7 +365,7 @@ function GroupCardGrid({
               color: colors.text.primary,
               marginBottom: desc ? spacing.xs : 0,
             }}>
-              {formatCount(groupItemCount(items), 'item')}
+              {cardNumber(items, countBelow)}
             </div>
             {desc && (
               <div style={{
@@ -377,6 +389,7 @@ function FolderContents({
   country,
   items,
   levelColor,
+  countBelow,
   selectedParam,
   onFolderSelect,
   onParamSelect,
@@ -384,6 +397,7 @@ function FolderContents({
   country: string;
   items: Parameter[];
   levelColor: string;
+  countBelow: CountBelow;
   selectedParam: string | null;
   onFolderSelect: (folder: ParameterNode) => void;
   onParamSelect: (name: string) => void;
@@ -402,68 +416,73 @@ function FolderContents({
             className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
             style={{ gap: spacing.sm }}
           >
-            {pageOf(folders, folderPage).map((folder, i) => (
-              <motion.button
-                key={folder.parameter}
-                onClick={() => onFolderSelect(folder)}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.15, delay: i * 0.01 }}
-                className="tw:text-left tw:cursor-pointer"
-                style={{
-                  padding: `${spacing.md} ${spacing.lg}`,
-                  borderRadius: spacing.radius.lg,
-                  border: `1px solid ${colors.border.light}`,
-                  backgroundColor: colors.white,
-                  fontFamily: typography.fontFamily.primary,
-                  transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-                }}
-                whileHover={{
-                  borderColor: levelColor,
-                  boxShadow: `0 0 0 1px ${levelColor}25`,
-                }}
-              >
-                <div className="tw:flex tw:items-start tw:justify-between" style={{ gap: spacing.md }}>
-                  <div className="tw:flex-1 tw:min-w-0">
-                    <div className="tw:flex tw:items-center" style={{ gap: spacing.xs }}>
-                      <IconFolder size={14} stroke={1.5} style={{ color: levelColor, flexShrink: 0 }} />
-                      <div style={{
-                        fontSize: typography.fontSize.sm,
-                        fontWeight: typography.fontWeight.semibold,
-                        color: colors.text.primary,
-                        overflowWrap: 'break-word',
-                        wordBreak: 'break-word',
-                        minWidth: 0,
-                      }}>
-                        {folderLabel(folder, country)}
+            {pageOf(folders, folderPage).map((folder, i) => {
+              const count = countBelow(folder);
+              return (
+                <motion.button
+                  key={folder.parameter}
+                  onClick={() => onFolderSelect(folder)}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.15, delay: i * 0.01 }}
+                  className="tw:text-left tw:cursor-pointer"
+                  style={{
+                    padding: `${spacing.md} ${spacing.lg}`,
+                    borderRadius: spacing.radius.lg,
+                    border: `1px solid ${colors.border.light}`,
+                    backgroundColor: colors.white,
+                    fontFamily: typography.fontFamily.primary,
+                    transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+                  }}
+                  whileHover={{
+                    borderColor: levelColor,
+                    boxShadow: `0 0 0 1px ${levelColor}25`,
+                  }}
+                >
+                  <div className="tw:flex tw:items-start tw:justify-between" style={{ gap: spacing.md }}>
+                    <div className="tw:flex-1 tw:min-w-0">
+                      <div className="tw:flex tw:items-center" style={{ gap: spacing.xs }}>
+                        <IconFolder size={14} stroke={1.5} style={{ color: levelColor, flexShrink: 0 }} />
+                        <div style={{
+                          fontSize: typography.fontSize.sm,
+                          fontWeight: typography.fontWeight.semibold,
+                          color: colors.text.primary,
+                          overflowWrap: 'break-word',
+                          wordBreak: 'break-word',
+                          minWidth: 0,
+                        }}>
+                          {folderLabel(folder, country)}
+                        </div>
                       </div>
+                      {folder.description && (
+                        <div className="tw:truncate" style={{
+                          fontSize: typography.fontSize.xs,
+                          color: colors.text.secondary,
+                          marginTop: spacing.xs,
+                          paddingLeft: '18px',
+                          maxWidth: '400px',
+                        }}>
+                          {folder.description}
+                        </div>
+                      )}
                     </div>
-                    {folder.description && (
-                      <div className="tw:truncate" style={{
-                        fontSize: typography.fontSize.xs,
-                        color: colors.text.secondary,
-                        marginTop: spacing.xs,
-                        paddingLeft: '18px',
-                        maxWidth: '400px',
+                    {count !== null && (
+                      <span style={{
+                        fontSize: '10px',
+                        fontWeight: typography.fontWeight.semibold,
+                        padding: `1px ${spacing.xs}`,
+                        borderRadius: spacing.radius.sm,
+                        backgroundColor: `${levelColor}15`,
+                        color: levelColor,
+                        flexShrink: 0,
                       }}>
-                        {folder.description}
-                      </div>
+                        {formatCount(count, country === 'uk' ? 'parameter' : 'param')}
+                      </span>
                     )}
                   </div>
-                  <span style={{
-                    fontSize: '10px',
-                    fontWeight: typography.fontWeight.semibold,
-                    padding: `1px ${spacing.xs}`,
-                    borderRadius: spacing.radius.sm,
-                    backgroundColor: `${levelColor}15`,
-                    color: levelColor,
-                    flexShrink: 0,
-                  }}>
-                    {formatCount(folder.childCount, 'item')}
-                  </span>
-                </div>
-              </motion.button>
-            ))}
+                </motion.button>
+              );
+            })}
           </div>
           <Pagination page={folderPage} totalPages={Math.ceil(folders.length / PAGE_SIZE)} onPageChange={setFolderPage} />
         </div>
@@ -522,6 +541,17 @@ export default function ParameterExplorer({ country }: { country: string }) {
   const levelItems = (level: Level) =>
     (firstItems ?? []).filter(({ parameter }) => getLevel(parameter, country) === level);
 
+  // The UK's Scottish income tax rates, in HMRC's income tax rates folder, belong to Devolved,
+  // so HMRC's folders around them leave their logical parameters out, as before.
+  const scottishIncomeTax = country === 'uk'
+    ? firstItems?.find((item): item is ParameterNode => isFolder(item) && item.parameter === SCOTTISH_INCOME_TAX)
+    : undefined;
+  const countBelow: CountBelow = (counted) => {
+    if (!scottishIncomeTax || !SCOTTISH_INCOME_TAX.startsWith(`${counted.parameter}.`)) return counted.logicalParameterCount;
+    if (counted.logicalParameterCount === null || scottishIncomeTax.logicalParameterCount === null) return null;
+    return counted.logicalParameterCount - scottishIncomeTax.logicalParameterCount;
+  };
+
   // Active level: its groups, from the folder that holds the level where there is one
   const activeLevelItems = activeLevel && !isSearching ? levelItems(activeLevel) : [];
   const levelFolder = useParameterFolder(country, activeLevelItems.find(isLevelFolder)?.parameter ?? null);
@@ -546,6 +576,12 @@ export default function ParameterExplorer({ country }: { country: string }) {
   const items = !shown.settled ? null : currentFolder
     ? folder.items?.filter(({ parameter }) => getLevel(parameter, country) === activeLevel) ?? null
     : group?.items ?? null;
+  // An opened folder's own count is exact; a group without a folder adds up its items.
+  const itemsSummary = items && contentsSummary({
+    ...countContents(items, countBelow),
+    ...(currentFolder ? { total: countBelow(currentFolder) } : {}),
+  }, country);
+  const levelTotal = countContents(groups.flatMap(({ items: grouped }) => grouped), countBelow).total;
 
   const handleSelect = (name: string) => {
     setSelectedParam((previous) => (previous === name ? null : name));
@@ -654,7 +690,7 @@ export default function ParameterExplorer({ country }: { country: string }) {
           </div>
           {results && (
             <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {formatCount(results.length, 'parameter')}
+              {formatCount(countLogicalParameters(results.map(({ parameter }) => parameter)), 'parameter')}
             </span>
           )}
         </div>
@@ -684,9 +720,8 @@ export default function ParameterExplorer({ country }: { country: string }) {
         >
           {levelsFor(country).map((level) => {
             const config = levelConfig(level, country, 'parameters');
-            const count = levelItems(level)
-              .reduce((total, item) => total + (isLevelFolder(item) ? item.childCount : 1), 0);
-            if (!count) return null;
+            const count = countContents(levelItems(level), countBelow).total;
+            if (count === 0) return null;
             return (
               <motion.button
                 key={level}
@@ -723,7 +758,7 @@ export default function ParameterExplorer({ country }: { country: string }) {
                   color: colors.text.primary,
                   marginBottom: spacing.xs,
                 }}>
-                  {formatCount(count, 'item')}
+                  {count?.toLocaleString()}
                 </div>
                 <div style={{
                   fontSize: typography.fontSize.xs,
@@ -752,9 +787,9 @@ export default function ParameterExplorer({ country }: { country: string }) {
             }}>
               {activeConfig.label}
             </h2>
-            {groups.length > 0 && (
+            {groups.length > 0 && levelTotal !== null && (
               <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-                {formatCount(groups.length, 'group')}
+                {levelSummary(levelTotal, 'parameter', groups.length, country)}
               </span>
             )}
           </div>
@@ -765,6 +800,7 @@ export default function ParameterExplorer({ country }: { country: string }) {
             <StateTileGrid
               groups={groups}
               levelColor={activeConfig.color}
+              countBelow={countBelow}
               onSelect={openGroup}
             />
           ) : (
@@ -773,6 +809,7 @@ export default function ParameterExplorer({ country }: { country: string }) {
               level={activeLevel}
               country={country}
               levelColor={activeConfig.color}
+              countBelow={countBelow}
               onSelect={openGroup}
             />
           )}
@@ -803,9 +840,9 @@ export default function ParameterExplorer({ country }: { country: string }) {
                 {currentFolder.description}
               </p>
             )}
-            {items && (
+            {itemsSummary && (
               <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-                {contentsSummary(items)}
+                {itemsSummary}
               </span>
             )}
           </div>
@@ -816,6 +853,7 @@ export default function ParameterExplorer({ country }: { country: string }) {
               country={country}
               items={items}
               levelColor={activeConfig.color}
+              countBelow={countBelow}
               selectedParam={selectedParam}
               onFolderSelect={(opened) => {
                 if (currentFolder) setKeptFolders((kept) => [...kept, currentFolder.parameter]);

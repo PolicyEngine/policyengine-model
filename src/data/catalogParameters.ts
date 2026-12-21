@@ -4,6 +4,7 @@ import type {
 
 import type { Parameter, ParameterLeaf, ParameterValue } from '../types/Variable';
 import { policyengine, servedCountry } from './apiClient';
+import { countLogicalParameters } from './logicalParameters';
 
 // The date that country packages give a value with no start, and the form
 // API v2 stores it in.
@@ -52,7 +53,10 @@ export function parameterRecord({ description, unit, period, values }: CatalogPa
 export function parameterFromChild(child: CatalogParameterChild): Parameter {
   const { path, label, description } = child;
   return child.type === 'node'
-    ? { type: 'parameterNode', parameter: path, label, description, childCount: child.child_count ?? 0 }
+    ? {
+      type: 'parameterNode', parameter: path, label, description,
+      childCount: child.child_count ?? 0, logicalParameterCount: child.logical_parameter_count,
+    }
     : { type: 'parameter', parameter: path, label, description, unit: child.parameter?.unit ?? null };
 }
 
@@ -96,8 +100,13 @@ export function dynamicChildren({ parameters, node_labels }: CatalogDynamicParam
     const path = folder + part;
     const partsInside = new Set(parameters.map(({ name }) => nextPart(name, path)).filter(Boolean));
     const label = capitalized(node_labels[path] ?? pathWords(path));
+    const namesInside = parameters.map(({ name }) => name)
+      .filter((name) => nextPart(name, path) && isShown({ parameter: name }));
     items.set(path, partsInside.size
-      ? { type: 'parameterNode', parameter: path, label, description: null, childCount: partsInside.size }
+      ? {
+        type: 'parameterNode', parameter: path, label, description: null,
+        childCount: partsInside.size, logicalParameterCount: countLogicalParameters(namesInside),
+      }
       : { ...dynamicLeaf(dynamic), label: capitalized(dynamic.label ?? pathWords(path)) });
   }
   return [...items.values()];

@@ -30,8 +30,9 @@ export function variableFromCatalog(variable: CatalogVariable): Variable {
     defaultValue: TYPES_WITH_DEFAULTS.has(valueType ?? '')
       ? variable.default_value as Variable['defaultValue']
       : null,
-    adds: variable.adds,
-    subtracts: variable.subtracts,
+    // The client's lists are read-only; the page's own type is a plain list.
+    adds: variable.adds && [...variable.adds],
+    subtracts: variable.subtracts && [...variable.subtracts],
     hidden_input: variable.hidden_input ?? false,
     possibleValues: variable.enum_values?.map(({ value, label }) => ({ value, label: String(label ?? value) })),
   };

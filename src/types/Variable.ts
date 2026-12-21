@@ -39,6 +39,11 @@ export interface ParameterNode {
   label: string;
   /** How many folders and parameters are directly inside. */
   childCount: number;
+  /**
+   * How many logical parameters are below, counted as the explorer before
+   * API v2 counted them (`logicalParameterOf`); null if API v2 has no count.
+   */
+  logicalParameterCount: number | null;
 }
 
 export type Parameter = ParameterLeaf | ParameterNode;

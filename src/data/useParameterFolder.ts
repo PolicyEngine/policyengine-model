@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import type { Parameter, ParameterNode } from '../types/Variable';
 import { policyengine, servedCountry } from './apiClient';
 import { byLabel, dynamicChildren, isShown, parameterFromChild, readDynamics } from './catalogParameters';
+import { CASE_NAME } from './logicalParameters';
 import { createReadStore, readInto, useReads } from './readStore';
 
 /** The folder that holds every parameter the explorer shows. */
@@ -48,9 +49,6 @@ export function useParameterFolder(country: string, path: string | null): Parame
     retry: () => { if (path !== null) void readFolder(country, path); },
   };
 }
-
-// The last part of a path that names one case of a parameter, such as `CONTIGUOUS_US` or `1`.
-const CASE_NAME = /^([A-Z][A-Z_0-9]+|\d+)$/;
 
 /**
  * Whether a folder's items are the cases of one parameter: its brackets, or

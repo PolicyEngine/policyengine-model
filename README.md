@@ -52,7 +52,10 @@ from api.policyengine.org directly:
   only one other folder opens that folder, unless it holds one parameter's cases,
   so the page reads the inner folder before it shows either. It reads the search
   file (`GET /api/metadata/v2/parameters/search-file`) only once something is typed
-  into search.
+  into search. Each count is of logical parameters, as before API v2: a bracketed
+  parameter, or one broken down by values named in capitals or by number, counts
+  once. A folder's count is the one API v2 stores (`logical_parameter_count`); the
+  dynamics and search results are counted in the browser by the same rule.
 - The variable page reads every variable once
   (`GET /api/metadata/v2/model-catalog/variables`). The UK page also reads folder
   labels from the search file, and the package version from
