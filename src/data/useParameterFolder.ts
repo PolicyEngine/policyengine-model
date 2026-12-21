@@ -49,18 +49,56 @@ export function useParameterFolder(country: string, path: string | null): Parame
   };
 }
 
+// The last part of a path that names one case of a parameter, such as `CONTIGUOUS_US` or `1`.
+const CASE_NAME = /^([A-Z][A-Z_0-9]+|\d+)$/;
+
+/**
+ * Whether a folder's items are the cases of one parameter: its brackets, or
+ * values named in capitals or by number. `master` listed such a folder as one
+ * group of parameters, so a folder holding only it is not skipped.
+ */
+function breaksOneParameterDown(items: Parameter[]): boolean {
+  return items.length > 0 && items.every(({ parameter }) =>
+    parameter.endsWith(']') || CASE_NAME.test(parameter.slice(parameter.lastIndexOf('.') + 1)));
+}
+
+export interface ShownFolders {
+  /** The folder shown for each one opened. */
+  folders: ParameterNode[];
+  /** False while a folder is read to decide whether to skip to it. */
+  settled: boolean;
+}
+
 /**
  * The folders shown for the ones opened: a folder that holds nothing but one
- * other folder is skipped for that one, as far as they have been read.
+ * other folder is skipped for that one, unless that one breaks one parameter
+ * down. The inner folder is read before the skip is decided.
  */
-export function useShownFolders(country: string, opened: ParameterNode[]): ParameterNode[] {
+export function useShownFolders(country: string, opened: ParameterNode[]): ShownFolders {
   const reads = useReads(folderReads);
-  return opened.map((folder) => {
+  const deciding: string[] = [];
+  const folders = opened.map((folder) => {
     for (;;) {
       const read = reads.get(folderKey(country, folder.parameter));
       const onlyItem = read?.phase === 'ready' && read.result.length === 1 ? read.result[0] : null;
       if (onlyItem?.type !== 'parameterNode' || onlyItem.parameter.endsWith(']')) return folder;
+      const inner = reads.get(folderKey(country, onlyItem.parameter));
+      if (inner === undefined || inner.phase === 'loading') {
+        deciding.push(onlyItem.parameter);
+        return folder;
+      }
+      // A folder that can't be read stays a card, which shows its error when opened.
+      if (inner.phase === 'failed' || breaksOneParameterDown(inner.result)) return folder;
       folder = onlyItem;
     }
   });
+
+  const decidingPaths = deciding.join('\n');
+  useEffect(() => {
+    for (const path of decidingPaths ? decidingPaths.split('\n') : []) {
+      if (!folderReads.current().has(folderKey(country, path))) void readFolder(country, path);
+    }
+  }, [country, decidingPaths]);
+
+  return { folders, settled: deciding.length === 0 };
 }

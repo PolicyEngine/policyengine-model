@@ -533,13 +533,14 @@ export default function ParameterExplorer({ country }: { country: string }) {
   // Active group: its folder, or the items it lists
   const group = groups.find(({ key }) => key === activeGroup);
   const rootFolder = group ? groupFolder(group.items) : null;
-  const shownFolders = useShownFolders(country, rootFolder ? [rootFolder, ...openedFolders] : openedFolders);
+  const shown = useShownFolders(country, rootFolder ? [rootFolder, ...openedFolders] : openedFolders);
+  const shownFolders = shown.folders;
   // A state with one locality still names it, so its folder isn't skipped.
   const currentFolder = activeLevel === 'local' && openedFolders.length === 0 ? rootFolder : shownFolders.at(-1);
   const folder = useParameterFolder(country, currentFolder?.parameter ?? null);
   // A folder lists only the items of the level it was opened under, as search does: the UK
   // Scottish income tax rates sit in HMRC's income tax rates folder but belong to Devolved.
-  const items = currentFolder
+  const items = !shown.settled ? null : currentFolder
     ? folder.items?.filter(({ parameter }) => getLevel(parameter, country) === activeLevel) ?? null
     : group?.items ?? null;
 
@@ -574,8 +575,11 @@ export default function ParameterExplorer({ country }: { country: string }) {
   };
 
   const activeConfig = activeLevel && levelConfig(activeLevel, country, 'parameters');
+  // A locality keeps its own name, as when each locality was its own group, though its only
+  // folder is skipped; any other opened folder is named after the folder shown for it.
   const openedLabels = shownFolders.slice(shownFolders.length - openedFolders.length)
-    .map((shown) => folderLabel(shown, country));
+    .map((shownFolder, index) =>
+      folderLabel(activeLevel === 'local' && index === 0 ? openedFolders[0] : shownFolder, country));
 
   // Breadcrumb: each entry has a label and navigation action
   const breadcrumbItems = [
