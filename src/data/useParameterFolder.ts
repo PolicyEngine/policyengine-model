@@ -23,9 +23,12 @@ async function readItems(country: string, path: string): Promise<Parameter[]> {
   return dynamicItems.length > 0 ? dynamicItems : readChildren();
 }
 
+/** A folder that holds no parameter the page counts, such as one of data files only, is hidden, as before. */
+const holdsParameters = (item: Parameter) => item.type !== 'parameterNode' || item.logicalParameterCount !== 0;
+
 async function readFolder(country: string, path: string): Promise<void> {
   await readInto(folderReads, folderKey(country, path), async () =>
-    (await readItems(country, path)).filter(isShown).sort(byLabel));
+    (await readItems(country, path)).filter((item) => isShown(item) && holdsParameters(item)).sort(byLabel));
 }
 
 export interface ParameterFolder {

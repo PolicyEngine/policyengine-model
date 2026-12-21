@@ -20,6 +20,19 @@ export function countLogicalParameters(paths: readonly string[]): number {
   return new Set(paths.map(logicalParameterOf)).size;
 }
 
+/**
+ * A folder's count, as API v2 stores it (E8 · 1a) and as the explorer before
+ * API v2 counted a folder's card: the logical parameters, among those of the
+ * parameters below the folder, whose name is the folder's or below it. A
+ * folder that holds only parts of a logical parameter above it, such as a
+ * bracket, counts 1.
+ */
+export function countFolder(folder: string, pathsBelow: readonly string[]): number {
+  const names = new Set(pathsBelow.map(logicalParameterOf));
+  const ownNames = [...names].filter((name) => name === folder || name.startsWith(`${folder}.`));
+  return ownNames.length || Math.min(names.size, 1);
+}
+
 /** The logical parameters below a list of items, as a heading describes them. */
 export interface ContentsCount {
   /** Every logical parameter below the items; null while a folder's count is unknown. */
@@ -33,10 +46,19 @@ export interface ContentsCount {
 /**
  * Count the logical parameters below a folder's items, and split them as the
  * explorer before API v2 did. A folder that holds two or more logical
- * parameters, or one item, counts as a folder of its own. Any other folder
- * holds the cases of one parameter: its brackets, or values named in
- * capitals or by number. Such a folder counts as that parameter, which its
- * neighbours may share, as a parameter directly inside does.
+ * parameters, or holds one item, counts as a folder of its own. Any other
+ * folder with a count of 1 is taken to hold the cases of one parameter (its
+ * brackets, or values named in capitals or by number), and counts as that
+ * parameter, which its neighbours may share, as a parameter directly inside
+ * does.
+ *
+ * The split is approximate: one folder's items don't show what their own
+ * folders hold. It differs from the explorer before API v2 for a scale with
+ * one bracket (counted as a folder), a folder named in capitals that holds
+ * one named parameter (counted as a parameter), and folders that hold both
+ * a parameter's cases and parameters of their own, whose total can be one
+ * too few. An opened folder's heading takes its total from the folder's own
+ * count instead.
  */
 export function countContents(
   items: readonly Parameter[],

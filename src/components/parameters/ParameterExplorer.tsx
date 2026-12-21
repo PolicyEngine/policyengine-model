@@ -297,7 +297,7 @@ function StateTileGrid({
                 color: colors.text.secondary,
               }}
             >
-              {label} ({cardNumber(items, countBelow)})
+              {label}{cardNumber(items, countBelow) && ` (${cardNumber(items, countBelow)})`}
             </button>
           ))}
         </div>
