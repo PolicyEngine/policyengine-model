@@ -79,6 +79,8 @@ describe('UK parameter explorer grouping', () => {
     click(await screen.findByText('UK government'));
     expect((await screen.findByText(/HM Revenue and Customs/)).closest('button')).toHaveTextContent('1 item');
     click(screen.getByText(/HM Revenue and Customs/));
+    // The bracketed parameter is HMRC's only folder, but a parameter's cases are never skipped into.
+    click(await screen.findByText('Rates'));
     expect(await screen.findByText('2 folders')).toBeInTheDocument();
     expect(cardOf('Bracket 1')).toHaveTextContent('1 item');
     click(cardOf('Bracket 2'));
@@ -109,8 +111,10 @@ describe('UK parameter explorer grouping', () => {
     );
     expect((await screen.findByText('Devolved')).closest('button')).toHaveTextContent('2 items');
     await openGroup('Devolved', 'Scottish income tax');
-    expect(await screen.findByText('Bracket 1')).toBeInTheDocument();
     expect(screen.getByRole('heading')).toHaveTextContent('Scottish income tax');
+    // The Scottish rates here are one bracketed parameter, which opens from its own card.
+    click(await screen.findByText('Rates'));
+    expect(await screen.findByText('Bracket 1')).toBeInTheDocument();
     expect(catalog.foldersRead()).toContain('gov.hmrc.income_tax.rates');
   });
 
