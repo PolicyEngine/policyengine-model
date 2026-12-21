@@ -1,10 +1,13 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { getSubGroupDescription, levelConfig } from '../components/shared/categoryUtils';
 import { renderParameterExplorer } from './renderParameterExplorer';
 
 const click = (element: HTMLElement) => fireEvent.click(element);
 const cardOf = (label: string) => screen.getByText(label).closest('button')!;
+/** The number on a level's or a group's card, as the explorer before API v2 showed it. */
+const numberOn = async (label: string | RegExp) =>
+  within((await screen.findByText(label)).closest('button')!).getByText(/^[\d,]+$/).textContent;
 
 /** Open the UK explorer for a catalog that holds these parameters, each labelled by its path. */
 function renderParameters(...paths: string[]) {
@@ -26,28 +29,29 @@ describe('UK parameter explorer grouping', () => {
     expect.soft(getSubGroupDescription('consumption', 'household', 'uk', 'parameters')).toBe('Spending by category, carbon emissions, fuel prices and duty inputs');
   });
 
-  it('uses the singular for one group, and counts the items in it', async () => {
+  it('uses the singular for one group, and counts the logical parameters in it', async () => {
     await renderParameters('gov.dwp.dla.rate', 'gov.dwp.pip.rate');
-    expect((await screen.findByText('UK government')).closest('button')).toHaveTextContent('1 item');
+    expect(await numberOn('UK government')).toBe('2');
     click(screen.getByText('UK government'));
-    expect(await screen.findByText('1 group')).toBeInTheDocument();
-    expect(cardOf('Department for Work and Pensions (DWP)')).toHaveTextContent('2 items');
+    expect(await screen.findByText('2 parameters across 1 group')).toBeInTheDocument();
+    expect(await numberOn('Department for Work and Pensions (DWP)')).toBe('2');
   });
 
-  it('counts the two PIP components and the items directly in each', async () => {
+  it('counts the logical parameters of the two PIP components, and their groups and single parameters', async () => {
     const components = ['daily_living', 'mobility'];
     const rates = ['enhanced', 'standard', 'points_thresholds.enhanced', 'points_thresholds.standard'];
     await renderParameters('gov.dwp.dla.rate', ...components.flatMap((component) =>
       rates.map((rate) => `gov.dwp.pip.${component}.${rate}`)));
     await openGroup('UK government', /Department for Work and Pensions/);
-    expect((await screen.findByText('Personal Independence Payment (PIP)')).closest('button')).toHaveTextContent('2 items');
+    expect(await screen.findByText('9 parameters in 2 groups')).toBeInTheDocument();
+    expect(cardOf('Personal Independence Payment (PIP)')).toHaveTextContent('8 parameters');
     click(screen.getByText('Personal Independence Payment (PIP)'));
-    expect(await screen.findByText('2 folders')).toBeInTheDocument();
+    expect(await screen.findByText('8 parameters in 2 groups')).toBeInTheDocument();
     click(screen.getByText('Daily Living'));
-    expect(await screen.findByText('1 folder and 2 parameters')).toBeInTheDocument();
+    expect(await screen.findByText('4 parameters: 1 group and 2 single parameters')).toBeInTheDocument();
   });
 
-  it('opens the only folder of HMRC, and separates its folders from its parameters', async () => {
+  it('opens the only folder of HMRC, and counts its groups and single parameters', async () => {
     const rates = ['basic_rate', 'higher_rate', 'additional_rate'];
     const catalog = await renderParameters(...[
       ...rates, 'annual_exempt_amount', 'badr.lifetime_limit', 'badr.rate',
@@ -55,7 +59,7 @@ describe('UK parameter explorer grouping', () => {
       ...rates.map((rate) => `carried_interest.${rate}`),
     ].map((path) => `gov.hmrc.cgt.${path}`));
     await openGroup('UK government', /HM Revenue and Customs/);
-    expect(await screen.findByText('3 folders and 4 parameters')).toBeInTheDocument();
+    expect(await screen.findByText('12 parameters: 3 groups and 4 single parameters')).toBeInTheDocument();
     expect(screen.getByRole('heading')).toHaveTextContent('HM Revenue and Customs (HMRC)');
     click(screen.getByText('Carried Interest'));
     expect(await screen.findByText('3 parameters')).toBeInTheDocument();
@@ -74,15 +78,16 @@ describe('UK parameter explorer grouping', () => {
     expect(await screen.findByText('3 parameters')).toBeInTheDocument();
   });
 
-  it('opens the brackets of a parameter as folders', async () => {
+  it('opens the brackets of a parameter as folders, and counts the parameter once', async () => {
     await renderParameters('gov.hmrc.rates[0].rate', 'gov.hmrc.rates[1].rate');
     click(await screen.findByText('UK government'));
-    expect((await screen.findByText(/HM Revenue and Customs/)).closest('button')).toHaveTextContent('1 item');
+    expect(await numberOn(/HM Revenue and Customs/)).toBe('1');
     click(screen.getByText(/HM Revenue and Customs/));
     // The bracketed parameter is HMRC's only folder, but a parameter's cases are never skipped into.
     click(await screen.findByText('Rates'));
-    expect(await screen.findByText('2 folders')).toBeInTheDocument();
-    expect(cardOf('Bracket 1')).toHaveTextContent('1 item');
+    await screen.findByText('Bracket 1');
+    // The heading and each bracket's card
+    expect(screen.getAllByText('1 parameter')).toHaveLength(3);
     click(cardOf('Bracket 2'));
     expect(await screen.findByText('gov.hmrc.rates[1].rate', { selector: 'div' })).toBeInTheDocument();
     expect(screen.getByRole('heading')).toHaveTextContent('Bracket 2');
@@ -91,8 +96,8 @@ describe('UK parameter explorer grouping', () => {
   it('uses singular counts for a folder and one direct parameter', async () => {
     await renderParameters('gov.hmrc.cgt.rate', 'gov.hmrc.allowance');
     await openGroup('UK government', /HM Revenue and Customs/);
-    expect(await screen.findByText('1 folder and 1 parameter')).toBeInTheDocument();
-    expect(cardOf('Capital Gains Tax')).toHaveTextContent('1 item');
+    expect(await screen.findByText('2 parameters: 1 group and 1 single parameter')).toBeInTheDocument();
+    expect(cardOf('Capital Gains Tax')).toHaveTextContent('1 parameter');
   });
 
   it('shows one item in both the list parameter card and its value history', async () => {
@@ -109,7 +114,7 @@ describe('UK parameter explorer grouping', () => {
     const catalog = await renderParameters(
       'gov.hmrc.income_tax.rates.scotland.rates[0].rate', 'gov.hmrc.income_tax.rates.uk[0].rate', 'gov.revenue_scotland.lbtt.rate',
     );
-    expect((await screen.findByText('Devolved')).closest('button')).toHaveTextContent('2 items');
+    expect(await numberOn('Devolved')).toBe('2');
     await openGroup('Devolved', 'Scottish income tax');
     expect(screen.getByRole('heading')).toHaveTextContent('Scottish income tax');
     // The Scottish rates here are one bracketed parameter, which opens from its own card.
@@ -118,13 +123,20 @@ describe('UK parameter explorer grouping', () => {
     expect(catalog.foldersRead()).toContain('gov.hmrc.income_tax.rates');
   });
 
-  it("leaves Scottish income tax out of HMRC's income tax rates, as search under UK government does", async () => {
+  it("leaves Scottish income tax out of HMRC's income tax rates and their counts, as search under UK government does", async () => {
     await renderParameters(
-      'gov.hmrc.income_tax.rates.scotland.rates[0].rate', 'gov.hmrc.income_tax.rates.uk[0].rate', 'gov.hmrc.vat.standard_rate',
+      'gov.hmrc.income_tax.rates.scotland.rates[0].rate', 'gov.hmrc.income_tax.rates.uk[0].rate',
+      'gov.hmrc.income_tax.rates.uk[1].rate', 'gov.hmrc.vat.standard_rate',
     );
-    await openGroup('UK government', /HM Revenue and Customs/);
-    click(await screen.findByText('Income Tax'));
-    expect(await screen.findByText('1 folder')).toBeInTheDocument();
+    expect(await numberOn('UK government')).toBe('2');
+    click(screen.getByText('UK government'));
+    expect(await numberOn('HM Revenue and Customs (HMRC)')).toBe('2');
+    click(screen.getByText('HM Revenue and Customs (HMRC)'));
+    expect(await screen.findByText('2 parameters in 2 groups')).toBeInTheDocument();
+    expect(cardOf('Income Tax')).toHaveTextContent('1 parameter');
+    click(screen.getByText('Income Tax'));
+    // The heading and the UK rates' card
+    await waitFor(() => expect(screen.getAllByText('1 parameter')).toHaveLength(2));
     expect(screen.queryByText(/scotland/i)).not.toBeInTheDocument();
   });
 
@@ -137,9 +149,10 @@ describe('UK parameter explorer grouping', () => {
     click(await screen.findByText('Business Rates'));
     // The folder `revenue`, read last, decides where the skip stops.
     await waitFor(() => expect(catalog.foldersRead()).toContain('gov.hmrc.business_rates.statistics.revenue'));
-    expect(await screen.findByText('1 folder')).toBeInTheDocument();
+    // The heading and the card of `revenue`, whose two values are one parameter
+    await waitFor(() => expect(screen.getAllByText('1 parameter')).toHaveLength(2));
     expect(screen.getByRole('heading')).toHaveTextContent('Business rates statistics');
-    expect(cardOf('Revenue')).toHaveTextContent('2 items');
+    expect(cardOf('Revenue')).toHaveTextContent('1 parameter');
   });
 
   it('describes the UK government and each assumptions index or setting', async () => {

@@ -23,6 +23,9 @@ const US_CATALOG = {
 const click = (element: HTMLElement) => fireEvent.click(element);
 const search = (text: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value: text } });
 const cardOf = (label: string) => screen.getByText(label).closest('button')!;
+/** The number on a level's or a group's card, as the explorer before API v2 showed it. */
+const numberOn = async (label: string) =>
+  within((await screen.findByText(label)).closest('button')!).getByText(/^[\d,]+$/).textContent;
 
 async function openCredits() {
   const catalog = await renderParameterExplorer('us', US_CATALOG);
@@ -40,8 +43,8 @@ describe('What the parameter explorer reads', () => {
     const catalog = await renderParameterExplorer('us', US_CATALOG);
     expect(screen.getByText('Loading parameters...')).toBeInTheDocument();
 
-    // Then: irs, usda, hud and simulation; `gov.abolitions` is hidden
-    expect((await screen.findByText('Federal')).closest('button')).toHaveTextContent('4 items');
+    // Then the logical parameters in irs (4), usda, hud and simulation (2); abolitions are left out
+    expect(await numberOn('Federal')).toBe('8');
     expect(catalog.foldersRead()).toEqual(['gov']);
     expect(catalog.count(ROUTES.dynamics)).toBe(1);
     expect(catalog.count(ROUTES.searchFile) + catalog.count(ROUTES.values) + catalog.count(ROUTES.variables)).toBe(0);
@@ -57,12 +60,34 @@ describe('What the parameter explorer reads', () => {
     expect(catalog.foldersRead()).toEqual(['gov', 'gov.irs', 'gov.irs.credits']);
   });
 
-  it("counts a folder's own items and shows its description", async () => {
+  it('counts the logical parameters in a folder and shows its description', async () => {
     await openCredits();
-    expect(cardOf('Ctc')).toHaveTextContent('2 items');
+    expect(cardOf('Ctc')).toHaveTextContent('2 params');
     expect(screen.getByRole('heading')).toHaveTextContent('Credits');
     expect(screen.getByText('Tax credits')).toBeInTheDocument();
-    expect(screen.getByText('1 folder and 1 parameter')).toBeInTheDocument();
+    expect(screen.getByText('3 parameters across 2 programs')).toBeInTheDocument();
+  });
+
+  it('counts a parameter broken down by case once, on the cards and in the headings', async () => {
+    const allotment = 'gov.usda.snap.max_allotment';
+    await renderParameterExplorer('us', { parameters: {
+      [`${allotment}.main.CONTIGUOUS_US.1`]: {}, [`${allotment}.main.CONTIGUOUS_US.2`]: {},
+      [`${allotment}.main.AK_URBAN.1`]: {}, [`${allotment}.main.AK_URBAN.2`]: {},
+      [`${allotment}.additional.CONTIGUOUS_US`]: {}, [`${allotment}.additional.AK_URBAN`]: {},
+      'gov.usda.snap.income.limit': {},
+    } });
+    expect(await numberOn('Federal')).toBe('3');
+    click(screen.getByText('Federal'));
+    expect(await numberOn('USDA')).toBe('3');
+    click(screen.getByText('USDA'));
+    expect(await screen.findByText('3 parameters across 2 programs')).toBeInTheDocument();
+    expect(cardOf('Max allotment')).toHaveTextContent('2 params');
+    expect(cardOf('Income')).toHaveTextContent('1 param');
+    click(cardOf('Max allotment'));
+    expect(await screen.findByText('2 parameters across 2 groups')).toBeInTheDocument();
+    click(cardOf('Main'));
+    expect(await screen.findByText('1 parameter')).toBeInTheDocument();
+    expect(cardOf('CONTIGUOUS US')).toHaveTextContent('1 param');
   });
 
   it('asks once for each 500 items of a larger folder', async () => {
@@ -70,7 +95,7 @@ describe('What the parameter explorer reads', () => {
     const catalog = await renderParameterExplorer('us', { parameters: { ...rates, 'gov.irs.rate': {} } });
     click(await screen.findByText('Federal'));
     click(screen.getByText('Dept. of Energy'));
-    expect(await screen.findByText('501 parameters')).toBeInTheDocument();
+    expect(await screen.findByText('501 parameters across 501 groups')).toBeInTheDocument();
     expect(catalog.foldersRead()).toEqual(['gov', 'gov.doe', 'gov.doe']);
   });
 
@@ -82,9 +107,22 @@ describe('What the parameter explorer reads', () => {
     click(screen.getByText('Simulation'));
     expect(await screen.findByText('Labor supply responses')).toBeInTheDocument();
     expect(cardOf('Branch')).toHaveTextContent('false');
-    expect(cardOf('Labor supply responses')).toHaveTextContent('1 item');
+    expect(cardOf('Labor supply responses')).toHaveTextContent('1 param');
     expect(catalog.foldersRead()).toEqual(['gov']);
     expect(catalog.valuesRead()).toEqual([]);
+  });
+
+  it('counts the logical parameters of dynamics from their own list', async () => {
+    const responses = 'gov.simulation.labor_supply_responses';
+    await renderParameterExplorer('us', { parameters: {
+      [`${responses}.bounds.effective`]: {}, [`${responses}.elasticity.HIGH`]: {}, [`${responses}.elasticity.LOW`]: {},
+      [`${responses}.abolition`]: {}, 'gov.simulation.branch_to_determine_itemization': {}, 'gov.irs.rate': {},
+    } });
+    expect(await numberOn('Federal')).toBe('4');
+    click(screen.getByText('Federal'));
+    click(await screen.findByText('Simulation'));
+    expect(await screen.findByText('3 parameters across 2 programs')).toBeInTheDocument();
+    expect(cardOf('Labor supply responses')).toHaveTextContent('2 params');
   });
 
   it("keeps the UK's other folder of dynamics beside its labour supply settings", async () => {
@@ -132,7 +170,7 @@ describe('What the parameter explorer reads', () => {
     expect(screen.getByRole('heading')).toHaveTextContent('Ctc');
     click(screen.getByRole('button', { name: 'Credits' }));
     expect(await screen.findByRole('heading')).toHaveTextContent('Credits');
-    expect(cardOf('Ctc')).toHaveTextContent('2 items');
+    expect(cardOf('Ctc')).toHaveTextContent('2 params');
   });
 
   it('reads the first view again after its dynamics fail', async () => {
@@ -245,6 +283,22 @@ describe('Parameter search', () => {
     expect(screen.getByText('Rent')).toBeInTheDocument();
   });
 
+  it('counts each logical parameter among the results once, as before', async () => {
+    const allotment = 'gov.usda.snap.max_allotment.main';
+    await renderParameterExplorer('us', { parameters: {
+      [`${allotment}.CONTIGUOUS_US.1`]: { label: 'One person' },
+      [`${allotment}.CONTIGUOUS_US.2`]: { label: 'Two people' },
+      [`${allotment}.AK_URBAN.1`]: { label: 'One person in urban Alaska' },
+      'gov.usda.snap.income.limit': { label: 'Income limit' },
+    } });
+    search('snap');
+    expect(await screen.findByText('2 parameters')).toBeInTheDocument();
+    expect(screen.getByText('Two people')).toBeInTheDocument();
+    search('allotment');
+    expect(await screen.findByText('1 parameter')).toBeInTheDocument();
+    expect(screen.getAllByText(/^(One person|Two people)/)).toHaveLength(3);
+  });
+
   it('names a result without a label by the last part of its path', async () => {
     await renderParameterExplorer('us', US_CATALOG);
     search('max_allotment');
@@ -281,10 +335,11 @@ describe('US levels', () => {
 
   it('counts and opens the states inside `gov.states`', async () => {
     const catalog = await renderParameterExplorer('us', { parameters });
-    expect((await screen.findByText('State')).closest('button')).toHaveTextContent('2 items');
+    expect(await numberOn('State')).toBe('3');
     click(screen.getByText('State'));
-    expect((await screen.findByText('CA')).closest('button')).toHaveTextContent('2 items');
-    expect(screen.getByText('Household (1 item)')).toBeInTheDocument();
+    expect(await screen.findByText('3 parameters across 2 groups')).toBeInTheDocument();
+    expect(await numberOn('CA')).toBe('2');
+    expect(screen.getByText('Household (1)')).toBeInTheDocument();
     click(screen.getByText('CA'));
     expect(await screen.findByText('Calfresh')).toBeInTheDocument();
     expect(screen.getByRole('heading')).toHaveTextContent('California');

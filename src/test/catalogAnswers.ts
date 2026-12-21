@@ -40,6 +40,18 @@ export interface StoredCatalog {
 
 const isDynamic = (name: string) => DYNAMIC_PREFIXES.some((prefix) => name.startsWith(prefix));
 const parentOf = (path: string) => path.slice(0, Math.max(path.lastIndexOf('.'), path.lastIndexOf('['), 0));
+const isBelow = (name: string, folder: string) => name.startsWith(`${folder}.`) || name.startsWith(`${folder}[`);
+
+/**
+ * The logical parameter that a stored parameter belongs to, by the rule of the explorer
+ * before API v2 (`getParameterGroup`): drop a bracket and what follows it, then each
+ * last part of the name in capitals or digits.
+ */
+function logicalParameterOf(name: string): string {
+  const parts = name.replace(/\[\d+\].*/, '').split('.');
+  while (parts.length > 1 && /^([A-Z][A-Z_0-9]+|\d+)$/.test(parts.at(-1)!)) parts.pop();
+  return parts.join('.');
+}
 const displayed = (label: string) => {
   const words = label.replace(/_/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -82,6 +94,11 @@ export function serveCatalog(stored: StoredCatalog) {
       label: bracket ? `Bracket ${Number(bracket[1]) + 1}` : displayed(entry?.label ?? path.split('.').at(-1)!),
       type: inside ? 'node' : 'parameter',
       child_count: inside?.size ?? null,
+      // What E8 · 1a stores at catalog publication: the logical parameters below a folder.
+      logical_parameter_count: inside
+        ? new Set(names.filter((name) => !isDynamic(name) && !name.includes('.abolition') && isBelow(name, path))
+          .map(logicalParameterOf)).size
+        : null,
       description: entry?.description ?? null,
       parameter: inside ? null : summary(path),
     };

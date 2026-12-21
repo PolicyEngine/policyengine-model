@@ -196,7 +196,7 @@ describe('UK explorer navigation', () => {
     click(await screen.findByText('UK government'));
     click(await screen.findByText(/HM Revenue and Customs/));
     const card = (await screen.findByText('Example Rates')).closest('button')!;
-    expect(card).toHaveTextContent('2 items');
+    expect(card).toHaveTextContent('1 parameter');
     click(card);
     expect(await screen.findByRole('heading', { name: 'Example Rates' })).toBeInTheDocument();
     expect(screen.getByText('Example Rates', { selector: 'span' })).toBeInTheDocument();
