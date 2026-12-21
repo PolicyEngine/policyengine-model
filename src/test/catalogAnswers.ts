@@ -51,6 +51,7 @@ export function serveCatalog(stored: StoredCatalog) {
   const { parameters = {}, folders = {}, notChangeable = [], removed = [] } = stored;
   const names = Object.keys(parameters);
   const refused = new Set(stored.refused);
+  const refusedFolders = new Set<string>();
   const requests: URL[] = [];
   const heldBack = new Map<string, Promise<void>>();
 
@@ -137,7 +138,8 @@ export function serveCatalog(stored: StoredCatalog) {
     if (!answer) throw new TypeError(`Failed to fetch ${url.pathname}`);
     requests.push(url);
     await heldBack.get(url.pathname);
-    if (refused.has(url.pathname)) {
+    const refusedFolder = url.pathname === ROUTES.children && refusedFolders.has(url.searchParams.get('parent_path') ?? '');
+    if (refused.has(url.pathname) || refusedFolder) {
       return Response.json({ status: 'error', message: 'The API did not answer in time.', result: null }, { status: 504 });
     }
     return answer(url.searchParams);
@@ -152,6 +154,9 @@ export function serveCatalog(stored: StoredCatalog) {
     count: (route: string) => asked(route).length,
     refuse: (route: string) => { refused.add(route); },
     answerAgain: (route: string) => { refused.delete(route); },
+    /** Fail the reads of one folder's contents until `answerFolderAgain` is called for it. */
+    refuseFolder: (path: string) => { refusedFolders.add(path); },
+    answerFolderAgain: (path: string) => { refusedFolders.delete(path); },
     /** Keep a route's requests waiting until the returned function is called. */
     holdBack: (route: string) => {
       let release = () => {};

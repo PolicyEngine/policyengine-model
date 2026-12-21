@@ -112,6 +112,29 @@ describe('What the parameter explorer reads', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('keeps a folder that was shown with its only folder as a card, once that folder reads on a second try', async () => {
+    const catalog = await renderParameterExplorer('us', { parameters: {
+      'gov.irs.credits.ctc.amount': { label: 'CTC amount' },
+      'gov.irs.credits.ctc.rate': { label: 'CTC rate' },
+      'gov.irs.income.rate': {},
+    } });
+    catalog.refuseFolder('gov.irs.credits.ctc');
+    click(await screen.findByText('Federal'));
+    click(await screen.findByText('Internal Revenue Service (IRS)'));
+    // Credits holds only Ctc, which can't be read, so Credits shows Ctc as a card.
+    click(await screen.findByText('Credits'));
+    click(await screen.findByText('Ctc'));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    catalog.answerFolderAgain('gov.irs.credits.ctc');
+    click(screen.getByText('Try again'));
+    expect(await screen.findByText('CTC amount')).toBeInTheDocument();
+    expect(screen.getByRole('heading')).toHaveTextContent('Ctc');
+    click(screen.getByRole('button', { name: 'Credits' }));
+    expect(await screen.findByRole('heading')).toHaveTextContent('Credits');
+    expect(cardOf('Ctc')).toHaveTextContent('2 items');
+  });
+
   it('reads the first view again after its dynamics fail', async () => {
     const catalog = await renderParameterExplorer('us', { ...US_CATALOG, refused: [ROUTES.dynamics] });
     expect(await screen.findByRole('alert')).toHaveTextContent('The API did not answer in time.');
