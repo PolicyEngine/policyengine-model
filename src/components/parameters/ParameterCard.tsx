@@ -117,40 +117,6 @@ export default function ParameterCard({ parameter: param, country, isSelected, o
               </span>
             );
           })()}
-          {/* Unit badge */}
-          {isLeaf && (param as ParameterLeaf).unit && (
-            <span
-              style={{
-                fontSize: '10px',
-                padding: `1px ${spacing.xs}`,
-                borderRadius: spacing.radius.sm,
-                backgroundColor: colors.gray[100],
-                color: colors.gray[600],
-                fontFamily: typography.fontFamily.mono,
-              }}
-            >
-              {(() => {
-                const u = (param as ParameterLeaf).unit;
-                if (u === '/1') return '%';
-                if (u === 'currency-USD' || u === 'currency_USD' || u === 'USD') return '$';
-                if (u === 'currency-GBP' || u === 'currency_GBP' || u === 'GBP') return '£';
-                return u;
-              })()}
-            </span>
-          )}
-          {/* Type badge */}
-          <span
-            style={{
-              fontSize: '10px',
-              fontWeight: typography.fontWeight.semibold,
-              padding: `1px ${spacing.xs}`,
-              borderRadius: spacing.radius.sm,
-              backgroundColor: isLeaf ? colors.primary[100] : colors.gray[100],
-              color: isLeaf ? colors.primary[800] : colors.gray[600],
-            }}
-          >
-            {isLeaf ? 'value' : 'group'}
-          </span>
         </div>
       </div>
     </button>
