@@ -26,7 +26,7 @@ export interface ParameterLeaf {
   description: string | null;
   label: string;
   unit: string | null;
-  /** Absent until the parameter's own record is read. */
+  /** Absent in a search result until the parameter's own record is read. */
   period?: string | null;
   /** Values by start date: absent until they are read, and empty when there are none. */
   values?: Record<string, ParameterValue>;

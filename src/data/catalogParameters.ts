@@ -60,7 +60,8 @@ export function parameterFromChild(child: CatalogParameterChild): Parameter {
     }
     : {
       type: 'parameter', parameter: path, label,
-      description: child.parameter?.description ?? null, unit: child.parameter?.unit ?? null,
+      description: child.parameter?.description ?? null,
+      unit: child.parameter?.unit ?? null, period: child.parameter?.period ?? null,
     };
 }
 
