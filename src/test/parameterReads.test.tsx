@@ -270,6 +270,7 @@ describe('What the parameter explorer reads', () => {
 
     click(cardOf('CTC amount'));
     expect(screen.getByText('Value history').parentElement).toHaveTextContent('Value history—');
+    expect(screen.getByText('Period').parentElement).toHaveTextContent('Periodyear');
     const asked = catalog.valuesRead().length;
     click(screen.getByText('Credits'));
     click(screen.getByText('Ctc'));

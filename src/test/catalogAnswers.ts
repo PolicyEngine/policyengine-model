@@ -96,7 +96,7 @@ export function serveCatalog(stored: StoredCatalog) {
   const record = (name: string) => ({
     ...summary(name),
     values: Object.entries(parameters[name].values ?? {})
-      .map(([start_date, value]) => ({ start_date, end_date: null, value })),
+      .map(([startDate, value]) => ({ start_date: `${startDate}T00:00:00Z`, end_date: null, value })),
   });
   const child = (path: string): CatalogParameterChild => {
     const inside = childPaths.get(path);
@@ -126,7 +126,7 @@ export function serveCatalog(stored: StoredCatalog) {
       const all = [...childPaths.get(query.get('parent_path') ?? '') ?? []].sort();
       return inOneAnswer({
         items: all.slice(offset, offset + limit).map(answeredChild),
-        total: all.length, offset, limit, has_more: offset + limit < all.length,
+        policyengine_version: VERSION, offset, limit, has_more: offset + limit < all.length,
       });
     },
     [ROUTES.values]: (query) => {
