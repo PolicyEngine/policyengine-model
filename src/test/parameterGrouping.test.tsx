@@ -73,7 +73,7 @@ describe('UK parameter explorer grouping', () => {
     const path = 'gov.economic_assumptions.energy_prices.embedded_electricity_vat';
     await renderParameters(`${path}.great_britain`, `${path}.northern_ireland`, `${path}.northern_ireland_share`);
     click(await screen.findByText('Assumptions and settings'));
-    expect(await screen.findByText('1 group')).toBeInTheDocument();
+    expect(await screen.findByText('3 parameters across 1 group')).toBeInTheDocument();
     click(screen.getByText('Economic assumptions'));
     expect(await screen.findByText('3 parameters')).toBeInTheDocument();
   });

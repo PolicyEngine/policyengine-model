@@ -56,6 +56,7 @@ describe('getSubGroup', () => {
     ['gov.states.general_assistance', 'Cross-state'],
     ['gov.states.unemployment_compensation', 'Cross-state'],
     ['gov.states.workers_compensation', 'Cross-state'],
+    ['gov.local.ca', 'CA'],
     ['gov.local.ca.la.x', 'CA-la'],
     ['gov.territories.pr.x', 'PR'],
     ['gov.contrib.ubi.x', 'ubi'],
@@ -77,7 +78,6 @@ describe('getSubGroup', () => {
   const jurisdictionCases: PathCase[] = [
     ['gov.states', 'Other'],
     ['gov.local', 'Other'],
-    ['gov.local.ca', 'CA'],
     ['gov.territories', 'Other'],
     ['gov.states.taxation.x', 'Other'],
     ['gov.states.generality.x', 'Other'],
