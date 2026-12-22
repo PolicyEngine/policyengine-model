@@ -104,6 +104,8 @@ const displayCases: [level: Level, key: string, label: string, description: stri
   ['federal', 'gao', 'GAO', null],
   ['state', 'Cross-state', 'Cross-state', null],
   ['state', 'ZZ', 'ZZ', null],
+  ['local', 'CA', 'California', null],
+  ['local', 'TAX', 'Local taxes', null],
   ['local', 'CA-la', 'Los Angeles (CA)', null],
   ['local', 'CA-riv', 'Riverside (CA)', null],
   ['local', 'NY-nyc', 'New York City (NY)', null],
@@ -131,10 +133,7 @@ const displayCases: [level: Level, key: string, label: string, description: stri
 ];
 
 const localLabelCases: [key: string, label: string][] = [
-  ['CA', 'CA'],
-  ['CA-', 'CA'],
   ['CA-san-diego', 'san-diego (CA)'],
-  ['tax', 'Local taxes'],
   ['MD-montgomery_county', 'Montgomery County (MD)'],
 ];
 
