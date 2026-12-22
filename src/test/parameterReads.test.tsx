@@ -222,6 +222,7 @@ describe('What the parameter explorer reads', () => {
     click(screen.getByText('Ctc'));
     const card = (await screen.findByText('CTC amount')).closest('button')!;
     expect(within(card).getByLabelText('Loading value')).toBeInTheDocument();
+    expect(within(card).getByText('Amount of the credit')).toBeInTheDocument();
     click(card);
     expect(screen.getByText('Loading values...')).toBeInTheDocument();
     answerValues();
@@ -265,6 +266,7 @@ describe('What the parameter explorer reads', () => {
     click(await screen.findByText('Ctc'));
     await screen.findByText('CTC amount');
     await waitFor(() => expect(cardOf('CTC amount')).toHaveTextContent('—'));
+    expect(within(cardOf('CTC amount')).getByText('Amount of the credit')).toBeInTheDocument();
 
     click(cardOf('CTC amount'));
     expect(screen.getByText('Value history').parentElement).toHaveTextContent('Value history—');

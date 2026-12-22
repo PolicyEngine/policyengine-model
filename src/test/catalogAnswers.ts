@@ -108,7 +108,8 @@ export function serveCatalog(stored: StoredCatalog) {
       type: inside ? 'node' : 'parameter',
       child_count: inside?.size ?? null,
       logical_parameter_count: inside ? storedCount(path) : null,
-      description: entry?.description ?? null,
+      // A folder's description; a parameter's own is in `parameter`.
+      description: inside ? entry?.description ?? null : null,
       parameter: inside ? null : summary(path),
     };
   };
