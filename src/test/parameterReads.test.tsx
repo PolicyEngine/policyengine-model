@@ -366,13 +366,32 @@ describe('Parameter search', () => {
     expect(screen.getAllByText(/^Rate \d+$/).map((result) => result.textContent)).toEqual(['Rate 2', 'Rate 10']);
   });
 
+  it('says that it is loading until the search file arrives', async () => {
+    const catalog = await renderParameterExplorer('us', US_CATALOG);
+    // The first view is shown, so the only loading message left is the search's.
+    await screen.findByText('Federal');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    const answerSearchFile = catalog.holdBack(ROUTES.searchFile);
+    search('ctc amount');
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading parameters...');
+    expect(screen.queryByText('No parameters match your search.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ parameters?$/)).not.toBeInTheDocument();
+    answerSearchFile();
+    expect(await screen.findByText('1 parameter')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('shows an error when the list fails, and reads it again on request', async () => {
     const catalog = await renderParameterExplorer('us', { ...US_CATALOG, refused: [ROUTES.searchFile] });
     search('ctc');
     expect(await screen.findByRole('alert')).toHaveTextContent('The API did not answer in time.');
     expect(screen.queryByText('No parameters match your search.')).not.toBeInTheDocument();
     catalog.answerAgain(ROUTES.searchFile);
+    const answerSearchFile = catalog.holdBack(ROUTES.searchFile);
     click(screen.getByText('Try again'));
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading parameters...');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    answerSearchFile();
     expect(await screen.findByText('2 parameters')).toBeInTheDocument();
   });
 });
