@@ -51,14 +51,17 @@ export function parameterRecord({ description, unit, period, values }: CatalogPa
 }
 
 export function parameterFromChild(child: CatalogParameterChild): Parameter {
-  const { path, label, description } = child;
+  const { path, label } = child;
   return child.type === 'node'
     ? {
-      type: 'parameterNode', parameter: path, label, description,
+      type: 'parameterNode', parameter: path, label, description: child.description,
       // An API v2 deployed before E8 · 1a leaves the count out.
       childCount: child.child_count ?? 0, logicalParameterCount: child.logical_parameter_count ?? null,
     }
-    : { type: 'parameter', parameter: path, label, description, unit: child.parameter?.unit ?? null };
+    : {
+      type: 'parameter', parameter: path, label,
+      description: child.parameter?.description ?? null, unit: child.parameter?.unit ?? null,
+    };
 }
 
 const dynamicReads = new Map<string, Promise<CatalogDynamicParameters>>();
