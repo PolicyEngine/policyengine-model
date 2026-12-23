@@ -24,7 +24,11 @@ const UK_INCOME_INPUTS = new Set([
 ]);
 
 // HMRC administers these rates, but the Scottish Parliament sets them.
-const SCOTTISH_INCOME_TAX = 'gov.hmrc.income_tax.rates.scotland.';
+export const SCOTTISH_INCOME_TAX = 'gov.hmrc.income_tax.rates.scotland';
+
+function isScottishIncomeTax(path: string): boolean {
+  return path === SCOTTISH_INCOME_TAX || path.startsWith(`${SCOTTISH_INCOME_TAX}.`);
+}
 
 function getUkLevel(path: string | null): Level {
   if (!path) return 'unclassified';
@@ -34,7 +38,7 @@ function getUkLevel(path: string | null): Level {
   if (parts[0] !== 'gov') return 'unclassified';
   if (!parts[1]) return 'assumptions';
   if (parts[1] === 'local_authorities') return 'local_authority';
-  if (UK_DEVOLVED.has(parts[1]) || path.startsWith(SCOTTISH_INCOME_TAX)) return 'devolved';
+  if (UK_DEVOLVED.has(parts[1]) || isScottishIncomeTax(path)) return 'devolved';
   if (UK_ASSUMPTIONS.has(parts[1])) return 'assumptions';
   return 'uk_government';
 }
@@ -43,7 +47,7 @@ function getUkSubGroup(path: string | null): string {
   if (!path) return 'Other';
   const parts = path.split('.');
   const level = getUkLevel(path);
-  if (path.startsWith(SCOTTISH_INCOME_TAX)) return 'scottish_income_tax';
+  if (isScottishIncomeTax(path)) return 'scottish_income_tax';
   if (parts[0] === 'gov' && UK_GOVERNMENT_TOTALS.has(parts[1])) return 'all_government_totals';
   if (level === 'unclassified') return 'Other';
   if (level === 'reform') return parts[0] === 'gov' ? (parts[2] ?? 'Other') : (parts[1] ?? 'Other');
@@ -87,8 +91,9 @@ export function getSubGroup(path: string | null, country: TaxonomyCountry = 'us'
   if (path.startsWith('gov.states.') && parts.length >= 3 && parts[2].length === 2) {
     return parts[2].toUpperCase();
   }
-  if (path.startsWith('gov.local.') && parts.length >= 4) {
-    return `${parts[2].toUpperCase()}-${parts[3]}`;
+  if (path.startsWith('gov.local.')) {
+    const state = parts[2].toUpperCase();
+    return parts.length >= 4 ? `${state}-${parts[3]}` : state;
   }
   if (path.startsWith('gov.territories.') && parts.length >= 3) {
     return parts[2].toUpperCase();
@@ -182,8 +187,12 @@ const UK_FOLDER_LABELS: Record<string, string> = {
 
 /** Keep folder cards, headings and breadcrumbs consistent in both explorers. */
 export function getFolderLabel(fullPath: string, country: TaxonomyCountry, nodeLabel?: string): string {
-  const segment = fullPath.split('.').at(-1)!;
+  const parts = fullPath.split('.');
+  const segment = parts.at(-1)!;
   const words = segment.replace(/_/g, ' ');
+  if (country === 'us' && fullPath.startsWith('gov.local.') && parts.length === 4 && US_LOCALITY_NAMES[segment]) {
+    return US_LOCALITY_NAMES[segment];
+  }
   if (country === 'uk') {
     // A segment like "contrib" can have a different meaning under JSA.
     for (const key of [fullPath.toLowerCase(), segment.toLowerCase()]) {
@@ -308,6 +317,25 @@ export function getSubGroupDescription(
   return UK_SUBGROUP_DESCRIPTIONS[key] ?? null;
 }
 
+const US_STATE_NAMES: Record<string, string> = {
+  AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',
+  CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',
+  HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',
+  LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',
+  MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',
+  NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',
+  OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',
+  SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',
+  WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',
+};
+
+const US_LOCALITY_NAMES: Record<string, string> = {
+  la: 'Los Angeles', riv: 'Riverside', nyc: 'New York City',
+  ala: 'Alameda', sf: 'San Francisco', denver: 'Denver',
+  harris: 'Harris County', montgomery: 'Montgomery County',
+  multnomah_county: 'Multnomah County', tax: 'Local taxes',
+};
+
 function getUsSubGroupLabel(key: string, level: Level): string {
   if (level === 'federal') {
     const agencyNames: Record<string, string> = {
@@ -321,29 +349,14 @@ function getUsSubGroupLabel(key: string, level: Level): string {
     return agencyNames[key] || key.toUpperCase();
   }
   if (level === 'state') {
-    const stateNames: Record<string, string> = {
-      AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',
-      CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',
-      HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',
-      LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',
-      MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',
-      NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',
-      OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',
-      SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',
-      WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',
-    };
     if (key === 'Cross-state') return 'Cross-state';
-    return stateNames[key] || key;
+    return US_STATE_NAMES[key] || key;
   }
   if (level === 'local') {
     const [state, locality] = key.split('-');
-    const localityNames: Record<string, string> = {
-      la: 'Los Angeles', riv: 'Riverside', nyc: 'New York City',
-      ala: 'Alameda', sf: 'San Francisco', denver: 'Denver',
-      harris: 'Harris County', montgomery: 'Montgomery County',
-      multnomah_county: 'Multnomah County', tax: 'Local taxes',
-    };
-    return `${localityNames[locality] || locality} (${state})`;
+    // The parameters explorer opens a state's folder before its localities.
+    if (!locality) return state === 'TAX' ? US_LOCALITY_NAMES.tax : US_STATE_NAMES[state] || state;
+    return `${US_LOCALITY_NAMES[locality] || locality} (${state})`;
   }
   if (level === 'territory') {
     const codes: Record<string, string> = { PR: 'Puerto Rico', GU: 'Guam', VI: 'US Virgin Islands' };

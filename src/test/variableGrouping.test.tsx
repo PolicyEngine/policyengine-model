@@ -5,8 +5,8 @@ import type { Variable } from '../types/Variable';
 
 const variable = (name: string, label: string, moduleName: string | null): Variable => ({
   name, label, moduleName, documentation: null, entity: 'household', valueType: 'float',
-  definitionPeriod: 'year', unit: null, indexInModule: 0, isInputVariable: false,
-  defaultValue: null, adds: null, subtracts: null, hidden_input: false, category: null,
+  definitionPeriod: 'year', unit: null, isInputVariable: false,
+  defaultValue: null, adds: null, subtracts: null, hidden_input: false,
 });
 
 describe('Variable explorer grouping', () => {
@@ -17,11 +17,11 @@ describe('Variable explorer grouping', () => {
       education_budget_change: variable('education_budget_change', 'Education budget change', 'contrib.policyengine.education_budget_change'),
       puf: variable('puf', 'PUF variable', 'gov.puf.example'),
     };
-    const { rerender } = render(<VariableExplorer country="us" parameters={{}} variables={variables} />);
+    const { rerender } = render(<VariableExplorer country="us" folderLabels={{}} variables={variables} />);
     expect(screen.queryByText('Reforms')).not.toBeInTheDocument();
     expect(screen.queryByText('Federal')).not.toBeInTheDocument();
 
-    rerender(<VariableExplorer country="uk" parameters={{}} variables={variables} />);
+    rerender(<VariableExplorer country="uk" folderLabels={{}} variables={variables} />);
     const reforms = screen.getByText('Reforms');
     expect(screen.getByText('UK government')).toBeInTheDocument();
     fireEvent.click(reforms);
@@ -38,7 +38,7 @@ describe('Variable explorer grouping', () => {
   });
 
   it('describes the UK variables available under Devolved and Ofgem', () => {
-    render(<VariableExplorer country="uk" parameters={{}} variables={{
+    render(<VariableExplorer country="uk" folderLabels={{}} variables={{
       warm_home_discount: variable('warm_home_discount', 'Warm Home Discount', 'gov.ofgem.warm_home_discount'),
       scottish_child_payment: variable('scottish_child_payment', 'Scottish Child Payment', 'gov.social_security_scotland.scottish_child_payment'),
     }} />);
@@ -49,7 +49,7 @@ describe('Variable explorer grouping', () => {
   });
 
   it('describes UK simulation variables as labour supply responses', () => {
-    render(<VariableExplorer country="uk" parameters={{}} variables={{
+    render(<VariableExplorer country="uk" folderLabels={{}} variables={{
       relative_wage_change: variable('relative_wage_change', 'Relative wage change', 'gov.simulation.labour_supply_response.relative_wage_change'),
     }} />);
     const overview = screen.getByText('Assumptions and settings');
@@ -62,7 +62,7 @@ describe('Variable explorer grouping', () => {
   });
 
   it('finds age under Demographics and savings under Wealth', () => {
-    render(<VariableExplorer country="uk" parameters={{}} variables={{
+    render(<VariableExplorer country="uk" folderLabels={{}} variables={{
       age: variable('age', 'Age', 'input.demographic'),
       gender: variable('gender', 'Gender', 'household.demographic.gender'),
       savings: variable('savings', 'Savings', 'household.wealth.savings'),
@@ -81,7 +81,7 @@ describe('Variable explorer grouping', () => {
   });
 
   it('describes household results and opens calculated carer and disability variables', () => {
-    render(<VariableExplorer country="uk" parameters={{}} variables={{
+    render(<VariableExplorer country="uk" folderLabels={{}} variables={{
       region: variable('region', 'Region', 'household.region'),
       receives_carer_benefit: variable('receives_carer_benefit', 'Receives a carer benefit', 'input.care'),
       pip_dl_category: variable('pip_dl_category', 'PIP daily living category', 'input.pip_dl_category'),
@@ -99,7 +99,7 @@ describe('Variable explorer grouping', () => {
 
   it('opens both roots of UK Consumption', () => {
     const food = 'food_and_non_alcoholic_beverages_consumption';
-    render(<VariableExplorer country="uk" parameters={{}} variables={{
+    render(<VariableExplorer country="uk" folderLabels={{}} variables={{
       housing_costs: variable('housing_costs', 'Housing costs', 'household.consumption.housing_costs'),
       [food]: variable(food, 'Food and non-alcoholic beverages', `input.consumption.${food}`),
     }} />);
@@ -124,18 +124,18 @@ describe('Variable explorer grouping', () => {
     ['benunit', 'Benefit Unit', 'Benefit unit'],
   ])('uses country-specific %s labels on cards and details', (entity, usLabel, ukLabel) => {
     const variables = { income: { ...variable('income', 'Sample income', 'household.income.example'), entity } };
-    const { rerender } = render(<VariableExplorer country="us" parameters={{}} variables={variables} />);
+    const { rerender } = render(<VariableExplorer country="us" folderLabels={{}} variables={variables} />);
     fireEvent.click(screen.getByText('Household inputs'));
     fireEvent.click(screen.getByText('Income'));
     fireEvent.click(screen.getByText('Sample income'));
     expect(screen.getAllByText(usLabel)).toHaveLength(2);
 
-    rerender(<VariableExplorer country="uk" parameters={{}} variables={variables} />);
+    rerender(<VariableExplorer country="uk" folderLabels={{}} variables={variables} />);
     expect(screen.getAllByText(ukLabel)).toHaveLength(2);
   });
 
   it('keeps UK variables with unknown modules visible in their own group', () => {
-    render(<VariableExplorer country="uk" parameters={{}} variables={{
+    render(<VariableExplorer country="uk" folderLabels={{}} variables={{
       unknown: variable('unknown', 'Unknown source variable', null),
       empty: variable('empty', 'Empty module variable', ''),
       misc: variable('misc', 'Unrecognised root variable', 'misc.result'),
@@ -153,7 +153,7 @@ describe('Variable explorer grouping', () => {
   });
 
   it('preserves the US household label and grouping', () => {
-    render(<VariableExplorer country="us" parameters={{}} variables={{
+    render(<VariableExplorer country="us" folderLabels={{}} variables={{
       employment_income: variable('employment_income', 'Employment income', 'household.income.employment_income'),
     }} />);
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconPlus, IconMinus, IconChevronRight, IconChevronDown } from '@tabler/icons-react';
-import type { Variable, Parameter } from '../../types/Variable';
+import type { Variable } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 
 const MAX_DEPTH = 5;
@@ -16,7 +16,6 @@ function toArray(val: unknown): string[] {
 interface ComputationTreeProps {
   variableName: string;
   variables: Record<string, Variable>;
-  parameters: Record<string, Parameter>;
   country: string;
   depth?: number;
   visited?: Set<string>;
@@ -25,7 +24,6 @@ interface ComputationTreeProps {
 interface TreeNodeProps {
   varName: string;
   variables: Record<string, Variable>;
-  parameters: Record<string, Parameter>;
   country: string;
   depth: number;
   visited: Set<string>;
@@ -35,7 +33,6 @@ interface TreeNodeProps {
 function TreeNode({
   varName,
   variables,
-  parameters,
   country,
   depth,
   visited,
@@ -178,7 +175,6 @@ function TreeNode({
                 key={`add-${child}`}
                 varName={child}
                 variables={variables}
-                parameters={parameters}
                 country={country}
                 depth={depth + 1}
                 visited={new Set([...visited, varName])}
@@ -190,7 +186,6 @@ function TreeNode({
                 key={`sub-${child}`}
                 varName={child}
                 variables={variables}
-                parameters={parameters}
                 country={country}
                 depth={depth + 1}
                 visited={new Set([...visited, varName])}
@@ -225,7 +220,6 @@ function TreeNode({
 export default function ComputationTree({
   variableName,
   variables,
-  parameters,
   country,
   depth = 0,
   visited = new Set<string>(),
@@ -267,7 +261,6 @@ export default function ComputationTree({
             key={`add-${child}`}
             varName={child}
             variables={variables}
-            parameters={parameters}
             country={country}
             depth={depth}
             visited={nextVisited}
@@ -279,7 +272,6 @@ export default function ComputationTree({
             key={`sub-${child}`}
             varName={child}
             variables={variables}
-            parameters={parameters}
             country={country}
             depth={depth}
             visited={nextVisited}

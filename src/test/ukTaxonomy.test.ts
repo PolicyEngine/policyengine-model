@@ -37,6 +37,7 @@ describe('UK parameter and variable taxonomy', () => {
 
   it.each([
     ['gov.hmrc.income_tax.rates.uk[0].rate', 'uk_government', 'hmrc', 'HM Revenue and Customs (HMRC)'],
+    ['gov.hmrc.income_tax.rates.scotland', 'devolved', 'scottish_income_tax', 'Scottish income tax'],
     ['gov.hmrc.income_tax.rates.scotland.rates', 'devolved', 'scottish_income_tax', 'Scottish income tax'],
     ['gov.hmrc.income_tax.rates.scotland.rates[1].threshold', 'devolved', 'scottish_income_tax', 'Scottish income tax'],
     ['gov.hmrc.income_tax.rates.scotland_other.rate', 'uk_government', 'hmrc', 'HM Revenue and Customs (HMRC)'],

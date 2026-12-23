@@ -46,11 +46,6 @@ function response(data: unknown, status = 200) {
   } as Response;
 }
 
-/** The dashboard API's answer for a country's metadata. */
-function metadataAnswer(result: unknown) {
-  return response({ status: 'ok', message: null, result });
-}
-
 describe('program source loading', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -126,17 +121,14 @@ describe('program source loading', () => {
     ['wrong country', response(snapshot('uk'))],
     ['invalid programs', response({ ...snapshot(), programs: [null] })],
     ['invalid JSON', new Response('{not json', { status: 200, headers: { 'Content-Type': 'application/json' } })],
-  ])('falls back to API metadata after %s', async (_label, snapshotResponse) => {
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(snapshotResponse)
-      .mockResolvedValueOnce(metadataAnswer({ version: '1.764.6', modelled_policies: { programs: [{ ...registryProgram, status: 'partial' }] } }));
+  ])('uses the bundled US programs after %s, without asking the API', async (_label, snapshotResponse) => {
+    vi.mocked(fetch).mockResolvedValueOnce(snapshotResponse);
     const { fetchProgramsWithSource } = await import('../data/fetchPrograms');
+    const { programs } = await import('../data/programs');
     const result = await fetchProgramsWithSource();
-    expect(fetch).toHaveBeenNthCalledWith(1, '/us/model/programs-us.json');
-    expect(fetch).toHaveBeenNthCalledWith(2, 'https://www.policyengine.org/api/metadata/us', expect.anything());
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(result.programs[0].status).toBe('partial');
-    expect(result.source).toEqual({ kind: 'api', repo: 'PolicyEngine/policyengine-us', apiVersion: '1.764.6' });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/us/model/programs-us.json');
+    expect(result.programs).toBe(programs);
+    expect(result.source).toEqual({ kind: 'fallback' });
   });
 
   it('lets state entries without a status inherit the program status', async () => {
@@ -193,23 +185,12 @@ describe('program source loading', () => {
     expect(computeStatusCount(programs)).toEqual({ complete: 2, partial: 0, inProgress: 0, notStarted: 0 });
   });
 
-  it('accepts API metadata without an optional version', async () => {
-    vi.mocked(fetch)
-      .mockRejectedValueOnce(new Error('Snapshot unavailable'))
-      .mockResolvedValueOnce(metadataAnswer({ modelled_policies: { programs: [{ id: 'test', name: 'Test', status: 'complete', verified_years: '2024' }] } }));
-    const { fetchProgramsWithSource } = await import('../data/fetchPrograms');
-    const result = await fetchProgramsWithSource();
-    expect(result.source).toEqual({ kind: 'api', repo: 'PolicyEngine/policyengine-us' });
-    expect(result.programs[0]).toMatchObject({ fullName: 'Test', verifiedYears: '2024', notes: 'Years: 2024' });
-  });
-
-  it('uses hardcoded programs only after both snapshot and API fail', async () => {
+  it('uses hardcoded programs when the snapshot cannot be fetched', async () => {
     vi.mocked(fetch).mockRejectedValue(new Error('Offline'));
     const { fetchProgramsWithSource } = await import('../data/fetchPrograms');
     const { programs } = await import('../data/programs');
     const result = await fetchProgramsWithSource();
-    expect(fetch).toHaveBeenNthCalledWith(1, '/us/model/programs-us.json');
-    expect(fetch).toHaveBeenNthCalledWith(2, 'https://www.policyengine.org/api/metadata/us', expect.anything());
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/us/model/programs-us.json');
     expect(result.programs).toBe(programs);
     expect(result.source).toEqual({ kind: 'fallback' });
   });
@@ -219,23 +200,16 @@ describe('program source loading', () => {
     vi.mocked(fetch).mockRejectedValue(new Error('Offline'));
     const { fetchProgramsWithSource } = await import('../data/fetchPrograms');
     const result = await fetchProgramsWithSource('uk');
-    expect(fetch).toHaveBeenNthCalledWith(1, '/uk/model/programs-uk.json');
-    expect(fetch).toHaveBeenNthCalledWith(2, 'https://www.policyengine.org/api/metadata/uk', expect.anything());
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/uk/model/programs-uk.json');
     expect(result).toEqual({ programs: [], source: { kind: 'fallback' } });
   });
 
-  it('uses hardcoded programs when API metadata has no registry', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(response(null, 404)).mockResolvedValueOnce(metadataAnswer({ version: '1.764.6' }));
-    const { fetchProgramsWithSource } = await import('../data/fetchPrograms');
-    expect((await fetchProgramsWithSource()).source).toEqual({ kind: 'fallback' });
-  });
-
   it('retries a later call after using the hardcoded fallback', async () => {
-    vi.mocked(fetch).mockRejectedValueOnce(new Error('Offline')).mockRejectedValueOnce(new Error('Offline'));
+    vi.mocked(fetch).mockRejectedValueOnce(new Error('Offline'));
     const { fetchProgramsWithSource } = await import('../data/fetchPrograms');
     expect((await fetchProgramsWithSource()).source.kind).toBe('fallback');
     vi.mocked(fetch).mockResolvedValueOnce(response(snapshot()));
     expect((await fetchProgramsWithSource()).source.kind).toBe('snapshot');
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });

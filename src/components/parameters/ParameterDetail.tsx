@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { IconExternalLink, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
-import type { Parameter, ParameterLeaf } from '../../types/Variable';
+import type { Parameter, ParameterLeaf, ParameterValue } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 import { publicBasePrefixFromPath } from '../../hooks/usePublicBasePrefix';
 import { formatCount } from '../shared/categoryUtils';
@@ -47,7 +47,8 @@ function MetaRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function formatValue(val: number | string | boolean | string[], unit: string | null): { text: string; items: string[] | null } {
+function formatValue(val: ParameterValue, unit: string | null): { text: string; items: string[] | null } {
+  if (val === null) return { text: '—', items: null };
   // Handle arrays (list-type parameters)
   if (Array.isArray(val)) {
     if (val.length === 0) return { text: '(empty)', items: [] };
@@ -72,7 +73,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 function ValueRow({ date, val, nextDate, unit, isProjected, country }: {
   country: string;
   date: string;
-  val: number | string | boolean | string[];
+  val: ParameterValue;
   nextDate: string | null;
   unit: string | null;
   isProjected: boolean;
@@ -138,11 +139,10 @@ function ValueRow({ date, val, nextDate, unit, isProjected, country }: {
 
 function ValueTimeline({ param, country }: { param: ParameterLeaf; country: string }) {
   const [showProjected, setShowProjected] = useState(false);
-  const rawEntries = Object.entries(param.values).sort(([a], [b]) => a.localeCompare(b));
-  if (rawEntries.length === 0) return null;
+  const rawEntries = Object.entries(param.values ?? {}).sort(([a], [b]) => a.localeCompare(b));
 
   // Merge consecutive entries with identical values
-  const allEntries: [string, number | string | boolean | string[]][] = [];
+  const allEntries: [string, ParameterValue][] = [];
   for (const [date, val] of rawEntries) {
     if (allEntries.length > 0) {
       const prevVal = allEntries[allEntries.length - 1][1];
@@ -205,6 +205,12 @@ function ValueTimeline({ param, country }: { param: ParameterLeaf; country: stri
           backgroundColor: colors.white,
         }}
       >
+        {rawEntries.length === 0 && (
+          <span role={param.values ? undefined : 'status'} style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
+            {param.values ? '—' : 'Loading values...'}
+          </span>
+        )}
+
         {/* Legislated values */}
         {legislated.map(([date, val], i) => {
           const nextDate = i < legislated.length - 1

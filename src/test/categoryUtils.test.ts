@@ -56,6 +56,7 @@ describe('getSubGroup', () => {
     ['gov.states.general_assistance', 'Cross-state'],
     ['gov.states.unemployment_compensation', 'Cross-state'],
     ['gov.states.workers_compensation', 'Cross-state'],
+    ['gov.local.ca', 'CA'],
     ['gov.local.ca.la.x', 'CA-la'],
     ['gov.territories.pr.x', 'PR'],
     ['gov.contrib.ubi.x', 'ubi'],
@@ -77,7 +78,6 @@ describe('getSubGroup', () => {
   const jurisdictionCases: PathCase[] = [
     ['gov.states', 'Other'],
     ['gov.local', 'Other'],
-    ['gov.local.ca', 'CA'],
     ['gov.territories', 'Other'],
     ['gov.states.taxation.x', 'Other'],
     ['gov.states.generality.x', 'Other'],
@@ -104,6 +104,8 @@ const displayCases: [level: Level, key: string, label: string, description: stri
   ['federal', 'gao', 'GAO', null],
   ['state', 'Cross-state', 'Cross-state', null],
   ['state', 'ZZ', 'ZZ', null],
+  ['local', 'CA', 'California', null],
+  ['local', 'TAX', 'Local taxes', null],
   ['local', 'CA-la', 'Los Angeles (CA)', null],
   ['local', 'CA-riv', 'Riverside (CA)', null],
   ['local', 'NY-nyc', 'New York City (NY)', null],
@@ -131,10 +133,7 @@ const displayCases: [level: Level, key: string, label: string, description: stri
 ];
 
 const localLabelCases: [key: string, label: string][] = [
-  ['CA', 'CA'],
-  ['CA-', 'CA'],
   ['CA-san-diego', 'san-diego (CA)'],
-  ['tax', 'Local taxes'],
   ['MD-montgomery_county', 'Montgomery County (MD)'],
 ];
 

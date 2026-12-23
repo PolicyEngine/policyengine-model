@@ -9,15 +9,16 @@ export interface Variable {
   moduleName: string | null;
   /** Release commit for a module name supplied by the build-time map. */
   sourceCommit?: string;
-  indexInModule: number;
   isInputVariable: boolean;
   defaultValue: number | string | boolean | null;
   adds: string[] | null;
   subtracts: string[] | null;
   hidden_input: boolean;
-  category: string | null;
   possibleValues?: Array<{ value: string; label: string }>;
 }
+
+/** A value as the catalog gives it; null where a parameter has none from that date. */
+export type ParameterValue = number | string | boolean | string[] | null;
 
 export interface ParameterLeaf {
   type: 'parameter';
@@ -25,8 +26,10 @@ export interface ParameterLeaf {
   description: string | null;
   label: string;
   unit: string | null;
-  period: string | null;
-  values: Record<string, number | string | boolean | string[]>;
+  /** Absent in a search result until the parameter's own record is read. */
+  period?: string | null;
+  /** Values by start date: absent until they are read, and empty when there are none. */
+  values?: Record<string, ParameterValue>;
 }
 
 export interface ParameterNode {
@@ -34,11 +37,13 @@ export interface ParameterNode {
   parameter: string;
   description: string | null;
   label: string;
+  /** How many folders and parameters are directly inside. */
+  childCount: number;
+  /**
+   * How many logical parameters are below, counted as the explorer before
+   * API v2 counted them (`logicalParameterOf`); null if API v2 has no count.
+   */
+  logicalParameterCount: number | null;
 }
 
 export type Parameter = ParameterLeaf | ParameterNode;
-
-export interface Metadata {
-  variables: Record<string, Variable>;
-  parameters: Record<string, Parameter>;
-}

@@ -10,9 +10,9 @@ interface ParameterCardProps {
 }
 
 function getCurrentValue(param: ParameterLeaf): { text: string; isList: boolean; count: number } {
-  const entries = Object.entries(param.values).sort(([a], [b]) => b.localeCompare(a));
-  if (entries.length === 0) return { text: '—', isList: false, count: 0 };
-  const [, val] = entries[0];
+  const entries = Object.entries(param.values ?? {}).sort(([a], [b]) => b.localeCompare(a));
+  const val = entries[0]?.[1] ?? null;
+  if (val === null) return { text: '—', isList: false, count: 0 };
   // Handle arrays (list-type parameters)
   if (Array.isArray(val)) {
     if (val.length === 0) return { text: '(empty)', isList: true, count: 0 };
@@ -84,7 +84,16 @@ export default function ParameterCard({ parameter: param, country, isSelected, o
         </div>
         <div className="tw:flex tw:items-center tw:flex-shrink-0" style={{ gap: spacing.xs }}>
           {/* Current value badge (leaf only) */}
-          {isLeaf && (() => {
+          {isLeaf && !param.values && (
+            <span
+              role="img"
+              aria-label="Loading value"
+              style={{ fontSize: '10px', color: colors.text.tertiary, fontFamily: typography.fontFamily.mono }}
+            >
+              …
+            </span>
+          )}
+          {isLeaf && param.values && (() => {
             const { text, isList, count } = getCurrentValue(param as ParameterLeaf);
             const itemCount = country === 'uk' ? formatCount(count, 'item') : `${count} items`;
             return (
@@ -108,40 +117,6 @@ export default function ParameterCard({ parameter: param, country, isSelected, o
               </span>
             );
           })()}
-          {/* Unit badge */}
-          {isLeaf && (param as ParameterLeaf).unit && (
-            <span
-              style={{
-                fontSize: '10px',
-                padding: `1px ${spacing.xs}`,
-                borderRadius: spacing.radius.sm,
-                backgroundColor: colors.gray[100],
-                color: colors.gray[600],
-                fontFamily: typography.fontFamily.mono,
-              }}
-            >
-              {(() => {
-                const u = (param as ParameterLeaf).unit;
-                if (u === '/1') return '%';
-                if (u === 'currency-USD' || u === 'currency_USD' || u === 'USD') return '$';
-                if (u === 'currency-GBP' || u === 'currency_GBP' || u === 'GBP') return '£';
-                return u;
-              })()}
-            </span>
-          )}
-          {/* Type badge */}
-          <span
-            style={{
-              fontSize: '10px',
-              fontWeight: typography.fontWeight.semibold,
-              padding: `1px ${spacing.xs}`,
-              borderRadius: spacing.radius.sm,
-              backgroundColor: isLeaf ? colors.primary[100] : colors.gray[100],
-              color: isLeaf ? colors.primary[800] : colors.gray[600],
-            }}
-          >
-            {isLeaf ? 'value' : 'group'}
-          </span>
         </div>
       </div>
     </button>

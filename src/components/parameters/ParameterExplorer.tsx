@@ -1,12 +1,16 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconSearch, IconFolder } from '@tabler/icons-react';
-import type { Parameter, ParameterLeaf } from '../../types/Variable';
+import type { Parameter, ParameterLeaf, ParameterNode } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
 import { useDebounce } from '../../hooks/useDebounce';
+import { ROOT_FOLDER, useParameterFolder, useShownFolders } from '../../data/useParameterFolder';
+import { useParameterSearch } from '../../data/useParameterSearch';
+import { useParameterValues } from '../../data/useParameterValues';
+import { countContents, countLogicalParameters, type ContentsCount } from '../../data/logicalParameters';
 import {
   getLevel, getSubGroup, getSubGroupLabel, getSubGroupDescription, getFolderLabel,
-  levelConfig, levelsFor, emptyLevelRecord, formatCount, levelSummary,
+  levelConfig, levelsFor, formatCount, levelSummary, SCOTTISH_INCOME_TAX,
   type Level,
 } from '../shared/categoryUtils';
 import ParameterCard from './ParameterCard';
@@ -16,217 +20,227 @@ import BreadcrumbNav from '../shared/BreadcrumbNav';
 
 const PAGE_SIZE = 50;
 
-interface ParameterExplorerProps {
-  parameters: Record<string, Parameter>;
-  country: string;
+// Folders of `gov` that hold a whole level. The level shows what is inside them.
+const LEVEL_FOLDERS = new Set([
+  'gov.states', 'gov.local', 'gov.territories', 'gov.contrib', 'gov.local_authorities',
+]);
+
+// The UK folder that holds Scotland's income tax rates, which the Devolved level shows.
+const UK_INCOME_TAX_RATES = SCOTTISH_INCOME_TAX.slice(0, SCOTTISH_INCOME_TAX.lastIndexOf('.'));
+
+/** One card of a level, such as "HM Revenue and Customs (HMRC)", and the items it stands for. */
+interface Group {
+  key: string;
+  label: string;
+  items: Parameter[];
 }
 
-/** Count distinct logical parameter groups in a list of leaves. */
-function countUniqueGroups(params: ParameterLeaf[]): number {
-  const seen = new Set<string>();
-  for (const p of params) seen.add(getParameterGroup(p.parameter));
-  return seen.size;
+function isFolder(item: Parameter): item is ParameterNode {
+  return item.type === 'parameterNode';
 }
 
-/** Group bracket, enum and numeric values while keeping named children distinct. */
-function getParameterGroup(path: string): string {
-  // Strip bracket indices and everything after them
-  const clean = path.replace(/\[\d+\].*/g, '');
-  const parts = clean.split('.');
-  // Strip trailing ALL_CAPS enum values and pure-numeric segments
-  while (parts.length > 1 && (/^[A-Z][A-Z_0-9]+$/.test(parts[parts.length - 1]) || /^\d+$/.test(parts[parts.length - 1]))) {
-    parts.pop();
+function isParameter(item: Parameter): item is ParameterLeaf {
+  return item.type === 'parameter';
+}
+
+function isLevelFolder(item: Parameter): item is ParameterNode {
+  return isFolder(item) && LEVEL_FOLDERS.has(item.parameter);
+}
+
+function folderLabel(folder: ParameterNode, country: string): string {
+  // API v2 names a folder that has no stored label by the last part of its path, with
+  // its first letter upper-cased. The UK explorer names such a folder in title case.
+  const words = folder.parameter.split('.').at(-1)!.replace(/_/g, ' ');
+  const unlabelled = country === 'uk' && folder.label === words.charAt(0).toUpperCase() + words.slice(1);
+  return getFolderLabel(folder.parameter, country, unlabelled ? undefined : folder.label);
+}
+
+/** The folder that a group opens, unless the group lists several items or a parameter. */
+function groupFolder(items: Parameter[]): ParameterNode | null {
+  return items.length === 1 && isFolder(items[0]) ? items[0] : null;
+}
+
+/** Put a level's items into its groups, in the order of the groups' keys. */
+function groupItems(items: Parameter[], level: Level, country: string): Group[] {
+  const itemsByGroup = new Map<string, Parameter[]>();
+  for (const item of items) {
+    const key = getSubGroup(item.parameter, country);
+    itemsByGroup.set(key, [...(itemsByGroup.get(key) ?? []), item]);
   }
-  return parts.join('.');
+  return [...itemsByGroup.entries()]
+    .sort(([firstKey], [secondKey]) => firstKey.localeCompare(secondKey))
+    .map(([key, grouped]) => {
+      const label = getSubGroupLabel(key, level, country, 'parameters');
+      const folder = groupFolder(grouped);
+      // A key without a name of its own takes its folder's.
+      return { key, items: grouped, label: label === key && folder ? folderLabel(folder, country) : label };
+    });
 }
 
-function getGroupLabel(groupKey: string, allParameters: Record<string, Parameter>, country: string): string {
-  const item = allParameters[groupKey];
-  if (item?.type === 'parameter' && item.label) return item.label;
-  return getFolderLabel(groupKey, country, item?.label);
-}
+/** How many logical parameters a folder holds: the count below a folder. */
+type CountBelow = (folder: ParameterNode) => number | null;
 
-function getGroupDescription(groupKey: string, allParameters: Record<string, Parameter>): string | null {
-  const node = allParameters[groupKey];
-  return node?.description || null;
-}
-
-// ─── Folder tree helpers ────────────────────────────────────────────────────
-
-/** Find the longest common dot-separated prefix of a list of paths. */
-function commonPrefix(paths: string[]): string {
-  if (paths.length === 0) return '';
-  const parts0 = paths[0].split('.');
-  let len = parts0.length;
-  for (const p of paths.slice(1)) {
-    const parts = p.split('.');
-    len = Math.min(len, parts.length);
-    for (let i = 0; i < len; i++) {
-      if (parts[i] !== parts0[i]) { len = i; break; }
-    }
-  }
-  return parts0.slice(0, len).join('.');
-}
-
-/**
- * At a given folder prefix, compute sub-folders and direct parameter groups.
- * If a segment appears both as a direct group and has deeper groups, it becomes a folder.
- */
-function getFolderContents(
-  groups: [string, ParameterLeaf[]][],
-  prefix: string,
-): {
-  folders: { segment: string; fullPath: string; paramCount: number; groupCount: number }[];
-  directGroups: [string, ParameterLeaf[]][];
-} {
-  const prefixDot = prefix + '.';
-
-  // Collect all groups by their next segment
-  const bySegment = new Map<string, {
-    direct: [string, ParameterLeaf[]] | null;
-    deeper: [string, ParameterLeaf[]][];
-  }>();
-
-  for (const [groupKey, params] of groups) {
-    if (!groupKey.startsWith(prefixDot)) continue;
-    const remaining = groupKey.slice(prefixDot.length);
-    const segments = remaining.split('.');
-    const segment = segments[0];
-
-    if (!bySegment.has(segment)) bySegment.set(segment, { direct: null, deeper: [] });
-    const entry = bySegment.get(segment)!;
-
-    if (segments.length === 1) {
-      entry.direct = [groupKey, params];
-    } else {
-      entry.deeper.push([groupKey, params]);
-    }
-  }
-
-  const folders: { segment: string; fullPath: string; paramCount: number; groupCount: number }[] = [];
-  const directGroups: [string, ParameterLeaf[]][] = [];
-
-  // Also include a group that exactly matches the prefix (params at this node level)
-  const exactGroup = groups.find(([k]) => k === prefix);
-  if (exactGroup) {
-    directGroups.push(exactGroup);
-  }
-
-  for (const [segment, entry] of [...bySegment.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    const fullPath = `${prefix}.${segment}`;
-
-    if (entry.deeper.length > 0) {
-      // It's a folder — include any direct group params in the count
-      let paramCount = entry.deeper.reduce((sum, [, p]) => sum + p.length, 0);
-      let groupCount = entry.deeper.length;
-      if (entry.direct) {
-        paramCount += entry.direct[1].length;
-        groupCount += 1;
-      }
-      folders.push({ segment, fullPath, paramCount, groupCount });
-    } else if (entry.direct) {
-      directGroups.push(entry.direct);
-    }
-  }
-
-  return { folders, directGroups };
-}
-
-function folderSummary({ folders, directGroups }: ReturnType<typeof getFolderContents>, country: string): string {
-  // Count each logical parameter group once. One YAML file can define several groups.
-  const singles = directGroups.length;
-  const total = folders.reduce((sum, folder) => sum + folder.groupCount, singles);
+/** A heading's count, as the explorer before API v2 wrote it, such as "140 parameters across 14 programs". */
+function contentsSummary({ total, folders, singles }: ContentsCount, country: string): string | null {
+  if (total === null) return null;
+  const parameters = formatCount(total, 'parameter');
   if (country === 'uk') {
-    const parameters = formatCount(total, 'parameter');
-    if (!folders.length) return parameters;
-    const groups = formatCount(folders.length, 'group');
-    return singles
-      ? `${parameters}: ${groups} and ${formatCount(singles, 'single parameter')}`
-      : `${parameters} in ${groups}`;
+    if (!folders) return parameters;
+    const groups = formatCount(folders, 'group');
+    return singles ? `${parameters}: ${groups} and ${formatCount(singles, 'single parameter')}` : `${parameters} in ${groups}`;
   }
-  const items = folders.length + singles;
-  const breakdown = items > 1 ? ` across ${items} ${folders.length ? 'programs' : 'groups'}` : '';
-  return `${total.toLocaleString()} parameters${breakdown}`;
+  const shown = folders + singles;
+  return shown > 1 ? `${parameters} across ${shown} ${folders ? 'programs' : 'groups'}` : parameters;
 }
 
-/** Auto-collapse: skip folder levels that have exactly 1 sub-folder and 0 direct groups. */
-function autoCollapseFolder(
-  groups: [string, ParameterLeaf[]][],
-  prefix: string,
-): string {
-  let current = prefix;
-  for (let i = 0; i < 10; i++) {
-    const { folders, directGroups } = getFolderContents(groups, current);
-    if (folders.length === 1 && directGroups.length === 0) {
-      current = folders[0].fullPath;
-    } else {
-      break;
-    }
-  }
-  return current;
+/** The number on a level's or a group's card: its logical parameters. */
+function cardNumber(items: Parameter[], countBelow: CountBelow): string {
+  return countContents(items, countBelow).total?.toLocaleString() ?? '';
 }
 
-// ─── Parameter list (shown after selecting a group) ─────────────────────────
+// ─── Loading and failed states ──────────────────────────────────────────────
 
-function ParameterList({
-  params,
+function ReadStatus({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  if (error !== null) {
+    return (
+      <p role="alert" style={{ color: colors.error, fontSize: typography.fontSize.sm }}>
+        Failed to load parameters: {error}{' '}
+        <button
+          onClick={onRetry}
+          className="tw:cursor-pointer"
+          style={{
+            border: 'none',
+            backgroundColor: 'transparent',
+            padding: 0,
+            fontFamily: typography.fontFamily.primary,
+            fontSize: typography.fontSize.sm,
+            fontWeight: typography.fontWeight.medium,
+            color: colors.primary[600],
+            textDecoration: 'underline',
+          }}
+        >
+          Try again
+        </button>
+      </p>
+    );
+  }
+  return (
+    <div style={{ padding: spacing['4xl'], textAlign: 'center' }}>
+      <p role="status" style={{ color: colors.text.tertiary, fontSize: typography.fontSize.sm }}>
+        Loading parameters...
+      </p>
+    </div>
+  );
+}
+
+// ─── Parameter rows ─────────────────────────────────────────────────────────
+
+/** Parameters with their values, each opening its details below it. */
+function ParameterRows({
+  parameters,
   country,
   selectedParam,
   onSelect,
 }: {
-  params: Parameter[];
+  parameters: ParameterLeaf[];
   country: string;
   selectedParam: string | null;
   onSelect: (name: string) => void;
 }) {
-  const [page, setPage] = useState(1);
-  const totalPages = Math.ceil(params.length / PAGE_SIZE);
-  const visible = params.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const withValues = useParameterValues(country, parameters);
 
   return (
-    <div>
-      <div className="tw:flex tw:flex-col" style={{ gap: spacing.sm }}>
-        {visible.map((p) => (
-          <div key={p.parameter}>
-            <ParameterCard
-              parameter={p}
-              country={country}
-              isSelected={selectedParam === p.parameter}
-              onClick={() => onSelect(p.parameter)}
-            />
-            <AnimatePresence>
-              {selectedParam === p.parameter && (
-                <ParameterDetail parameter={p} country={country} />
-              )}
-            </AnimatePresence>
-          </div>
-        ))}
-      </div>
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+    <div className="tw:flex tw:flex-col" style={{ gap: spacing.sm }}>
+      {withValues.map((parameter) => (
+        <div key={parameter.parameter}>
+          <ParameterCard
+            parameter={parameter}
+            country={country}
+            isSelected={selectedParam === parameter.parameter}
+            onClick={() => onSelect(parameter.parameter)}
+          />
+          <AnimatePresence>
+            {selectedParam === parameter.parameter && (
+              <ParameterDetail parameter={parameter} country={country} />
+            )}
+          </AnimatePresence>
+        </div>
+      ))}
     </div>
+  );
+}
+
+/** Search results, showing more as the visitor scrolls. */
+function SearchResults({
+  parameters,
+  country,
+  selectedParam,
+  onSelect,
+}: {
+  parameters: ParameterLeaf[];
+  country: string;
+  selectedParam: string | null;
+  onSelect: (name: string) => void;
+}) {
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const hasMore = visibleCount < parameters.length;
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!hasMore || !sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) setVisibleCount((previous) => previous + PAGE_SIZE);
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore]);
+
+  if (parameters.length === 0) {
+    return (
+      <div style={{ textAlign: 'center', padding: spacing['4xl'], color: colors.text.tertiary, fontSize: typography.fontSize.sm }}>
+        No parameters match your search.
+      </div>
+    );
+  }
+  return (
+    <>
+      <ParameterRows
+        parameters={parameters.slice(0, visibleCount)}
+        country={country}
+        selectedParam={selectedParam}
+        onSelect={onSelect}
+      />
+      {hasMore && <div ref={sentinelRef} style={{ height: '1px' }} />}
+    </>
   );
 }
 
 // ─── State tile grid ─────────────────────────────────────────────────────────
 
 function StateTileGrid({
-  subGroups,
+  groups,
   levelColor,
+  countBelow,
   onSelect,
 }: {
-  subGroups: [string, ParameterLeaf[]][];
+  groups: Group[];
   levelColor: string;
+  countBelow: CountBelow;
   onSelect: (key: string) => void;
 }) {
-  const states = subGroups.filter(([k]) => k !== 'Cross-state' && k.length === 2);
-  const other = subGroups.filter(([k]) => k === 'Cross-state' || k.length !== 2);
+  const states = groups.filter(({ key }) => key.length === 2);
+  const other = groups.filter(({ key }) => key.length !== 2);
   return (
     <div>
       <div
         className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(64px,1fr))]"
         style={{ gap: spacing.sm }}
       >
-        {states.map(([key, params]) => {
+        {states.map(({ key, items }) => {
           return (
             <motion.button
               key={key}
@@ -260,7 +274,7 @@ function StateTileGrid({
                 color: colors.text.tertiary,
                 marginTop: '2px',
               }}>
-                {countUniqueGroups(params).toLocaleString()}
+                {cardNumber(items, countBelow)}
               </div>
             </motion.button>
           );
@@ -268,7 +282,7 @@ function StateTileGrid({
       </div>
       {other.length > 0 && (
         <div className="tw:flex tw:flex-wrap" style={{ gap: spacing.sm, marginTop: spacing.lg }}>
-          {other.map(([key, params]) => (
+          {other.map(({ key, label, items }) => (
             <button
               key={key}
               onClick={() => onSelect(key)}
@@ -283,7 +297,7 @@ function StateTileGrid({
                 color: colors.text.secondary,
               }}
             >
-              {getSubGroupLabel(key, 'state')} ({countUniqueGroups(params).toLocaleString()})
+              {label}{cardNumber(items, countBelow) && ` (${cardNumber(items, countBelow)})`}
             </button>
           ))}
         </div>
@@ -292,19 +306,21 @@ function StateTileGrid({
   );
 }
 
-// ─── Sub-group card grid ──────────────────────────────────────────────────────
+// ─── Group card grid ────────────────────────────────────────────────────────
 
-function SubGroupCardGrid({
-  subGroups,
+function GroupCardGrid({
+  groups,
   level,
   country,
   levelColor,
+  countBelow,
   onSelect,
 }: {
-  subGroups: [string, ParameterLeaf[]][];
+  groups: Group[];
   level: Level;
   country: string;
   levelColor: string;
+  countBelow: CountBelow;
   onSelect: (key: string) => void;
 }) {
   return (
@@ -312,8 +328,7 @@ function SubGroupCardGrid({
       className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]"
       style={{ gap: spacing.md }}
     >
-      {subGroups.map(([key, params], i) => {
-        const label = getSubGroupLabel(key, level, country, 'parameters');
+      {groups.map(({ key, label, items }, i) => {
         const desc = getSubGroupDescription(key, level, country, 'parameters');
         return (
           <motion.button
@@ -350,7 +365,7 @@ function SubGroupCardGrid({
               color: colors.text.primary,
               marginBottom: desc ? spacing.xs : 0,
             }}>
-              {countUniqueGroups(params).toLocaleString()}
+              {cardNumber(items, countBelow)}
             </div>
             {desc && (
               <div style={{
@@ -368,408 +383,253 @@ function SubGroupCardGrid({
   );
 }
 
-// ─── Folder contents grid (sub-folders + direct parameter groups) ───────────
+// ─── Folder contents (sub-folders + parameters) ────────────────────────────
 
-function FolderContentsGrid({
+function FolderContents({
   country,
-  folders,
-  directGroups,
+  items,
   levelColor,
-  allParameters,
+  countBelow,
+  selectedParam,
   onFolderSelect,
-  onGroupSelect,
+  onParamSelect,
 }: {
   country: string;
-  folders: { segment: string; fullPath: string; paramCount: number; groupCount: number }[];
-  directGroups: [string, ParameterLeaf[]][];
+  items: Parameter[];
   levelColor: string;
-  allParameters: Record<string, Parameter>;
-  onFolderSelect: (fullPath: string) => void;
-  onGroupSelect: (key: string) => void;
+  countBelow: CountBelow;
+  selectedParam: string | null;
+  onFolderSelect: (folder: ParameterNode) => void;
+  onParamSelect: (name: string) => void;
 }) {
-  const [page, setPage] = useState(1);
-  const totalItems = folders.length + directGroups.length;
-  const totalPages = Math.ceil(totalItems / PAGE_SIZE);
-  const allItems: ({ kind: 'folder' } & typeof folders[number] | { kind: 'group'; key: string; params: ParameterLeaf[] })[] = [
-    ...folders.map(f => ({ kind: 'folder' as const, ...f })),
-    ...directGroups.map(([key, params]) => ({ kind: 'group' as const, key, params })),
-  ];
-  const visible = allItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const [folderPage, setFolderPage] = useState(1);
+  const [parameterPage, setParameterPage] = useState(1);
+  const folders = items.filter(isFolder);
+  const parameters = items.filter(isParameter);
+  const pageOf = <Item,>(all: Item[], page: number) => all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div>
-      <div
-        className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
-        style={{ gap: spacing.sm }}
-      >
-        {visible.map((item, i) => {
-          if (item.kind === 'folder') {
-            const label = getFolderLabel(item.fullPath, country, allParameters[item.fullPath]?.label);
-            const desc = getGroupDescription(item.fullPath, allParameters);
-            return (
-              <motion.button
-                key={item.fullPath}
-                onClick={() => onFolderSelect(item.fullPath)}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.15, delay: i * 0.01 }}
-                className="tw:text-left tw:cursor-pointer"
-                style={{
-                  padding: `${spacing.md} ${spacing.lg}`,
-                  borderRadius: spacing.radius.lg,
-                  border: `1px solid ${colors.border.light}`,
-                  backgroundColor: colors.white,
-                  fontFamily: typography.fontFamily.primary,
-                  transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-                }}
-                whileHover={{
-                  borderColor: levelColor,
-                  boxShadow: `0 0 0 1px ${levelColor}25`,
-                }}
-              >
-                <div className="tw:flex tw:items-start tw:justify-between" style={{ gap: spacing.md }}>
-                  <div className="tw:flex-1 tw:min-w-0">
-                    <div className="tw:flex tw:items-center" style={{ gap: spacing.xs }}>
-                      <IconFolder size={14} stroke={1.5} style={{ color: levelColor, flexShrink: 0 }} />
-                      <div style={{
-                        fontSize: typography.fontSize.sm,
+      {folders.length > 0 && (
+        <div style={{ marginBottom: parameters.length > 0 ? spacing.xl : 0 }}>
+          <div
+            className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
+            style={{ gap: spacing.sm }}
+          >
+            {pageOf(folders, folderPage).map((folder, i) => {
+              const count = countBelow(folder);
+              return (
+                <motion.button
+                  key={folder.parameter}
+                  onClick={() => onFolderSelect(folder)}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.15, delay: i * 0.01 }}
+                  className="tw:text-left tw:cursor-pointer"
+                  style={{
+                    padding: `${spacing.md} ${spacing.lg}`,
+                    borderRadius: spacing.radius.lg,
+                    border: `1px solid ${colors.border.light}`,
+                    backgroundColor: colors.white,
+                    fontFamily: typography.fontFamily.primary,
+                    transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+                  }}
+                  whileHover={{
+                    borderColor: levelColor,
+                    boxShadow: `0 0 0 1px ${levelColor}25`,
+                  }}
+                >
+                  <div className="tw:flex tw:items-start tw:justify-between" style={{ gap: spacing.md }}>
+                    <div className="tw:flex-1 tw:min-w-0">
+                      <div className="tw:flex tw:items-center" style={{ gap: spacing.xs }}>
+                        <IconFolder size={14} stroke={1.5} style={{ color: levelColor, flexShrink: 0 }} />
+                        <div style={{
+                          fontSize: typography.fontSize.sm,
+                          fontWeight: typography.fontWeight.semibold,
+                          color: colors.text.primary,
+                          overflowWrap: 'break-word',
+                          wordBreak: 'break-word',
+                          minWidth: 0,
+                        }}>
+                          {folderLabel(folder, country)}
+                        </div>
+                      </div>
+                      {folder.description && (
+                        <div className="tw:truncate" style={{
+                          fontSize: typography.fontSize.xs,
+                          color: colors.text.secondary,
+                          marginTop: spacing.xs,
+                          paddingLeft: '18px',
+                          maxWidth: '400px',
+                        }}>
+                          {folder.description}
+                        </div>
+                      )}
+                    </div>
+                    {count !== null && (
+                      <span style={{
+                        fontSize: '10px',
                         fontWeight: typography.fontWeight.semibold,
-                        color: colors.text.primary,
-                        overflowWrap: 'break-word',
-                        wordBreak: 'break-word',
-                        minWidth: 0,
+                        padding: `1px ${spacing.xs}`,
+                        borderRadius: spacing.radius.sm,
+                        backgroundColor: `${levelColor}15`,
+                        color: levelColor,
+                        flexShrink: 0,
                       }}>
-                        {label}
-                      </div>
-                    </div>
-                    {desc && (
-                      <div className="tw:truncate" style={{
-                        fontSize: typography.fontSize.xs,
-                        color: colors.text.secondary,
-                        marginTop: spacing.xs,
-                        paddingLeft: '18px',
-                        maxWidth: '400px',
-                      }}>
-                        {desc}
-                      </div>
+                        {formatCount(count, country === 'uk' ? 'parameter' : 'param')}
+                      </span>
                     )}
                   </div>
-                  <span style={{
-                    fontSize: '10px',
-                    fontWeight: typography.fontWeight.semibold,
-                    padding: `1px ${spacing.xs}`,
-                    borderRadius: spacing.radius.sm,
-                    backgroundColor: `${levelColor}15`,
-                    color: levelColor,
-                    flexShrink: 0,
-                  }}>
-                    {country === 'uk' ? formatCount(item.groupCount, 'parameter') : `${item.groupCount} params`}
-                  </span>
-                </div>
-              </motion.button>
-            );
-          } else {
-            const label = getGroupLabel(item.key, allParameters, country);
-            const desc = getGroupDescription(item.key, allParameters);
-            const isSingle = item.params.length === 1;
-            return (
-              <motion.button
-                key={item.key}
-                onClick={() => onGroupSelect(item.key)}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.15, delay: i * 0.01 }}
-                className="tw:text-left tw:cursor-pointer"
-                style={{
-                  padding: `${spacing.md} ${spacing.lg}`,
-                  borderRadius: spacing.radius.lg,
-                  border: `1px solid ${colors.border.light}`,
-                  backgroundColor: colors.white,
-                  fontFamily: typography.fontFamily.primary,
-                  transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-                }}
-                whileHover={{
-                  borderColor: levelColor,
-                  boxShadow: `0 0 0 1px ${levelColor}25`,
-                }}
-              >
-                <div className="tw:flex tw:items-start tw:justify-between" style={{ gap: spacing.md }}>
-                  <div className="tw:flex-1 tw:min-w-0">
-                    <div style={{
-                      fontSize: typography.fontSize.sm,
-                      fontWeight: typography.fontWeight.semibold,
-                      color: colors.text.primary,
-                      overflowWrap: 'break-word',
-                      wordBreak: 'break-word',
-                    }}>
-                      {label}
-                    </div>
-                    <div className="tw:truncate" style={{
-                      fontSize: typography.fontSize.xs,
-                      fontFamily: typography.fontFamily.mono,
-                      color: colors.text.tertiary,
-                      marginTop: '2px',
-                    }}>
-                      {item.key}
-                    </div>
-                    {desc && (
-                      <div className="tw:truncate" style={{
-                        fontSize: typography.fontSize.xs,
-                        color: colors.text.secondary,
-                        marginTop: spacing.xs,
-                        maxWidth: '400px',
-                      }}>
-                        {desc}
-                      </div>
-                    )}
-                  </div>
-                  {!isSingle && (
-                    <span style={{
-                      fontSize: '10px',
-                      fontWeight: typography.fontWeight.semibold,
-                      padding: `1px ${spacing.xs}`,
-                      borderRadius: spacing.radius.sm,
-                      backgroundColor: `${levelColor}15`,
-                      color: levelColor,
-                      flexShrink: 0,
-                    }}>
-                      {item.params.length} values
-                    </span>
-                  )}
-                </div>
-              </motion.button>
-            );
-          }
-        })}
-      </div>
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+                </motion.button>
+              );
+            })}
+          </div>
+          <Pagination page={folderPage} totalPages={Math.ceil(folders.length / PAGE_SIZE)} onPageChange={setFolderPage} />
+        </div>
+      )}
+      {parameters.length > 0 && (
+        <div>
+          <ParameterRows
+            parameters={pageOf(parameters, parameterPage)}
+            country={country}
+            selectedParam={selectedParam}
+            onSelect={onParamSelect}
+          />
+          <Pagination page={parameterPage} totalPages={Math.ceil(parameters.length / PAGE_SIZE)} onPageChange={setParameterPage} />
+        </div>
+      )}
     </div>
   );
 }
 
 // ─── Main explorer ───────────────────────────────────────────────────────────
 
-export default function ParameterExplorer({ parameters, country }: ParameterExplorerProps) {
+export default function ParameterExplorer({ country }: { country: string }) {
   const [search, setSearch] = useState('');
   const [activeLevel, setActiveLevel] = useState<Level | null>(null);
-  const [activeSubGroup, setActiveSubGroup] = useState<string | null>(null);
-  const [folderStack, setFolderStack] = useState<string[]>([]);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
+  // The folders opened below the active group, outermost first.
+  const [openedFolders, setOpenedFolders] = useState<ParameterNode[]>([]);
+  // The folders that the visitor saw as a page and opened a card from, which are never skipped.
+  const [keptFolders, setKeptFolders] = useState<string[]>([]);
   const [selectedParam, setSelectedParam] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const debouncedSearch = useDebounce(search, 200);
   const isSearching = !!debouncedSearch;
 
-  // Only show leaf parameters (actual values), exclude nodes and abolitions
-  const allParameters = useMemo(() => {
-    return Object.values(parameters)
-      .filter((p): p is ParameterLeaf => p.type === 'parameter' && !p.parameter.includes('.abolition'))
-      .sort((a, b) => (a.label ?? '').localeCompare(b.label ?? ''));
-  }, [parameters]);
+  // Search results
+  const found = useParameterSearch(country, debouncedSearch);
+  const results = useMemo(
+    () => activeLevel && found.results
+      ? found.results.filter(({ parameter }) => getLevel(parameter, country) === activeLevel)
+      : found.results,
+    [found.results, activeLevel, country],
+  );
 
-  // Count unique parameter groups per level
-  const levelCounts = useMemo(() => {
-    const seen = emptyLevelRecord(() => new Set<string>());
-    for (const p of allParameters) {
-      seen[getLevel(p.parameter, country)].add(getParameterGroup(p.parameter));
-    }
-    return Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, v.size])) as Record<Level, number>;
-  }, [allParameters, country]);
+  // First view: the levels that the items of `gov` belong to
+  const root = useParameterFolder(country, ROOT_FOLDER);
+  const incomeTaxRates = useParameterFolder(country, country === 'uk' ? UK_INCOME_TAX_RATES : null);
+  const firstItems = useMemo(() => {
+    if (country !== 'uk') return root.items;
+    if (!root.items || !incomeTaxRates.items) return null;
+    return [...root.items, ...incomeTaxRates.items.filter(({ parameter }) => parameter === SCOTTISH_INCOME_TAX)];
+  }, [country, root.items, incomeTaxRates.items]);
+  const retryFirstView = () => {
+    if (root.error !== null) root.retry();
+    if (incomeTaxRates.error !== null) incomeTaxRates.retry();
+  };
+  const levelItems = (level: Level) =>
+    (firstItems ?? []).filter(({ parameter }) => getLevel(parameter, country) === level);
 
-  // Filtered list
-  const filtered = useMemo(() => {
-    let result: ParameterLeaf[] = allParameters;
+  // The UK's Scottish income tax rates, in HMRC's income tax rates folder, belong to Devolved,
+  // so HMRC's folders around them leave their logical parameters out, as before.
+  const scottishIncomeTax = country === 'uk'
+    ? firstItems?.find((item): item is ParameterNode => isFolder(item) && item.parameter === SCOTTISH_INCOME_TAX)
+    : undefined;
+  const countBelow: CountBelow = (counted) => {
+    if (!scottishIncomeTax || !SCOTTISH_INCOME_TAX.startsWith(`${counted.parameter}.`)) return counted.logicalParameterCount;
+    if (counted.logicalParameterCount === null || scottishIncomeTax.logicalParameterCount === null) return null;
+    return counted.logicalParameterCount - scottishIncomeTax.logicalParameterCount;
+  };
 
-    if (debouncedSearch) {
-      const words = debouncedSearch.toLowerCase().split(/\s+/).filter(Boolean);
-      result = result.filter((p) => {
-        const haystack = [p.parameter, p.label, p.description || '', p.unit || ''].join(' ').toLowerCase();
-        return words.every((w) => haystack.includes(w));
-      });
-    }
+  // Active level: its groups, from the folder that holds the level where there is one
+  const activeLevelItems = activeLevel && !isSearching ? levelItems(activeLevel) : [];
+  const levelFolder = useParameterFolder(country, activeLevelItems.find(isLevelFolder)?.parameter ?? null);
+  const groups = activeLevel
+    ? groupItems(
+      activeLevelItems.flatMap((item) => isLevelFolder(item) ? levelFolder.items ?? [] : [item]),
+      activeLevel, country,
+    )
+    : [];
 
-    if (activeLevel) result = result.filter((p) => getLevel(p.parameter, country) === activeLevel);
+  // Active group: its folder, or the items it lists
+  const group = groups.find(({ key }) => key === activeGroup);
+  const rootFolder = group ? groupFolder(group.items) : null;
+  // A state with one locality still names it, so a state's folder is never skipped.
+  const skippable = rootFolder && activeLevel !== 'local' ? [rootFolder, ...openedFolders] : openedFolders;
+  const shown = useShownFolders(country, skippable, keptFolders);
+  const shownFolders = shown.folders;
+  const currentFolder = activeLevel === 'local' && openedFolders.length === 0 ? rootFolder : shownFolders.at(-1);
+  const folder = useParameterFolder(country, currentFolder?.parameter ?? null);
+  // A folder lists only the items of the level it was opened under, as search does: the UK
+  // Scottish income tax rates sit in HMRC's income tax rates folder but belong to Devolved.
+  const items = !shown.settled ? null : currentFolder
+    ? folder.items?.filter(({ parameter }) => getLevel(parameter, country) === activeLevel) ?? null
+    : group?.items ?? null;
+  // An opened folder's own count is exact; a group without a folder adds up its items.
+  const itemsSummary = items && contentsSummary({
+    ...countContents(items, countBelow),
+    ...(currentFolder ? { total: countBelow(currentFolder) } : {}),
+  }, country);
+  const levelTotal = countContents(groups.flatMap(({ items: grouped }) => grouped), countBelow).total;
 
-    return result;
-  }, [allParameters, debouncedSearch, activeLevel, country]);
-
-  // Sub-groups for the active level
-  const subGroups = useMemo(() => {
-    if (!activeLevel) return [];
-    const map = new Map<string, ParameterLeaf[]>();
-    for (const p of filtered) {
-      const key = getSubGroup(p.parameter, country);
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(p);
-    }
-    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [filtered, activeLevel, country]);
-
-  // Parameters in active sub-group
-  const subGroupParams = useMemo(() => {
-    if (!activeSubGroup) return [];
-    const entry = subGroups.find(([k]) => k === activeSubGroup);
-    return entry ? entry[1] : [];
-  }, [subGroups, activeSubGroup]);
-
-  // Parameter groups within the active sub-group
-  const parameterGroups = useMemo(() => {
-    if (!activeSubGroup) return [];
-    const map = new Map<string, ParameterLeaf[]>();
-    for (const p of subGroupParams) {
-      const key = getParameterGroup(p.parameter);
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(p);
-    }
-    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [subGroupParams, activeSubGroup]);
-
-  // Root folder prefix: common prefix of all groups, auto-collapsed
-  const rootFolderPrefix = useMemo(() => {
-    if (parameterGroups.length === 0) return '';
-    const prefix = commonPrefix(parameterGroups.map(([k]) => k));
-    return autoCollapseFolder(parameterGroups, prefix);
-  }, [parameterGroups]);
-
-  // Current folder: last in stack, or root
-  const currentFolder = folderStack.length > 0 ? folderStack[folderStack.length - 1] : rootFolderPrefix;
-
-  // Folder contents at current level
-  const folderContents = useMemo(() => {
-    if (!currentFolder) {
-      // UK groups such as Unclassified can span unrelated roots.
-      return { folders: [], directGroups: country === 'uk' ? parameterGroups : [] };
-    }
-    return getFolderContents(parameterGroups, currentFolder);
-  }, [parameterGroups, currentFolder, country]);
-
-  // Parameters in active group
-  const activeGroupParams = useMemo(() => {
-    if (!activeGroup) return [];
-    const entry = parameterGroups.find(([k]) => k === activeGroup);
-    return entry ? entry[1] : [];
-  }, [parameterGroups, activeGroup]);
-
-  // Reset folder stack when sub-group changes
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- reset navigation when sub-group changes
-  useEffect(() => { setFolderStack([]); setActiveGroup(null); setSelectedParam(null); }, [activeSubGroup]);
-
-  // Reset on filter changes
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- reset pagination when filters change
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [debouncedSearch, activeLevel, activeSubGroup, activeGroup]);
-
-  // A UK level change can restore the scroll target without changing the result count.
-  const observeSearch = isSearching && (country !== 'uk' || visibleCount < filtered.length);
-  useEffect(() => {
-    if (!observeSearch) return;
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filtered.length));
-        }
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [filtered.length, observeSearch]);
-
-  const handleSelect = useCallback((name: string) => {
-    setSelectedParam((prev) => (prev === name ? null : name));
-  }, []);
-
-  const visibleFlat = filtered.slice(0, visibleCount);
+  const handleSelect = (name: string) => {
+    setSelectedParam((previous) => (previous === name ? null : name));
+  };
 
   // Navigation helpers
-  const handleSearchLevelChange = (level: Level | null) => {
+  const openLevel = (level: Level | null) => {
     setActiveLevel(level);
-    if (country === 'uk' && level !== activeLevel) {
-      // Reset before rendering so the new results keep their scroll sentinel.
-      setVisibleCount(PAGE_SIZE);
-      setActiveSubGroup(null);
-      setFolderStack([]);
-      setActiveGroup(null);
-      setSelectedParam(null);
-    }
+    setActiveGroup(null);
+    setOpenedFolders([]);
+    setKeptFolders([]);
+    setSelectedParam(null);
+  };
+
+  const openGroup = (key: string) => {
+    const opened = groups.find((candidate) => candidate.key === key);
+    const onlyItem = opened?.items.length === 1 ? opened.items[0] : null;
+    setActiveGroup(key);
+    setOpenedFolders([]);
+    setKeptFolders([]);
+    setSelectedParam(onlyItem && isParameter(onlyItem) ? onlyItem.parameter : null);
+  };
+
+  const showFolders = (folders: ParameterNode[]) => {
+    setOpenedFolders(folders);
+    setSelectedParam(null);
   };
 
   const goBack = () => {
-    if (activeGroup) {
-      setActiveGroup(null);
-      setSelectedParam(null);
-    } else if (folderStack.length > 0) {
-      setFolderStack((prev) => prev.slice(0, -1));
-    } else if (activeSubGroup) {
-      setActiveSubGroup(null);
-      setSelectedParam(null);
-    } else {
-      setActiveLevel(null);
-      setSelectedParam(null);
-    }
+    if (openedFolders.length > 0) showFolders(openedFolders.slice(0, -1));
+    else openLevel(activeGroup ? activeLevel : null);
   };
-
-  const handleFolderSelect = (fullPath: string) => {
-    const collapsed = autoCollapseFolder(parameterGroups, fullPath);
-    setFolderStack((prev) => [...prev, collapsed]);
-  };
-
-  const handleGroupSelect = (key: string) => {
-    const entry = parameterGroups.find(([k]) => k === key);
-    if (entry && entry[1].length === 1) {
-      setActiveGroup(key);
-      setSelectedParam(entry[1][0].parameter);
-    } else {
-      setActiveGroup(key);
-      setSelectedParam(null);
-    }
-  };
-
-  // Breadcrumb: each entry has a label and navigation action
-  const breadcrumbItems = useMemo(() => {
-    const items: { label: string; onClick: () => void }[] = [];
-
-    if (activeLevel) {
-      items.push({
-        label: levelConfig(activeLevel, country, 'parameters').label,
-        onClick: () => { setActiveLevel(activeLevel); setActiveSubGroup(null); setFolderStack([]); setActiveGroup(null); setSelectedParam(null); },
-      });
-    }
-    if (activeSubGroup && activeLevel) {
-      items.push({
-        label: getSubGroupLabel(activeSubGroup, activeLevel, country, 'parameters'),
-        onClick: () => { setFolderStack([]); setActiveGroup(null); setSelectedParam(null); },
-      });
-    }
-    for (let i = 0; i < folderStack.length; i++) {
-      const stackIndex = i;
-      items.push({
-        label: getFolderLabel(folderStack[i], country, parameters[folderStack[i]]?.label),
-        onClick: () => { setFolderStack((prev) => prev.slice(0, stackIndex + 1)); setActiveGroup(null); setSelectedParam(null); },
-      });
-    }
-    if (activeGroup) {
-      items.push({
-        label: getGroupLabel(activeGroup, parameters, country),
-        onClick: () => {},
-      });
-    }
-    return items;
-  }, [activeLevel, activeSubGroup, folderStack, activeGroup, parameters, country]);
 
   const activeConfig = activeLevel && levelConfig(activeLevel, country, 'parameters');
+  // A locality keeps its own name, as when each locality was its own group, though its only
+  // folder is skipped; any other opened folder is named after the folder shown for it.
+  const openedLabels = shownFolders.slice(shownFolders.length - openedFolders.length)
+    .map((shownFolder, index) =>
+      folderLabel(activeLevel === 'local' && index === 0 ? openedFolders[0] : shownFolder, country));
 
-  // Current heading label
-  const currentHeadingLabel = activeGroup
-    ? getGroupLabel(activeGroup, parameters, country)
-    : folderStack.length > 0
-      ? getFolderLabel(currentFolder, country, parameters[currentFolder]?.label)
-      : activeSubGroup && activeLevel
-        ? getSubGroupLabel(activeSubGroup, activeLevel, country, 'parameters')
-        : '';
+  // Breadcrumb: each entry has a label and navigation action
+  const breadcrumbItems = [
+    ...(activeConfig ? [{ label: activeConfig.label, onClick: () => openLevel(activeLevel) }] : []),
+    ...(group ? [{ label: group.label, onClick: () => showFolders([]) }] : []),
+    ...openedLabels.map((label, index) => ({
+      label, onClick: () => showFolders(openedFolders.slice(0, index + 1)),
+    })),
+  ];
 
   return (
     <div>
@@ -810,7 +670,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               return (
                 <button
                   key={level ?? 'all'}
-                  onClick={() => handleSearchLevelChange(level)}
+                  onClick={() => { if (level !== activeLevel) openLevel(level); }}
                   className="tw:cursor-pointer"
                   style={{
                     padding: `${spacing.xs} ${spacing.md}`,
@@ -828,50 +688,44 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               );
             })}
           </div>
-          <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-            {formatCount(countUniqueGroups(filtered), 'parameter')}
-          </span>
+          {results && (
+            <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
+              {formatCount(countLogicalParameters(results.map(({ parameter }) => parameter)), 'parameter')}
+            </span>
+          )}
         </div>
       )}
 
       {/* ─── View: Search results (flat) ─── */}
-      {isSearching && (
-        <>
-          <div className="tw:flex tw:flex-col" style={{ gap: spacing.sm }}>
-            {visibleFlat.map((p) => (
-              <div key={p.parameter}>
-                <ParameterCard parameter={p} country={country} isSelected={selectedParam === p.parameter} onClick={() => handleSelect(p.parameter)} />
-                <AnimatePresence>
-                  {selectedParam === p.parameter && (
-                    <ParameterDetail parameter={p} country={country} />
-                  )}
-                </AnimatePresence>
-              </div>
-            ))}
-          </div>
-          {visibleCount < filtered.length && <div ref={sentinelRef} style={{ height: '1px' }} />}
-          {filtered.length === 0 && (
-            <div style={{ textAlign: 'center', padding: spacing['4xl'], color: colors.text.tertiary, fontSize: typography.fontSize.sm }}>
-              No parameters match your search.
-            </div>
-          )}
-        </>
-      )}
+      {isSearching && (results ? (
+        <SearchResults
+          key={`${activeLevel ?? 'all'}:${debouncedSearch}`}
+          parameters={results}
+          country={country}
+          selectedParam={selectedParam}
+          onSelect={handleSelect}
+        />
+      ) : (
+        <ReadStatus error={found.error} onRetry={found.retry} />
+      ))}
 
       {/* ─── View: Level overview cards (default) ─── */}
-      {!isSearching && !activeLevel && (
+      {!isSearching && !firstItems && (
+        <ReadStatus error={root.error ?? incomeTaxRates.error} onRetry={retryFirstView} />
+      )}
+      {!isSearching && firstItems && !activeLevel && (
         <div
           className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
           style={{ gap: spacing.lg }}
         >
           {levelsFor(country).map((level) => {
             const config = levelConfig(level, country, 'parameters');
-            const count = levelCounts[level];
-            if (!count) return null;
+            const count = countContents(levelItems(level), countBelow).total;
+            if (count === 0) return null;
             return (
               <motion.button
                 key={level}
-                onClick={() => { setActiveLevel(level); setActiveSubGroup(null); setActiveGroup(null); setFolderStack([]); }}
+                onClick={() => openLevel(level)}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: config.order * 0.05 }}
@@ -904,7 +758,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
                   color: colors.text.primary,
                   marginBottom: spacing.xs,
                 }}>
-                  {count.toLocaleString()}
+                  {count?.toLocaleString()}
                 </div>
                 <div style={{
                   fontSize: typography.fontSize.xs,
@@ -920,7 +774,7 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
       )}
 
       {/* ─── View: Drilled into a level ─── */}
-      {!isSearching && activeLevel && activeConfig && !activeSubGroup && (
+      {!isSearching && firstItems && activeLevel && activeConfig && !group && (
         <div>
           <BreadcrumbNav items={breadcrumbItems} onBack={goBack} />
 
@@ -933,31 +787,37 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
             }}>
               {activeConfig.label}
             </h2>
-            <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {levelSummary(countUniqueGroups(filtered), 'parameter', subGroups.length, country)}
-            </span>
+            {groups.length > 0 && levelTotal !== null && (
+              <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
+                {levelSummary(levelTotal, 'parameter', groups.length, country)}
+              </span>
+            )}
           </div>
 
-          {activeLevel === 'state' ? (
+          {activeLevelItems.some(isLevelFolder) && !levelFolder.items ? (
+            <ReadStatus error={levelFolder.error} onRetry={levelFolder.retry} />
+          ) : activeLevel === 'state' ? (
             <StateTileGrid
-              subGroups={subGroups}
+              groups={groups}
               levelColor={activeConfig.color}
-              onSelect={setActiveSubGroup}
+              countBelow={countBelow}
+              onSelect={openGroup}
             />
           ) : (
-            <SubGroupCardGrid
-              subGroups={subGroups}
+            <GroupCardGrid
+              groups={groups}
               level={activeLevel}
               country={country}
               levelColor={activeConfig.color}
-              onSelect={setActiveSubGroup}
+              countBelow={countBelow}
+              onSelect={openGroup}
             />
           )}
         </div>
       )}
 
-      {/* ─── View: Folder navigation (sub-group drill-in) ─── */}
-      {!isSearching && activeConfig && activeSubGroup && !activeGroup && (
+      {/* ─── View: Folder navigation (group drill-in) ─── */}
+      {!isSearching && activeConfig && group && (
         <div>
           <BreadcrumbNav items={breadcrumbItems} onBack={goBack} />
 
@@ -968,62 +828,42 @@ export default function ParameterExplorer({ parameters, country }: ParameterExpl
               color: activeConfig.color,
               margin: 0,
             }}>
-              {currentHeadingLabel}
+              {openedLabels.at(-1) ?? group.label}
             </h2>
-            <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {folderSummary(folderContents, country)}
-            </span>
-          </div>
-
-          <FolderContentsGrid
-            key={country === 'uk' ? currentFolder : undefined}
-            country={country}
-            folders={folderContents.folders}
-            directGroups={folderContents.directGroups}
-            levelColor={activeConfig.color}
-            allParameters={parameters}
-            onFolderSelect={handleFolderSelect}
-            onGroupSelect={handleGroupSelect}
-          />
-        </div>
-      )}
-
-      {/* ─── View: Drilled into a parameter group (leaf list) ─── */}
-      {!isSearching && activeConfig && activeSubGroup && activeGroup && (
-        <div>
-          <BreadcrumbNav items={breadcrumbItems} onBack={goBack} />
-
-          <div style={{ marginBottom: spacing.xl }}>
-            <h2 style={{
-              fontSize: typography.fontSize['2xl'],
-              fontWeight: typography.fontWeight.bold,
-              color: activeConfig.color,
-              margin: 0,
-            }}>
-              {getGroupLabel(activeGroup, parameters, country)}
-            </h2>
-            {getGroupDescription(activeGroup, parameters) && (
+            {openedFolders.length > 0 && currentFolder?.description && (
               <p style={{
                 fontSize: typography.fontSize.sm,
                 color: colors.text.secondary,
                 margin: `${spacing.xs} 0 0`,
                 lineHeight: 1.5,
               }}>
-                {getGroupDescription(activeGroup, parameters)}
+                {currentFolder.description}
               </p>
             )}
-            <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-              {country === 'uk' ? formatCount(activeGroupParams.length, 'value')
-                : `${activeGroupParams.length} parameter${activeGroupParams.length === 1 ? '' : 's'}`}
-            </span>
+            {itemsSummary && (
+              <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
+                {itemsSummary}
+              </span>
+            )}
           </div>
 
-          <ParameterList
-            params={activeGroupParams}
-            country={country}
-            selectedParam={selectedParam}
-            onSelect={handleSelect}
-          />
+          {items ? (
+            <FolderContents
+              key={currentFolder?.parameter ?? group.key}
+              country={country}
+              items={items}
+              levelColor={activeConfig.color}
+              countBelow={countBelow}
+              selectedParam={selectedParam}
+              onFolderSelect={(opened) => {
+                if (currentFolder) setKeptFolders((kept) => [...kept, currentFolder.parameter]);
+                showFolders([...openedFolders, opened]);
+              }}
+              onParamSelect={handleSelect}
+            />
+          ) : (
+            <ReadStatus error={folder.error} onRetry={folder.retry} />
+          )}
         </div>
       )}
     </div>
