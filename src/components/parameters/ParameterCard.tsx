@@ -9,9 +9,22 @@ interface ParameterCardProps {
   onClick: () => void;
 }
 
+/** Today where the visitor is, written like the dates that values start on: "2026-12-23". */
+function today(): string {
+  const now = new Date();
+  const twoDigits = (part: number) => String(part).padStart(2, '0');
+  return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;
+}
+
+/**
+ * The value in force today. The values also hold laws that start later and
+ * projections, up to 2100 in the US, so the latest one is often years away.
+ */
 function getCurrentValue(param: ParameterLeaf): { text: string; isList: boolean; count: number } {
-  const entries = Object.entries(param.values ?? {}).sort(([a], [b]) => b.localeCompare(a));
-  const val = entries[0]?.[1] ?? null;
+  const values = param.values ?? {};
+  const now = today();
+  const startDate = Object.keys(values).filter((date) => date <= now).sort().at(-1);
+  const val = startDate === undefined ? null : values[startDate];
   if (val === null) return { text: '—', isList: false, count: 0 };
   // Handle arrays (list-type parameters)
   if (Array.isArray(val)) {
