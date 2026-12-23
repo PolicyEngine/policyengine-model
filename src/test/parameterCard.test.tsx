@@ -16,7 +16,10 @@ describe("The value in a parameter's row", () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 23, 12));
   });
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
 
   it('is the one in force today, not a later or projected one', () => {
     expect(renderRow({ '2025-01-01': 2000, '2026-01-01': 2200, '2027-01-01': 2300, '2100-01-01': 9600 }))
@@ -25,6 +28,13 @@ describe("The value in a parameter's row", () => {
 
   it('changes on the day that a value starts', () => {
     expect(renderRow({ '2026-01-01': 100, '2026-12-23': 200, '2026-12-24': 300 })).toHaveTextContent(/^200$/);
+  });
+
+  it('goes by the date where the visitor is', () => {
+    // In Auckland it is already 5 January.
+    vi.stubEnv('TZ', 'Pacific/Auckland');
+    vi.setSystemTime(new Date('2027-01-04T12:00:00Z'));
+    expect(renderRow({ '2027-01-04': 100, '2027-01-05': 200, '2027-01-06': 300 })).toHaveTextContent(/^200$/);
   });
 
   it('is found by date, whatever order the values are in', () => {
