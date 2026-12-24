@@ -295,6 +295,20 @@ def test_rejects_unknown_value_operation_and_uprating_index():
         run(national, national)
 
 
+@pytest.mark.parametrize(
+    "uprating_index",
+    [
+        "policyengine_uk_parameter:gov.hmrc.national_insurance.class_1.rates.employer",
+        "policyengine_uk_parameter:gov.hmrc.national_insurance.class_1.employer_scale[1].rate",
+    ],
+)
+def test_labels_the_employer_rate_index_under_both_names(uprating_index):
+    national = [ledger_target(uprating_factor="1.05", uprating_index=uprating_index)]
+    output, _unused = run(national, national)
+    (row,) = output["rows"]
+    assert row["notes"] == ["Uprated with the employer National Insurance rate (policyengine-uk)"]
+
+
 def test_rejects_breakdowns_without_a_name(monkeypatch):
     monkeypatch.setitem(LABELS, "ledger|obr.income_tax|new_dimension", {"label": "Income Tax receipts"})
     national = [
