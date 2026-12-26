@@ -198,7 +198,9 @@ UPRATING_INDICES = {
     "policyengine_uk.household_interest_income_to_dataset_year_then_per_capita_gdp": "policyengine-uk’s household interest income index, then OBR per-capita GDP",
     "policyengine_uk_parameter:gov.economic_assumptions.indices.obr.per_capita.gdp": "OBR per-capita GDP (policyengine-uk)",
     "policyengine_uk_parameter:gov.dwp.state_pension.new_state_pension.amount": "the new State Pension rate (policyengine-uk)",
+    # Releases built before Microcosm's rename to employer_scale[1].rate carry rates.employer.
     "policyengine_uk_parameter:gov.hmrc.national_insurance.class_1.rates.employer": "the employer National Insurance rate (policyengine-uk)",
+    "policyengine_uk_parameter:gov.hmrc.national_insurance.class_1.employer_scale[1].rate": "the employer National Insurance rate (policyengine-uk)",
     "dft.bus01.stage_pricing_year": "DfT bus statistics (BUS01)",
     "dft.local_bus_fares_index": "the DfT local bus fares index",
 }
