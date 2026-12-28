@@ -96,8 +96,11 @@ function nextPart(path: string, folder: string): string | null {
 /**
  * The items directly inside a folder of dynamics. Folders are worked out from
  * the dynamics' names, because GET /v2/parameters/children leaves them out.
+ * Their labels and descriptions come with the dynamics.
  */
-export function dynamicChildren({ parameters, node_labels }: CatalogDynamicParameters, folder: string): Parameter[] {
+export function dynamicChildren(
+  { parameters, node_labels, node_descriptions }: CatalogDynamicParameters, folder: string,
+): Parameter[] {
   const items = new Map<string, Parameter>();
   for (const dynamic of parameters) {
     const part = nextPart(dynamic.name, folder);
@@ -109,7 +112,7 @@ export function dynamicChildren({ parameters, node_labels }: CatalogDynamicParam
       .filter((name) => nextPart(name, path) && isShown({ parameter: name }));
     items.set(path, partsInside.size
       ? {
-        type: 'parameterNode', parameter: path, label, description: null,
+        type: 'parameterNode', parameter: path, label, description: node_descriptions[path] ?? null,
         childCount: partsInside.size, logicalParameterCount: countFolder(path, namesInside),
       }
       : { ...dynamicLeaf(dynamic), label: capitalized(dynamic.label ?? pathWords(path)) });
