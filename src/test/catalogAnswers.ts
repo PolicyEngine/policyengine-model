@@ -142,6 +142,7 @@ export function serveCatalog(stored: StoredCatalog) {
       policyengine_version: VERSION, catalog_format: 2,
       parameters: names.filter(isDynamic).map(record),
       node_labels: Object.fromEntries(Object.entries(folders).map(([path, { label }]) => [path, label ?? null])),
+      node_descriptions: Object.fromEntries(Object.entries(folders).map(([path, { description }]) => [path, description ?? null])),
     }),
     [ROUTES.searchFile]: (query) => {
       const listed = names.filter((name) => !isDynamic(name));

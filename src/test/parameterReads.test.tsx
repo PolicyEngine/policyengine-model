@@ -170,6 +170,29 @@ describe('What the parameter explorer reads', () => {
     expect(catalog.foldersRead()).not.toContain('gov.dynamic');
   });
 
+  it("shows a dynamics folder's description on its card, as a policy folder's", async () => {
+    const deductions = 'gov.simulation.uc_deductions';
+    await renderParameterExplorer('uk', {
+      folders: {
+        [`${deductions}.type_combination`]: { label: 'Type combinations', description: 'Share of households with each combination.' },
+        [`${deductions}.region_incidence_factor`]: { label: 'Regional factors' },
+      },
+      parameters: {
+        [`${deductions}.type_combination.ADVANCE`]: {}, [`${deductions}.type_combination.OTHER`]: {},
+        [`${deductions}.region_incidence_factor.LONDON`]: {}, [`${deductions}.region_incidence_factor.WALES`]: {},
+        'gov.simulation.price_base_year': {},
+      },
+    });
+    click(await screen.findByText('Assumptions and settings'));
+    click(screen.getByText('Simulation settings'));
+    click(await screen.findByText('Universal Credit deductions'));
+    await screen.findByText('Type combinations');
+    const textsOn = (label: string) => [...cardOf(label).querySelectorAll('div')]
+      .filter(({ childElementCount }) => childElementCount === 0).map(({ textContent }) => textContent);
+    expect(textsOn('Type combinations')).toEqual(['Type combinations', 'Share of households with each combination.']);
+    expect(textsOn('Regional factors')).toEqual(['Regional factors']);
+  });
+
   it('shows an error for a folder that fails, and reads it again on request', async () => {
     const catalog = await renderParameterExplorer('us', US_CATALOG);
     click(await screen.findByText('Federal'));
