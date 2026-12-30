@@ -48,9 +48,9 @@ models:
       - label: PolicyEngine on PyPI
         url: https://pypi.org/project/policyengine-us/
         kind: other
-      - label: Ghenis & Woodruff — PolicyEngine paper (J. Open Source Software)
-        url: https://joss.theoj.org/papers/10.21105/joss.04494
-        kind: academic
+      - label: OpenFisca community — list of country models (PolicyEngine ancestry)
+        url: https://openfisca.org/en/about
+        kind: civilsociety
 
   - id: trim3
     name: TRIM3
@@ -478,9 +478,6 @@ models:
       - label: PolicyEngine UK on PyPI
         url: https://pypi.org/project/policyengine-uk/
         kind: other
-      - label: Ghenis & Woodruff — PolicyEngine paper (J. Open Source Software)
-        url: https://joss.theoj.org/papers/10.21105/joss.04494
-        kind: academic
       - label: Nuffield Foundation — Modelling the UK tax-benefit
           system with PolicyEngine
         url: https://www.nuffieldfoundation.org/project/enhancing-localising-and-democratising-tax-benefit-policy-analysis
