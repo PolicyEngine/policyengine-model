@@ -62,10 +62,6 @@ transparency:
         url: https://github.com/PolicyEngine/policyengine-us/issues
         kind: self
         supports: [issueTrackerPublic]
-      - label: Ghenis & Woodruff — PolicyEngine open-source paper (JOSS)
-        url: https://joss.theoj.org/papers/10.21105/joss.04494
-        kind: academic
-        supports: [codePublic, codeLicense, documentationPublic, reproducibleBuilds]
       - label: OpenFisca community — list of country models (PolicyEngine ancestry)
         url: https://openfisca.org/en/about
         kind: civilsociety
@@ -435,10 +431,6 @@ transparency:
         url: https://beta.ukdataservice.ac.uk/datacatalogue/series/series?id=200017
         kind: government
         supports: [datasetPublic]
-      - label: Ghenis & Woodruff — PolicyEngine open-source paper (JOSS)
-        url: https://joss.theoj.org/papers/10.21105/joss.04494
-        kind: academic
-        supports: [codePublic, codeLicense, documentationPublic, reproducibleBuilds]
       - label: OpenFisca community — PolicyEngine listed as country model
         url: https://openfisca.org/en/about
         kind: civilsociety
