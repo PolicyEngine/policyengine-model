@@ -48,6 +48,9 @@ models:
       - label: PolicyEngine on PyPI
         url: https://pypi.org/project/policyengine-us/
         kind: other
+      - label: OpenFisca community — list of country models (PolicyEngine ancestry)
+        url: https://openfisca.org/en/about
+        kind: civilsociety
 
   - id: trim3
     name: TRIM3
