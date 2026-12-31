@@ -11,6 +11,7 @@ import { gunzipSync } from 'node:zlib';
 import { createPolicyEngineApiClient } from '@policyengine/api-client';
 import yaml from 'js-yaml';
 import { parse } from 'smol-toml';
+import { fetchReleasedProgramsYaml } from './released-programs.js';
 import { extractVariableModules } from './variable-modules.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -108,6 +109,17 @@ export async function fetchRegistrySnapshot(country, source, {
     else logger.warn(`  ${country}: production API did not return a version`);
   } catch (error) {
     logger.warn(`  ${country}: could not read production API version — ${error.message}`);
+  }
+
+  // The registry of the release the calculator runs. The coverage page lists
+  // this one and marks what the default branch has added since.
+  if (snapshot.apiVersion) {
+    try {
+      const { text, releasedAt } = await fetchReleasedProgramsYaml(country, snapshot.apiVersion, fetchImpl);
+      snapshot.live = { version: snapshot.apiVersion, releasedAt, programs: parseProgramsYaml(text) };
+    } catch (error) {
+      logger.warn(`  ${country}: could not read the released registry — ${error.message}`);
+    }
   }
   return snapshot;
 }

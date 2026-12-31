@@ -1,0 +1,26 @@
+/**
+ * Stops the build when a documentation page would have no current list to
+ * show. Vercel then keeps serving the previous deployment.
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export function docsDataProblems(directory) {
+  return ['us', 'uk'].flatMap(country => {
+    try {
+      const { live, version, programs } = JSON.parse(readFileSync(join(directory, `programs-${country}.json`), 'utf8'));
+      if (!live?.version || !live.programs?.length) return [`${country}: no program list for the release the calculator runs`];
+      if (!version || !programs?.length) return [`${country}: no program list for the newest release`];
+      return [];
+    } catch (error) {
+      return [`${country}: ${error.message}`];
+    }
+  });
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const problems = docsDataProblems(join(dirname(fileURLToPath(import.meta.url)), '..', 'public'));
+  for (const problem of problems) console.error(problem);
+  if (problems.length) process.exit(1);
+}

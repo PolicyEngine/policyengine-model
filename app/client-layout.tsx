@@ -118,7 +118,7 @@ export default function ClientLayout({
       <AppShell country={country}>
         {children}
       </AppShell>
-      <CompareDrawer peers={peers} hostName={hostName} />
+      {searchParams.has('compare') && <CompareDrawer peers={peers} hostName={hostName} />}
     </CountryContext>
   );
 }

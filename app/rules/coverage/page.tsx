@@ -1,22 +1,28 @@
-import CoverageTrackerPage from '../../../src/views/rules/CoverageTrackerPage';
+import type { Metadata } from 'next';
+import CoverageView from '../../../src/views/rules/CoverageView';
+import { loadCoverage } from '../../../src/data/coverage.server';
+import { docMetadata } from '../../../src/data/docMetadata';
 import CoverageMatrix from '../../../src/components/comparison/CoverageMatrix';
 import PageHeader from '../../../src/components/layout/PageHeader';
 import { loadComparisonData } from '../../../src/data/comparisons';
 import { detectComparePeers } from '../../../src/components/comparison/detectComparePeers';
 
+type Search = Promise<{ compare?: string | string[]; country?: string | string[] }>;
+
+export function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  return docMetadata('coverage', searchParams);
+}
+
 /**
- * Coverage route — branches on `?compare=`. Empty (PE-only) renders the
- * existing client `CoverageTrackerPage` unchanged; non-empty renders
- * the `CoverageMatrix` filtered to the host PE model plus selected
- * peers, preserving host-first row order.
+ * Coverage route — branches on `?compare=`. Empty (PE-only) lists what the
+ * calculator covers, in the server's HTML; non-empty renders the
+ * `CoverageMatrix` filtered to the host PE model plus selected peers,
+ * preserving host-first row order.
  */
 export default async function CoverageRoute({
   searchParams,
 }: {
-  searchParams: Promise<{
-    compare?: string | string[];
-    country?: string | string[];
-  }>;
+  searchParams: Search;
 }) {
   const sp = await searchParams;
   const { country, host, parsed } = await detectComparePeers(
@@ -25,7 +31,7 @@ export default async function CoverageRoute({
   );
 
   if (!parsed.compareMode) {
-    return <CoverageTrackerPage country={country} />;
+    return <CoverageView country={country} coverage={loadCoverage(country)} />;
   }
 
   const data = loadComparisonData();

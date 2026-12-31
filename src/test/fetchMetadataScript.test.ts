@@ -80,6 +80,31 @@ function dashboardAnswer(result: unknown) {
   return { status: 'ok', message: null, result };
 }
 
+/** One file in a tar, padded to whole blocks, followed by the end marker. */
+function sourcePackage(name: string, text: string) {
+  const header = Buffer.alloc(512);
+  header.write(name, 0);
+  header.write(Buffer.byteLength(text).toString(8).padStart(11, '0'), 124);
+  header.write('0', 156);
+  const body = Buffer.alloc(Math.ceil(Buffer.byteLength(text) / 512) * 512);
+  body.write(text);
+  return gzipSync(Buffer.concat([header, body, Buffer.alloc(1024)]));
+}
+
+/** The released package on PyPI that the calculator runs. */
+function pypiRoutes(country: 'us' | 'uk', version: string, text = registry) {
+  const url = `https://files.pythonhosted.org/policyengine_${country}-${version}.tar.gz`;
+  return {
+    [`https://pypi.org/pypi/policyengine-${country}/${version}/json`]: {
+      urls: [
+        { packagetype: 'bdist_wheel', url: 'https://files.pythonhosted.org/other.whl' },
+        { packagetype: 'sdist', url, upload_time_iso_8601: '2026-09-01T10:00:00Z' },
+      ],
+    },
+    [url]: new Response(sourcePackage(`policyengine_${country}-${version}/policyengine_${country}/programs.yaml`, text)),
+  };
+}
+
 function metadataRoutes(country: 'us' | 'uk') {
   const repo = `PolicyEngine/policyengine-${country}`;
   const rawRoot = `https://raw.githubusercontent.com/${repo}/${commit}`;
@@ -195,6 +220,7 @@ version = "3"`;
       [`${rawRoot}/policyengine_us/programs.yaml`]: registry,
       [`${rawRoot}/pyproject.toml`]: '[project]\nversion = "1.823.4"',
       [dashboardMetadataUrl('us')]: dashboardAnswer({ version: '1.764.6' }),
+      ...pypiRoutes('us', '1.764.6', 'programs:\n  - id: snap\n    name: SNAP\n    status: complete\n'),
     });
 
     await expect(fetchRegistrySnapshot('us', source, {
@@ -202,8 +228,13 @@ version = "3"`;
     })).resolves.toEqual({
       source: { ...source, fetchedAt: '2026-09-08T12:00:00.000Z' },
       version: '1.823.4', apiVersion: '1.764.6', programs: parseProgramsYaml(registry),
+      live: {
+        version: '1.764.6',
+        releasedAt: '2026-09-01T10:00:00Z',
+        programs: [{ id: 'snap', name: 'SNAP', status: 'complete' }],
+      },
     });
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
   });
 
   it('names itself in the User-Agent of its dashboard API read and keeps the client\'s Accept header', async () => {
@@ -285,7 +316,10 @@ version = "3"`;
 
   it('writes only the UK module map without contacting the Public API', async () => {
     const outputDir = outputDirectory();
-    const fetchImpl = mockFetch({ ...metadataRoutes('us'), ...ukReleaseRoutes() });
+    const fetchImpl = mockFetch({
+      ...metadataRoutes('us'), ...ukReleaseRoutes(),
+      ...pypiRoutes('us', '1.764.6'), ...pypiRoutes('uk', '2.179.2'),
+    });
     await fetchMetadataFiles({ outputDir, fetchImpl, logger });
 
     const urls = requestedUrls(fetchImpl);

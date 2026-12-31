@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
     process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : undefined,
+  // The coverage page reads the saved registries when it renders.
+  outputFileTracingIncludes: {
+    "/rules/coverage": ["./public/programs-*.json"],
+  },
   turbopack: {
     root: process.cwd(),
   },

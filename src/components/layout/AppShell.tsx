@@ -32,7 +32,7 @@ export default function AppShell({ children, country }: AppShellProps) {
               className="tw:fixed tw:inset-0 tw:bg-black/30 tw:z-40"
             />
             <div className="tw:fixed tw:top-0 tw:left-0 tw:z-50">
-              <Sidebar country={country} onClose={() => setMobileMenuOpen(false)} />
+              <Sidebar onClose={() => setMobileMenuOpen(false)} />
             </div>
           </>
         )}
@@ -48,7 +48,7 @@ export default function AppShell({ children, country }: AppShellProps) {
     <div className="tw:min-h-screen tw:flex tw:flex-col">
       <PEHeader country={country} />
       <div className="tw:flex tw:flex-1">
-        <Sidebar country={country} />
+        <Sidebar />
         <div className="tw:flex-1 tw:flex tw:flex-col">
           <main className="tw:flex-1 tw:max-w-[1200px] tw:w-full tw:mx-auto tw:px-6 tw:py-12">
             {children}

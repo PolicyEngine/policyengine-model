@@ -1,0 +1,100 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { docsDataProblems } from '../../scripts/check-docs-data.js';
+import { buildCoverageRows, countLabels, placeIn } from '../data/coverage';
+import { loadCoverage } from '../data/coverage.server';
+import type { Program } from '../types/Program';
+import CoverageView from '../views/rules/CoverageView';
+
+const program = (fields: Partial<Program> & Pick<Program, 'id' | 'status'>): Program => ({
+  name: fields.id, fullName: fields.id, category: 'Benefits', agency: 'HHS', coverage: 'US', ...fields,
+} as Program);
+const states = (...entries: [string, Program['status'], string?][]) =>
+  entries.map(([state, status, notes]) => ({ state, status, notes }));
+const row = (rows: ReturnType<typeof buildCoverageRows>, id: string) => rows.find(item => item.id === id)!;
+
+describe('coverage rows', () => {
+  it('labels by the calculator’s release and marks what only the newest code covers', () => {
+    const rows = buildCoverageRows('us',
+      [program({ id: 'housing', status: 'inProgress' }), program({ id: 'old', status: 'complete' })],
+      [program({ id: 'housing', status: 'complete' }), program({ id: 'loans', status: 'partial' })]);
+    expect(rows.map(({ id, label }) => [id, label])).toEqual([
+      ['housing', 'building'], ['loans', 'newer'], ['old', 'full'],
+    ]);
+    expect(countLabels(rows)).toEqual({ full: 1, partial: 0, building: 1, newer: 1 });
+  });
+
+  it('counts only the states the calculator covers and lists newer ones apart', () => {
+    const heating = row(buildCoverageRows('us',
+      [program({ id: 'liheap', status: 'partial', stateImplementations: states(['MA', 'complete'], ['DC', 'complete'], ['TX', 'partial'], ['IL', 'complete']) })],
+      [program({ id: 'liheap', status: 'partial', stateImplementations: states(['MA', 'partial'], ['DC', 'partial'], ['TX', 'partial'], ['IL', 'partial'], ['OH', 'partial']) })],
+    ), 'liheap');
+    expect(heating.where).toBe('3 states and DC');
+    expect(placeIn(heating, 'MA')?.label).toBe('full');
+    expect(placeIn(heating, 'OH')?.label).toBe('newer');
+    expect(placeIn(heating, 'NV')).toBeNull();
+  });
+
+  it('gives a state the more cautious label when it has two entries', () => {
+    const list = [program({ id: 'school_meals', status: 'complete', stateImplementations: states(['CO', 'complete', 'First.'], ['CO', 'partial', 'Second.']) })];
+    const meals = row(buildCoverageRows('us', list, list), 'school_meals');
+    expect(placeIn(meals, 'CO')).toMatchObject({ label: 'partial', note: 'First. Second.' });
+    // The national rules still reach every other state.
+    expect(meals.where).toBe('Every state and DC');
+  });
+
+  it('reads a full state name as a state, not a city or county', () => {
+    const list = [program({ id: 'credit', status: 'complete', agency: 'Colorado Department of Revenue' as Program['agency'], coverage: 'Colorado' })];
+    expect(buildCoverageRows('us', list, list)[0]).toMatchObject({ scope: 'region', where: 'Colorado' });
+  });
+
+  it('puts the states’ unemployment insurance entries in one row', () => {
+    const rows = buildCoverageRows('us',
+      [program({ id: 'pa_uc', status: 'complete', coverage: 'PA' }), program({ id: 'ny_ui', status: 'partial', coverage: 'NY' })],
+      [program({ id: 'pa_ui', status: 'complete', coverage: 'PA' }), program({ id: 'ny_ui', status: 'complete', coverage: 'NY' }), program({ id: 'oh_ui', status: 'complete', coverage: 'OH' })]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ where: 'New York, Pennsylvania', label: 'partial' });
+    expect(rows[0].places?.map(({ code, label }) => [code, label])).toEqual([['NY', 'partial'], ['OH', 'newer'], ['PA', 'full']]);
+  });
+});
+
+describe('coverage page', () => {
+  let directory: string;
+  const raw = (id: string, extra = {}) => ({ id, name: id.toUpperCase(), full_name: `${id} in full`, agency: 'HHS', category: 'Benefits', status: 'complete', coverage: 'US', ...extra });
+  const save = (country: string, data: unknown) => writeFileSync(join(directory, `programs-${country}.json`), JSON.stringify(data));
+  const snapshot = {
+    source: { repo: 'r', commit: 'c', fetchedAt: '2026-12-31T20:00:00Z' }, version: '2.3.0', apiVersion: '2.2.5',
+    programs: [raw('snap'), raw('loans')],
+    live: { version: '2.2.5', programs: [raw('snap', { notes: 'Leaves out one deduction.' })] },
+  };
+  beforeEach(() => { directory = mkdtempSync(join(tmpdir(), 'coverage-test-')); });
+  afterEach(() => rmSync(directory, { recursive: true }));
+
+  it('puts the whole list and its source in the server’s HTML', () => {
+    save('us', snapshot);
+    const html = renderToStaticMarkup(<CoverageView country="us" coverage={loadCoverage('us', directory)} />);
+    for (const text of ['SNAP', 'LOANS', 'Leaves out one deduction.', 'policyengine-us 2.2.5', 'December 31, 2026']) {
+      expect(html).toContain(text);
+    }
+  });
+
+  it('narrows the list by name', () => {
+    save('us', snapshot);
+    render(<CoverageView country="us" coverage={loadCoverage('us', directory)} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'loan' } });
+    expect(screen.getByText('LOANS')).toBeVisible();
+    expect(screen.getByText('SNAP')).not.toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 2 entries');
+  });
+
+  it('stops the build when the calculator’s own list is missing', () => {
+    save('us', snapshot);
+    save('uk', { ...snapshot, live: undefined });
+    expect(docsDataProblems(directory)).toEqual(['uk: no program list for the release the calculator runs']);
+    expect(() => loadCoverage('uk', directory)).toThrow('lacks the calculator');
+  });
+});
