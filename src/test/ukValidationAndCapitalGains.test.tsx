@@ -24,11 +24,11 @@ describe('Validation page', () => {
     const { container } = render(<ValidationPage country="us" />);
     expect(
       screen.getByText(
-        "PolicyEngine validates its tax calculations against NBER's TAXSIM model, comparing results across thousands of household configurations. The full interactive comparison is available in our Jupyter Book documentation.",
+        "PolicyEngine validates its tax calculations against NBER's TAXSIM model, comparing income tax results for more than 100,000 households. The TAXSIM dashboard shows the full comparison.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('TAXSIM validation book')).toBeInTheDocument();
-    expect(container.querySelector('a[href="https://policyengine.github.io/policyengine-us"]')).toHaveTextContent('View full validation');
+    expect(screen.getByText('TAXSIM dashboard')).toBeInTheDocument();
+    expect(container.querySelector('a[href="https://www.policyengine.org/us/taxsim/dashboard"]')).toHaveTextContent('View the dashboard');
   });
 });
 
