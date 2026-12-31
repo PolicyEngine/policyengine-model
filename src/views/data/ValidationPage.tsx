@@ -9,11 +9,11 @@ import type { Country } from '../../hooks/useCountry';
 const COPY: Record<Country, { intro: string; heading: string; body: string; href: string; link: string }> = {
   us: {
     intro:
-      "PolicyEngine validates its tax calculations against NBER's TAXSIM model, comparing results across thousands of household configurations. The full interactive comparison is available in our Jupyter Book documentation.",
-    heading: 'TAXSIM validation book',
-    body: 'Detailed comparison of PolicyEngine calculations vs. TAXSIM across federal income tax, payroll taxes, state income taxes, and credits for multiple filing statuses, income levels, and years.',
-    href: 'https://policyengine.github.io/policyengine-us',
-    link: 'View full validation',
+      "PolicyEngine validates its tax calculations against NBER's TAXSIM model, comparing income tax results for more than 100,000 households. The TAXSIM dashboard shows the full comparison.",
+    heading: 'TAXSIM dashboard',
+    body: 'How often PolicyEngine and TAXSIM agree on federal and state income tax, by state, for each tax year from 2021 to 2025.',
+    href: 'https://www.policyengine.org/us/taxsim/dashboard',
+    link: 'View the dashboard',
   },
   uk: {
     intro:
