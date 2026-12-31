@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { createElement, forwardRef, Fragment, type ReactNode } from 'react';
+import { expectNoRetiredNamesOrIds } from './usDataPageAssertions';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
@@ -143,7 +144,7 @@ describe('UK calibration page', () => {
     }
   });
 
-  it('keeps the table from widening the page on phones', () => {
+  it('wraps the table in a box with horizontal overflow classes', () => {
     const { container } = render(<CalibrationPage country="uk" />);
     const classes = container.querySelector('table')!.parentElement!.className.split(/\s+/);
     expect(classes).toContain('tw:overflow-x-auto');
@@ -161,7 +162,7 @@ describe('US calibration page', () => {
     expect(container.querySelector('tr[data-row-key]')).toBeNull();
   });
 
-  it('keeps the table from widening the page on phones', () => {
+  it('wraps the table in a box with horizontal overflow classes', () => {
     const { container } = render(<CalibrationPage country="us" />);
     const classes = container.querySelector('table')!.parentElement!.className.split(/\s+/);
     expect(classes).toContain('tw:overflow-x-auto');
@@ -286,7 +287,7 @@ describe('UK pipeline page', () => {
     }
   });
 
-  it('scrolls the flow inside its box on phones', () => {
+  it('sets a minimum flow width inside a horizontal scroll box', () => {
     const { container } = render(<PipelinePage country="uk" />);
     const box = container.querySelector('.tw\\:\\[contain\\:inline-size\\]');
     expect(box).not.toBeNull();
@@ -296,7 +297,7 @@ describe('UK pipeline page', () => {
 });
 
 describe('UK pipeline stage tables', () => {
-  it('scroll inside their box on phones', () => {
+  it('wraps the stage table in a box with horizontal overflow classes', () => {
     const { container } = render(<PipelinePage country="uk" />);
     const toggle = Array.from(container.querySelectorAll('button')).find((b) =>
       (b.textContent ?? '').startsWith('Imputations and transformations'),
@@ -309,21 +310,25 @@ describe('UK pipeline stage tables', () => {
 });
 
 describe('US pipeline page', () => {
-  it('scrolls the flow and its stage tables inside their box on phones, and shows every stage', () => {
+  it('wraps the flow and stage table in scroll boxes', () => {
     const { container } = render(<PipelinePage country="us" />);
     const box = container.querySelector('.tw\\:\\[contain\\:inline-size\\]');
     expect(box).not.toBeNull();
     expect(box!.className.split(/\s+/)).toContain('tw:overflow-x-auto');
     expect((box!.firstElementChild as HTMLElement).style.minWidth).toBe(`${pipelineStages.filter((s) => s.branch === 'shared').length * 110}px`);
-    const button = (prefix: string) =>
-      Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').startsWith(prefix));
-    fireEvent.click(button('Survey imputations')!);
-    fireEvent.click(button('Imputations and transformations')!);
+    fireEvent.click(screen.getByRole('button', { name: /^Survey imputations / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Imputations and transformations/ }));
+    expectNoRetiredNamesOrIds(container);
     const classes = container.querySelector('table')!.parentElement!.className.split(/\s+/);
     expect(classes).toContain('tw:overflow-x-auto');
     expect(classes).toContain('tw:[contain:inline-size]');
-    for (const stage of pipelineStages) {
-      expect(screen.getAllByText(stage.title).length).toBeGreaterThan(0);
-    }
+  });
+
+  it.each(pipelineStages)('opens the $title stage and shows its description', (stage) => {
+    const { container } = render(<PipelinePage country="us" />);
+    const name = `${stage.title} ${stage.subtitle}${stage.isFinalDataset ? ' Final dataset' : ''}`;
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByText(stage.description)).toBeInTheDocument();
+    expectNoRetiredNamesOrIds(container);
   });
 });

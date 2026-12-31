@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { expectNoRetiredNamesOrIds, RETIRED_NAMES } from './usDataPageAssertions';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
@@ -28,6 +29,7 @@ const LEVELS = ['national', 'state', 'district', 'other'] as const;
 // Copy from the local-area pipeline that Microcosm replaced, and words
 // PolicyEngine does not use in outward copy.
 const STALE_OR_FORBIDDEN = [
+  'default US dataset',
   '37,758',
   '488',
   '430 clones',
@@ -50,12 +52,6 @@ const STALE_OR_FORBIDDEN = [
   'five-year age group',
   'build-internal constraint',
 ];
-
-// Microcosm's pre-August name and the dataset Microcosm replaced as the US
-// default, as PolicyEngine/ai-inequality's retired-name test spells them. The
-// published release ids still carry the old name, so no page may print them.
-const RETIRED_NAMES =
-  /populace|enhanced[\s_-]*(?:cps|current[\s_-]*population[\s_-]*survey)|\be[\s_-]?cps\b|policyengine[\s_-]*us[\s_-]*data/i;
 
 const stageText = (stages: typeof pipelineStages) => JSON.stringify(stages);
 
@@ -101,8 +97,8 @@ describe('US pipeline stages describe the national and local-area files', () => 
   it('quotes the local-area counts from usLocalAreaFile', () => {
     const calibration = pipelineStages.find((s) => s.id === 'local-calibration')!;
     expect(calibration.subtitle).toContain(usLocalAreaTargets.total.toLocaleString());
-    expect(calibration.description).toContain(usLocalAreaTargets.state.toLocaleString());
-    expect(calibration.description).toContain(usLocalAreaTargets.district.toLocaleString());
+    expect(calibration.description).toContain(`${usLocalAreaTargets.state.toLocaleString()} for states`);
+    expect(calibration.description).toContain(`${usLocalAreaTargets.district.toLocaleString()} for congressional districts`);
     const domainTotal = calibration.calibrationTargets!.reduce(
       (sum, t) => sum + Number(t.target.replace(/[^0-9]/g, '')),
       0,
@@ -295,7 +291,7 @@ describe('Data pages state which file each analysis runs on', () => {
     expect(text).toContain(usLocalAreaFile.acsHouseholdsRounded);
     expect(text).toMatch(/state and congressional district analyses on the local-area file/);
     for (const phrase of STALE_OR_FORBIDDEN) expect(text).not.toContain(phrase);
-    expect(text).not.toMatch(RETIRED_NAMES);
+    expectNoRetiredNamesOrIds(container);
   });
 
   it('UK pipeline page keeps its constituency and local authority branches', () => {
@@ -308,9 +304,7 @@ describe('Data pages state which file each analysis runs on', () => {
   it('calibration page names the package version and the local-area file, but no release id', () => {
     const { container } = render(<CalibrationPage country="us" />);
     const text = container.textContent ?? '';
-    expect(text).not.toContain(data.releaseId);
-    expect(text).not.toContain(data.calibrationReleaseId);
-    expect(text).not.toMatch(RETIRED_NAMES);
+    expectNoRetiredNamesOrIds(container);
     expect(text).toContain(`version ${data.policyenginePackageVersion} of the policyengine Python package`);
     expect(text).toMatch(/state and congressional district analyses on Microcosm’s\s+local-area file/);
     expect(text).toMatch(/copy of this file that keeps every value and weight and adds three\s+columns/);
