@@ -77,6 +77,11 @@ export default function HowItWorksView({ country, example }: { country: Country;
           Take {copy.family} {money(today.pay)}. In {year}, our code applies each rule to them in turn:
         </p>
         <Sum example={today} money={money} />
+        <p style={{ marginTop: '16px' }}>
+          {uk
+            ? 'The total is before the family pays its rent.'
+            : 'Everyone in this family also qualifies for Medicaid. We leave its value out of the total.'}
+        </p>
       </DocSection>
 
       <DocSection id="raise" title="Change their pay">

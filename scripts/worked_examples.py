@@ -33,10 +33,12 @@ UK_ADD = {
     "employment_income": "Pay",
     "universal_credit": "Universal Credit",
     "child_benefit": "Child Benefit",
+    "household_energy_payment": "Household Energy Payment",
 }
 UK_SUBTRACT = {
     "income_tax": "Income Tax",
     "national_insurance": "National Insurance",
+    "tv_licence": "TV licence",
 }
 
 FAMILIES = {
@@ -92,9 +94,14 @@ def total(result, name):
 def case(country, pay, reform=None):
     family = FAMILIES[country]
     names = [*family["add"], *family["subtract"], "household_net_income"]
+    if country == "us":
+        names.append("medicaid")
     result = family["call"](pay, reform, names)
     amounts = {name: total(result, name) for name in names}
     print(country, pay, reform, {k: round(v, 2) for k, v in amounts.items()}, flush=True)
+    # The page says the whole family qualifies for Medicaid.
+    if country == "us" and not all(row["medicaid"] > 0 for row in result.person):
+        raise SystemExit("Not everyone in the US family qualifies for Medicaid")
     lines = [
         {"name": label, "amount": round(sign * amounts[name])}
         for group, sign in ((family["add"], 1), (family["subtract"], -1))
