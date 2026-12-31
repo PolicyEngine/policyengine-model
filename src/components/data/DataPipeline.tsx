@@ -159,10 +159,13 @@ export default function DataPipeline({ country = 'us' }: { country?: Country }) 
         public downloads.
       </>
     )
-    : `Microcosm, PolicyEngine’s data build system, builds the two household files that policyengine.org runs its US simulations on. It starts the national file from Census CPS ASEC households and copies of them that carry tax-return detail from the IRS Public Use File, adds survey imputations and program take-up flags, keeps each household’s survey state while assigning it a congressional district, county, and census block, and reweights the households so weighted totals match ${usTargetSummary} derived from government statistics. The local-area file adds ${usLocalAreaFile.acsHouseholdsRounded} household-level records from the ${usLocalAreaFile.acsSurvey}, and Microcosm reweights all of its records to state and congressional district targets. The site runs national analyses on the national file, and state and congressional district analyses on the local-area file.`;
+    : `Microcosm, PolicyEngine’s data build system, builds the two household files that policyengine.org runs its US simulations on. It starts the national file from Census CPS ASEC households and copies of them that carry tax-return detail from the IRS Public Use File, adds survey imputations and program take-up flags, keeps each household’s survey state while assigning it a congressional district, county, and census block, and reweights the households so weighted totals match ${usTargetSummary} derived from government statistics. The local-area file starts from a copy of the finished national file, weights included, and adds ${usLocalAreaFile.acsHouseholdsRounded} household-level records from the ${usLocalAreaFile.acsSurvey}. Microcosm then reweights all of its records to state and congressional district targets. The site runs national analyses on the national file, and state and congressional district analyses on the local-area file.`;
 
   const nationalLabel = 'National file';
   const localLabel = 'Local-area file';
+  // The US local-area file starts from the finished national file, so its line
+  // comes from that box. The UK's two files both leave the shared stages.
+  const localFollowsNational = country !== 'uk';
   const scrollBoxes = hasBranches;
   // The national branch's own rows (UK: gates beside the joint solve, and the
   // dataset at the bottom beside the local-area dataset), drawn in the left
@@ -257,9 +260,11 @@ export default function DataPipeline({ country = 'us' }: { country?: Country }) 
             {/* Fork connector */}
             <div className="tw:flex tw:justify-center tw:relative tw:h-10">
               <div className="tw:absolute tw:top-0 tw:w-[2px] tw:h-5" style={{ backgroundColor: colors.border.light, left: 'calc(50% - 2px)' }} />
-              <div className="tw:absolute tw:top-5 tw:h-[2px]" style={{ backgroundColor: colors.border.light, left: 'calc(25% - 6px)', right: 'calc(25% - 6px)' }} />
+              <div className="tw:absolute tw:top-5 tw:h-[2px]" style={{ backgroundColor: colors.border.light, left: 'calc(25% - 6px)', right: localFollowsNational ? '50%' : 'calc(25% - 6px)' }} />
               <div className="tw:absolute tw:top-5 tw:w-[2px] tw:h-5" style={{ backgroundColor: colors.border.light, left: 'calc(25% - 6px)' }} />
-              <div className="tw:absolute tw:top-5 tw:w-[2px] tw:h-5" style={{ backgroundColor: colors.border.light, right: 'calc(25% - 6px)' }} />
+              {!localFollowsNational && (
+                <div data-testid="shared-to-local" className="tw:absolute tw:top-5 tw:w-[2px] tw:h-5" style={{ backgroundColor: colors.border.light, right: 'calc(25% - 6px)' }} />
+              )}
             </div>
 
             {/* Two branches side by side */}
@@ -296,7 +301,10 @@ export default function DataPipeline({ country = 'us' }: { country?: Country }) 
                 >
                   {localLabel}
                 </div>
-                <div className="tw:flex tw:items-stretch tw:gap-0">
+                <div className="tw:flex tw:items-stretch tw:gap-0 tw:relative">
+                  {localFollowsNational && (
+                    <div data-testid="national-to-local" className="tw:absolute tw:h-[2px] tw:w-6" style={{ backgroundColor: colors.border.light, left: '-1.5rem', top: '50%' }} />
+                  )}
                   {localStages.map((s, i) => (
                     <div key={s.id} className="tw:flex-1 tw:flex tw:items-stretch">
                       <StageButton

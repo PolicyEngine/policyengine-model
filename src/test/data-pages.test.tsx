@@ -55,6 +55,21 @@ const STALE_OR_FORBIDDEN = [
 
 const stageText = (stages: typeof pipelineStages) => JSON.stringify(stages);
 
+const STAGE_IDS = [
+  'asec-pool',
+  'puf-tax-detail',
+  'imputation',
+  'take-up',
+  'geography',
+  'selection',
+  'calibration',
+  'release',
+  'acs-households',
+  'acs-geography',
+  'local-calibration',
+  'local-area-file',
+];
+
 describe('US pipeline stages describe the national and local-area files', () => {
   it('builds shared stages first, then forks into a national and a local-area branch', () => {
     const branches = pipelineStages.map((s) => s.branch);
@@ -63,6 +78,17 @@ describe('US pipeline stages describe the national and local-area files', () => 
     expect(branches.slice(firstBranched)).not.toContain('shared');
     expect(branches).toContain('national');
     expect(branches).toContain('local');
+  });
+
+  it('lists every stage in order', () => {
+    expect(pipelineStages.map((s) => s.id)).toEqual(STAGE_IDS);
+  });
+
+  it('keeps the typed figures of the national release', () => {
+    const text = stageText(pipelineStages);
+    for (const figure of ['337,704 households', '166,321 people', '34 to 1,068 each, median 114', '436 congressional districts']) {
+      expect(text).toContain(figure);
+    }
   });
 
   it('has unique stage ids and ends each branch in its own final dataset', () => {
@@ -108,6 +134,7 @@ describe('US pipeline stages describe the national and local-area files', () => 
     expect(acs.description).toContain(usLocalAreaFile.acsHouseholds.toLocaleString());
     expect(acs.description).toContain(usLocalAreaFile.nationalHouseholds.toLocaleString());
     expect(acs.description).toMatch(/copy of the national file that keeps every value and weight and adds three columns/);
+    expect(acs.description).toContain('each SPM unit reported receiving SNAP or TANF, and whether each person reported receiving WIC');
     expect(acs.dataSources).toContain('The national file plus CPS ASEC receipt columns (SNAP, TANF, WIC)');
   });
 
@@ -294,6 +321,24 @@ describe('Data pages state which file each analysis runs on', () => {
     expectNoRetiredNamesOrIds(container);
   });
 
+  it('draws the US local-area file from the national file and the UK one from the shared stages', () => {
+    const us = render(<PipelinePage country="us" />);
+    expect(us.queryByTestId('national-to-local')).not.toBeNull();
+    expect(us.queryByTestId('shared-to-local')).toBeNull();
+    expect(us.container.textContent).toMatch(/starts from a copy of the finished national file, weights included/);
+    us.unmount();
+    const uk = render(<PipelinePage country="uk" />);
+    expect(uk.queryByTestId('national-to-local')).toBeNull();
+    expect(uk.queryByTestId('shared-to-local')).not.toBeNull();
+  });
+
+  it('names the package version wherever it says that the package pins a file', () => {
+    for (const id of ['release', 'local-area-file']) {
+      const { description } = pipelineStages.find((s) => s.id === id)!;
+      expect(description).toContain(`version ${data.policyenginePackageVersion} of the policyengine Python package`);
+    }
+  });
+
   it('UK pipeline page keeps its constituency and local authority branches', () => {
     const { container } = render(<PipelinePage country="uk" />);
     const text = container.textContent ?? '';
@@ -309,6 +354,13 @@ describe('Data pages state which file each analysis runs on', () => {
     expect(text).toMatch(/state and congressional district analyses on Microcosm’s\s+local-area file/);
     expect(text).toMatch(/copy of this file that keeps every value and weight and adds three\s+columns/);
     expect(text).toContain(usLocalAreaTargets.total.toLocaleString());
+    // Each count beside its geography, so that swapped counts fail.
+    const flat = text.replace(/\s+/g, ' ');
+    expect(flat).toContain(`${usLocalAreaTargets.state.toLocaleString()} for states`);
+    expect(flat).toContain(`each of the ${usLocalAreaTargets.district.toLocaleString()} districts`);
+    expect(flat).toContain('SNAP or TANF, and whether each person reported receiving WIC');
+    expect(flat).toContain('Total in the build’s own starting data');
+    expect(flat).not.toContain('protect-swap');
     expect(text).not.toMatch(/filter on this same file/i);
     expect(text).toContain(describeLevels(data.levelCounts));
     for (const phrase of STALE_OR_FORBIDDEN) expect(text).not.toContain(phrase);

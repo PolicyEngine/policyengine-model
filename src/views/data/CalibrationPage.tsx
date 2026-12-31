@@ -76,7 +76,7 @@ export default function CalibrationPage({ country }: { country: Country }) {
       >
         {data.households.toLocaleString()} households in Microcosm’s national file
         {data.policyenginePackageVersion
-          ? `, which policyengine.org uses through version ${data.policyenginePackageVersion} of the policyengine Python package. Newer versions of the package load newer files`
+          ? `, which policyengine.org loads with version ${data.policyenginePackageVersion} of the policyengine Python package. Newer versions of the package load newer files`
           : ''}
         .{' '}
         {inherited
@@ -93,7 +93,8 @@ export default function CalibrationPage({ country }: { country: Country }) {
           : 'This file calibrates national and state targets; it has no congressional district target rows.'}{' '}
         policyengine.org runs national analyses on it, and state and congressional district analyses on Microcosm’s
         local-area file. That file starts from a copy of this file that keeps every value and weight and adds three
-        columns from the Census Bureau’s CPS ASEC: whether each SPM unit reported receiving SNAP, TANF, or WIC. It adds{' '}
+        columns from the Census Bureau’s CPS ASEC: whether each SPM unit reported receiving SNAP or TANF, and whether
+        each person reported receiving WIC. It adds{' '}
         {usLocalAreaFile.acsHouseholdsRounded} household-level records from the {usLocalAreaFile.acsSurvey} to the
         copy’s households and fits all of their weights to{' '}
         {usLocalAreaTargets.total.toLocaleString()} targets of its own: {usLocalAreaTargets.state.toLocaleString()} for

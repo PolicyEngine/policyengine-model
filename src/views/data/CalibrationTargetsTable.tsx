@@ -1,6 +1,6 @@
 import { colors, typography, spacing } from '../../designTokens';
 import { formatPercent, type CalibrationGroup } from '../../data/calibrationTargets';
-import { formatSourceFamily, formatValue, groupLabel } from './calibrationFormat';
+import { formatSourceFamily, formatSourceTable, formatValue, groupLabel } from './calibrationFormat';
 
 const LEVELS = [
   { key: 'nationalCount', label: 'National', bg: colors.primary[50], text: colors.primary[700] },
@@ -81,7 +81,7 @@ export default function CalibrationTargetsTable({ rows }: { rows: CalibrationGro
                 ) : (
                   formatSourceFamily(r.sourceFamily)
                 )}
-                <div style={{ color: colors.text.tertiary, marginTop: '2px' }}>{r.sourceTable}</div>
+                <div style={{ color: colors.text.tertiary, marginTop: '2px' }}>{formatSourceTable(r)}</div>
               </td>
               <td style={{ ...cell, fontSize: typography.fontSize.xs }}>
                 <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>

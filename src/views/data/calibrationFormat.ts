@@ -157,3 +157,8 @@ export function formatDate(iso: string | null): string | null {
     timeZone: 'UTC',
   });
 }
+
+/** The source table as the page shows it. The build's own target has no published table. */
+export function formatSourceTable(g: Pick<CalibrationGroup, 'sourceFamily' | 'sourceTable'>): string {
+  return g.sourceFamily === 'policyengine_build' ? 'Total in the build’s own starting data' : g.sourceTable;
+}
