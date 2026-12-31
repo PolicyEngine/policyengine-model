@@ -88,8 +88,8 @@ const localCalibrationDomains: CalibrationTarget[] = local.targetGroups.map(grou
   source: group.source,
 }));
 
-// US pipeline: the Microcosm builds of the two US files that policyengine.py's
-// bundle loads. The shared stages build the national file's households. The
+// US pipeline: the Microcosm builds of the two US files that policyengine.org
+// runs on (policyengine 6.25.3). The shared stages build the national file's households. The
 // national branch calibrates them to national and state targets; the
 // local-area branch adds ACS households and calibrates both sets of records to
 // state and congressional district targets. National target counts and fit
@@ -195,7 +195,7 @@ export const pipelineStages: PipelineStage[] = [
     inputSize: '337,704 households',
     outputSize: `${n(cal.households)} households`,
     details: [
-      'The calibrating build refit these households’ weights from their starting weights, without warm-starting from an earlier build; the current default carries those weights unchanged',
+      'The calibrating build refit these households’ weights from their starting weights, without warm-starting from an earlier build; the national file carries those weights unchanged',
       'The build manifest’s selection_source block records the selection, its parent, and the swap rule',
     ],
   },
@@ -225,16 +225,16 @@ export const pipelineStages: PipelineStage[] = [
     isFinalDataset: true,
     title: 'National file',
     subtitle: 'National analyses',
-    description: 'The build records a battery of release gates. In the build whose weights this release carries, all twelve pass-or-fail gates passed, among them calibration fit, target-profile coverage, population scale, and checks that inputs such as hours worked, SNAP take-up, eligibility, pregnancy, immigration status, and health coverage vary plausibly. Microcosm publishes the release to Hugging Face with its manifests and diagnostics, and the policyengine Python package pins it by release id and file hash as the default US dataset, which national analyses run on. The current default adds one person-level column to that build’s file and changes no other value or weight: each person’s role in their SPM unit, which lets 15- to 17-year-olds who head their SPM unit or family, or are the head’s spouse, count as adults, and reproduces the Census adult and child counts for every SPM unit in the file.',
+    description: 'The build records a battery of release gates. In the build whose weights this release carries, all twelve pass-or-fail gates passed, among them calibration fit, target-profile coverage, population scale, and checks that inputs such as hours worked, SNAP take-up, eligibility, pregnancy, immigration status, and health coverage vary plausibly. Microcosm publishes the release to Hugging Face with its manifests and diagnostics, and the policyengine Python package pins it by release id and file hash. The release adds one person-level column to that build’s file and changes no other value or weight: each person’s role in their SPM unit, which lets 15- to 17-year-olds who head their SPM unit or family, or are the head’s spouse, count as adults, and reproduces the Census adult and child counts for every SPM unit in the file.',
     icon: 'map-pin',
     inputSize: `${n(cal.households)} households`,
     outputSize: '1 national file',
     dataSources: ['Hugging Face'],
     details: [
       `${n(cal.households)} households and 166,321 people`,
-      'policyengine.py runs national analyses on this file, and state and congressional district analyses on the local-area file',
+      'policyengine.org runs national analyses on this file, and state and congressional district analyses on the local-area file',
       'Published with the release: calibration_diagnostics.json, source coverage, the build manifests, and a latest.json pointer to the current release',
-      'The default release carries its weights unchanged from the build that fit them',
+      'The release carries its weights unchanged from the build that fit them',
     ],
   },
   {
@@ -290,7 +290,7 @@ export const pipelineStages: PipelineStage[] = [
     isFinalDataset: true,
     title: 'Local-area file',
     subtitle: 'State and district analyses',
-    description: `All ${local.passFailGates} pass-or-fail gates recorded for the release passed, among them calibration fit, input coverage, the PUMA geography, a check that hours worked vary plausibly on both sets of households, and a check that the model defines every input the file stores. policyengine.py’s US region registry runs state and congressional district analyses on this file, selecting a region’s households by their state_fips or congressional_district_geoid column. The ACS records carry ${percent(local.acsWeightShare)} of the file’s total household weight and the national file’s households ${percent(local.nationalWeightShare)}. Calibration concentrates the weights: the file’s effective sample size, computed across its ${n(local.households)} records, is about ${n(Math.round(local.effectiveSampleSize / 100) * 100)}, and about ${n(Math.round(local.effectiveSampleSizeDistinct / 100) * 100)} when records that share a source household count once.`,
+    description: `All ${local.passFailGates} pass-or-fail gates recorded for the release passed, among them calibration fit, input coverage, the PUMA geography, a check that hours worked vary plausibly on both sets of households, and a check that the model defines every input the file stores. policyengine.org runs state and congressional district analyses on this file, selecting a region’s households by their state_fips or congressional_district_geoid column. The ACS records carry ${percent(local.acsWeightShare)} of the file’s total household weight and the national file’s households ${percent(local.nationalWeightShare)}. Calibration concentrates the weights: the file’s effective sample size, computed across its ${n(local.households)} records, is about ${n(Math.round(local.effectiveSampleSize / 100) * 100)}, and about ${n(Math.round(local.effectiveSampleSizeDistinct / 100) * 100)} when records that share a source household count once.`,
     icon: 'map-pin',
     inputSize: `${n(local.households)} records`,
     outputSize: '1 local-area file',

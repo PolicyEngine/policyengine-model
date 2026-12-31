@@ -1,5 +1,5 @@
 """
-Extract calibration targets from the default Microcosm US release
+Extract calibration targets from the Microcosm US release used by policyengine.org
 and output a grouped JSON for the Calibration page.
 
 Usage:
@@ -10,9 +10,9 @@ Usage:
     uv run --no-project python scripts/extract_calibration_targets.py \
         --release BUILD_ID [--revision REVISION]
 
-The default US release is the one the policyengine Python package pins in its
-bundle manifest (``data_releases.us``), read from policyengine.py's default
-branch unless --bundle-manifest names a file or URL. Every location comes from
+Read the US release pin (``data_releases.us``) from the bundle manifest of the
+policyengine Python package version used by policyengine.org unless
+--bundle-manifest names a file or URL. Every location comes from
 that pin, as policyengine.py itself resolves it:
 
 - the release manifest's repository, revision and path from ``data_package``
@@ -55,8 +55,10 @@ from collections import defaultdict
 from dataclasses import dataclass
 from urllib.parse import quote
 
+# Look up policyengine[models]== in policyengine-api's pyproject.toml.
+SITE_PACKAGE_VERSION = "6.25.3"
 BUNDLE_MANIFEST_URL = (
-    "https://raw.githubusercontent.com/PolicyEngine/policyengine.py/main/"
+    f"https://raw.githubusercontent.com/PolicyEngine/policyengine.py/{SITE_PACKAGE_VERSION}/"
     "src/policyengine/data/bundle/manifest.json"
 )
 OUTPUT_PATH = os.path.join(
@@ -716,7 +718,7 @@ def main(argv: list[str] | None = None):
         "--bundle-manifest",
         default=BUNDLE_MANIFEST_URL,
         help="policyengine.py bundle manifest.json, as a path or URL "
-        "(default: policyengine.py's default branch)",
+        f"(default: policyengine {SITE_PACKAGE_VERSION}, used by policyengine.org)",
     )
     parser.add_argument(
         "--release",

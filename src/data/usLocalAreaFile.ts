@@ -1,17 +1,17 @@
-// Microcosm's US local-area file: the dataset policyengine.py's US region
-// registry gives state and congressional district analyses, which select a
+// Microcosm's US local-area file: the dataset policyengine.org uses for
+// state and congressional district analyses, which select a
 // region's households by their state_fips or congressional_district_geoid
 // column (policyengine.py, src/policyengine/countries/us/regions.py).
 //
 // The figures come from the files published with the release that the
-// policyengine.py bundle names for those regions:
+// policyengine 6.25.3 bundle names for those regions:
 // - calibration_diagnostics.json: per-target fit, Kish effective sample size,
 //   the calibration options;
 // - the gate summary: household and weight counts by record source
 //   (spine_composition), person rows, and the reviewed limitations.
 // The build mechanisms follow PolicyEngine/microcosm at the building commit,
 // 766b7c7. The build starts from a copy of the national file, not the file
-// policyengine.py pins: tools/build_us_acs_donor_receipt_qualification.py
+// policyengine 6.25.3 pins: tools/build_us_acs_donor_receipt_qualification.py
 // appends three CPS ASEC receipt columns (person receives_wic, SPM unit
 // receives_snap and receives_tanf) and keeps every other value and weight. The
 // local release manifest's donor_release block names that copy, and its

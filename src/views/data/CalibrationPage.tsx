@@ -58,7 +58,7 @@ export default function CalibrationPage({ country }: { country: Country }) {
       <PageHeader
         category="Data"
         title="Calibration targets"
-        description={`Microcosm reweights PolicyEngine’s default US dataset so its weighted totals match ${describeLevels(levels)} derived from statistics published by the IRS, Census Bureau, CMS, USDA, SSA, and other agencies${internal > 0 ? `, plus ${internal === 1 ? 'one build-internal target' : `${internal} build-internal targets`}` : ''}. ${formatPercent(data.withinTenPctShare)} of all ${data.totalTargets.toLocaleString()} targets land within 10% of their target value.`}
+        description={`Microcosm reweights the national household file behind policyengine.org’s US results so its weighted totals match ${describeLevels(levels)} derived from statistics published by the IRS, Census Bureau, CMS, USDA, SSA, and other agencies${internal > 0 ? `, plus ${internal === 1 ? 'one build-internal target' : `${internal} build-internal targets`}` : ''}. ${formatPercent(data.withinTenPctShare)} of all ${data.totalTargets.toLocaleString()} targets land within 10% of their target value.`}
       />
 
       <div
@@ -76,7 +76,7 @@ export default function CalibrationPage({ country }: { country: Country }) {
       >
         {data.households.toLocaleString()} households in Microcosm’s national file
         {data.policyenginePackageVersion
-          ? `, the default US dataset in version ${data.policyenginePackageVersion} of the policyengine Python package`
+          ? `, which policyengine.org uses through version ${data.policyenginePackageVersion} of the policyengine Python package. Newer versions of the package load newer files`
           : ''}
         .{' '}
         {inherited
@@ -91,7 +91,7 @@ export default function CalibrationPage({ country }: { country: Country }) {
         {levels.district > 0
           ? `This file calibrates ${levels.district.toLocaleString()} congressional district targets alongside the national and state rows.`
           : 'This file calibrates national and state targets; it has no congressional district target rows.'}{' '}
-        policyengine.py runs national analyses on it, and state and congressional district analyses on Microcosm’s
+        policyengine.org runs national analyses on it, and state and congressional district analyses on Microcosm’s
         local-area file. That file starts from a copy of this file that keeps every value and weight and adds three
         columns from the Census Bureau’s CPS ASEC: whether each SPM unit reported receiving SNAP, TANF, or WIC. It adds{' '}
         {usLocalAreaFile.acsHouseholdsRounded} household-level records from the {usLocalAreaFile.acsSurvey} to the

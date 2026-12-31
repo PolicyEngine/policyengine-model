@@ -16,7 +16,7 @@ installed policyengine/data/bundle/manifest.json) adds the check that the
 bundle fixture is that manifest's US pin.
 
 Fixture provenance:
-- bundle_manifest_us.json: policyengine 6.20.3's bundle manifest reduced to
+- bundle_manifest_us.json: policyengine 6.25.3's bundle manifest reduced to
   ``bundle_version`` and the ``data_releases.us`` fields the script reads.
 - release_manifest.json, build_manifest.json, parent_release_manifest.json:
   the files at the pinned revision in the pinned release folder.
@@ -59,7 +59,7 @@ PINNED_BUILD = "populace-us-2024-spm-20260915"
 PINNED_REVISION = "0ff35303e4e5c10bf1cfb2da8f65c83d7dfa9ab3"
 RELEASE_FOLDER = f"releases/microcosm-us-2024-national/{PINNED_BUILD}"
 HF_DATASET = "https://huggingface.co/datasets/policyengine/populace-us"
-# Where policyengine.py 6.20.3 reads the pinned release: data_package's
+# Where policyengine.py 6.25.3 reads the pinned release: data_package's
 # release_manifest_revision and the build's own folder.
 PINNED_BASE = f"{HF_DATASET}/resolve/{PINNED_REVISION}/{RELEASE_FOLDER}/"
 MANIFEST_FILES = ("release_manifest.json", "build_manifest.json", "parent_release_manifest.json")
