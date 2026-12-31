@@ -211,7 +211,7 @@ export const pipelineStages: PipelineStage[] = [
     dataSources: ['IRS SOI', 'Census Bureau', 'CMS', 'USDA FNS', 'SSA', 'HHS/ACF', 'CBO', 'JCT', 'BEA', 'Federal Reserve'],
     details: [
       'The objective averages each target’s relative error, capped at 100%; dollar-amount and count targets each get half the total weight, and larger targets get more weight by a square-root rule',
-      'The build ages IRS dollar amounts published for earlier tax years (2022 for most targets, 2023 or 2020 for the others) to 2024 with growth factors based on CBO’s income projections, and uses counts as published',
+      'The build ages IRS dollar amounts published for earlier tax years (2022 for most targets, 2023 or 2020 for the others) to 2024: up to 2023 by the IRS’s own published growth in adjusted gross income or wages, and from 2023 by CBO’s income projections. It uses counts as published',
       'One target surface: a state target is a row of the same matrix that counts only that state’s households, not a separate calibration',
       'The national file calibrates national and state rows only; congressional district targets belong to the local-area file',
       'The release publishes the fit for every target in calibration_diagnostics.json',
