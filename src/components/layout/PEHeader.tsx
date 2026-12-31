@@ -89,25 +89,13 @@ function getNavItems(country: Country): NavItemSetup[] {
       label: 'Model',
       hasDropdown: true,
       dropdownItems: [
-        {
-          label: 'Rules',
-          href: `${base}/model/rules`,
-          children: [
-            { label: 'Coverage', href: `${base}/model/rules/coverage` },
-            { label: 'Parameters', href: `${base}/model/rules/parameters` },
-            { label: 'Variables', href: `${base}/model/rules/variables` },
-          ],
-        },
-        {
-          label: 'Data',
-          href: `${base}/model/data`,
-          children: [
-            { label: 'Pipeline', href: `${base}/model/data/pipeline` },
-            { label: 'Calibration', href: `${base}/model/data/calibration` },
-            { label: 'Validation', href: `${base}/model/data/validation` },
-          ],
-        },
-        { label: 'Behavioral responses', href: `${base}/model/behavioral` },
+        { label: 'How it works', href: `${base}/model` },
+        { label: 'What we cover', href: `${base}/model/rules/coverage` },
+        { label: 'Data', href: `${base}/model/data/pipeline` },
+        { label: 'Assumptions', href: `${base}/model/behavioral` },
+        { label: 'Checks and limits', href: `${base}/model/data/validation` },
+        { label: 'Parameters', href: `${base}/model/rules/parameters` },
+        { label: 'Variables', href: `${base}/model/rules/variables` },
       ],
     },
     { label: 'API', href: `${base}/api` },
@@ -116,7 +104,9 @@ function getNavItems(country: Country): NavItemSetup[] {
       label: 'About',
       hasDropdown: true,
       dropdownItems: [
+        { label: 'About PolicyEngine', href: `${base}/about` },
         { label: 'Team', href: `${base}/team` },
+        { label: 'Who uses PolicyEngine', href: `${base}/users` },
         { label: 'Supporters', href: `${base}/supporters` },
         { label: 'Citations', href: `${base}/citations` },
         { label: 'Events', href: `${base}/events` },
