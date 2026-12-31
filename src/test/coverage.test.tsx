@@ -94,6 +94,7 @@ describe('coverage page', () => {
   it('stops the build when the calculator’s own list is missing', () => {
     save('us', snapshot);
     save('uk', { ...snapshot, live: undefined });
+    writeFileSync(join(directory, 'datasets.json'), JSON.stringify({ live: { version: '1' }, latest: { version: '2' } }));
     expect(docsDataProblems(directory)).toEqual(['uk: no program list for the release the calculator runs']);
     expect(() => loadCoverage('uk', directory)).toThrow('lacks the calculator');
   });

@@ -22,6 +22,12 @@ export const DOC_PAGES = {
     us: 'The households behind PolicyEngine’s US estimates, what we match them to, and how to get the file.',
     uk: 'The households behind PolicyEngine’s UK estimates, what we match them to, and how to get access.',
   },
+  build: {
+    path: '/data/build',
+    title: 'How we build the data',
+    us: 'Each step from survey and tax records to the household files behind PolicyEngine’s US estimates.',
+    uk: 'Each step from survey and tax records to the household files behind PolicyEngine’s UK estimates.',
+  },
   assumptions: {
     path: '/behavioral',
     title: 'Assumptions',

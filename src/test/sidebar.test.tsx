@@ -25,7 +25,7 @@ describe('Sidebar', () => {
     render(<Sidebar />);
     expect(screen.getAllByRole('link').slice(1).map(link => link.textContent)).toEqual([
       'How it works', 'What we cover', 'Data', 'Assumptions', 'Checks and limits',
-      'Parameters', 'Variables', 'Calibration targets',
+      'Parameters', 'Variables', 'Calibration targets', 'How we build the data',
     ]);
   });
 

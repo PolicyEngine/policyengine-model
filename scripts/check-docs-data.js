@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export function docsDataProblems(directory) {
-  return ['us', 'uk'].flatMap(country => {
+  const problems = ['us', 'uk'].flatMap(country => {
     try {
       const { live, version, programs } = JSON.parse(readFileSync(join(directory, `programs-${country}.json`), 'utf8'));
       if (!live?.version || !live.programs?.length) return [`${country}: no program list for the release the calculator runs`];
@@ -17,6 +17,13 @@ export function docsDataProblems(directory) {
       return [`${country}: ${error.message}`];
     }
   });
+  try {
+    const { live, latest } = JSON.parse(readFileSync(join(directory, 'datasets.json'), 'utf8'));
+    if (!live?.version || !latest?.version) problems.push('datasets: no release named');
+  } catch (error) {
+    problems.push(`datasets: ${error.message}`);
+  }
+  return problems;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

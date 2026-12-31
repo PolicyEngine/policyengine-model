@@ -19,6 +19,7 @@ const lookUps = [
   { path: '/rules/parameters', label: 'Parameters' },
   { path: '/rules/variables', label: 'Variables' },
   { path: '/data/calibration', label: 'Calibration targets' },
+  { path: '/data/build', label: 'How we build the data' },
 ];
 
 interface SidebarProps {

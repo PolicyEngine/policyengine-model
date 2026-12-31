@@ -11,7 +11,7 @@ import { gunzipSync } from 'node:zlib';
 import { createPolicyEngineApiClient } from '@policyengine/api-client';
 import yaml from 'js-yaml';
 import { parse } from 'smol-toml';
-import { fetchReleasedProgramsYaml } from './released-programs.js';
+import { fetchDatasets, fetchReleasedProgramsYaml } from './released-files.js';
 import { extractVariableModules } from './variable-modules.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -156,6 +156,21 @@ export async function fetchParameterYamlPaths(country, source, fetchImpl = globa
     .map(entry => entry.path);
 }
 
+/** The policyengine release the production API runs, and the newest one on PyPI. */
+export async function fetchDatasetSnapshot(fetchImpl = globalThis.fetch, now = () => new Date()) {
+  const metadata = await dashboardApiClient(fetchImpl).getMetadata('us', {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS),
+  });
+  const live = metadata?.policyengine_version;
+  if (typeof live !== 'string') throw new Error('production API returned no policyengine version');
+  const latest = (await (await request('https://pypi.org/pypi/policyengine/json', fetchImpl)).json()).info.version;
+  return {
+    fetchedAt: now().toISOString(),
+    live: await fetchDatasets(live, fetchImpl),
+    latest: await fetchDatasets(latest, fetchImpl),
+  };
+}
+
 /** The country package version the production API serves, read through the dashboard API. */
 export async function fetchApiModelVersion(country, fetchImpl = globalThis.fetch) {
   const metadata = await dashboardApiClient(fetchImpl).getMetadata(country, {
@@ -272,7 +287,19 @@ export async function fetchMetadataFiles({
   logger.log('Done.');
 }
 
+/** Save which household files the calculator and the newest package use. */
+export async function fetchDatasetFile({ outputDir = PUBLIC_DIR, fetchImpl = globalThis.fetch, logger = console } = {}) {
+  const path = join(outputDir, 'datasets.json');
+  rmSync(path, { force: true });
+  try {
+    writeFileSync(path, JSON.stringify(await fetchDatasetSnapshot(fetchImpl)));
+    logger.log(`  wrote ${path}`);
+  } catch (error) {
+    logger.warn(`  datasets skipped — ${error.message}`);
+  }
+}
+
 // Importing helpers in offline tests must never start network requests.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  fetchMetadataFiles().catch(error => console.warn(`Metadata refresh skipped — ${error.message}`));
+  fetchMetadataFiles().then(() => fetchDatasetFile()).catch(error => console.warn(`Metadata refresh skipped — ${error.message}`));
 }

@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   // These pages read their saved facts when they render.
   outputFileTracingIncludes: {
     "/rules/coverage": ["./public/programs-*.json"],
+    "/data/pipeline": ["./public/datasets.json"],
     "/": ["./data/worked-examples.json"],
   },
   turbopack: {
