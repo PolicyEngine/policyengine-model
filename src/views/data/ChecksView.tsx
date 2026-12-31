@@ -7,13 +7,16 @@ const signedPercent = (share: number) => `${share > 0 ? '+' : '−'}${Math.abs(M
 const billions = (value: number) => `$${Math.round(value / 1e9).toLocaleString('en-US')}bn`;
 const thousands = (value: number) => (Math.round(value / 10_000) * 10_000).toLocaleString('en-GB');
 
+const spelled = (count: number) =>
+  ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][count] ?? String(count);
+
 function Limits({ uk }: { uk: boolean }) {
   return (
     <DocSection id="limits" title="What these checks can’t tell you">
       <ul>
         <li>
           <strong>Whether an estimate of a new policy is right.</strong> Nobody can observe a policy that hasn’t
-          happened. {uk ? 'The OBR and the Treasury make estimates too' : 'CBO makes estimates too'}, with their own data
+          happened. {uk ? 'The OBR and the Treasury make estimates too, with their' : 'CBO makes estimates too, with its'} own data
           and assumptions.
         </li>
         <li>
@@ -43,8 +46,8 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
       answer={(
         <p>
           Our income tax results for individual households closely match another calculator’s. Our estimates of what a
-          reform costs often differ from official ones: by {Math.round(cbo.median * 100)}% in the middle case of{' '}
-          {cbo.options.length} we compared.
+          reform costs differ more from official ones: across {cbo.options.length} reforms, the median gap was{' '}
+          {Math.round(cbo.median * 100)}%.
         </p>
       )}
     >
@@ -76,9 +79,9 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
       <DocSection id="cbo" title="What reforms cost">
         <p>
           In December 2026 the Congressional Budget Office published{' '}
-          <DocLink href="https://www.cbo.gov/publication/62259">options for reducing the deficit</DocLink>. We rebuilt the{' '}
-          {cbo.options.length} that our model can express and compared the savings over ten years, 2027 to 2036.{' '}
-          {cbo.within25} came within 25%.
+          <DocLink href="https://www.cbo.gov/publication/62259">options for reducing the deficit</DocLink>. We rebuilt{' '}
+          {cbo.options.length} of them and compared the savings over ten years, 2027 to 2036.{' '}
+          {spelled(cbo.within25)} came within 25%.
         </p>
         <DocTable
           caption="Ten-year savings, our estimate and CBO’s"

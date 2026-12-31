@@ -32,7 +32,7 @@ const US: Row[] = [
   },
   {
     topic: 'Tax evasion',
-    standard: 'A reform doesn’t change how much people evade.',
+    standard: 'A reform doesn’t change how much tax people evade.',
     change: 'No.',
   },
 ];

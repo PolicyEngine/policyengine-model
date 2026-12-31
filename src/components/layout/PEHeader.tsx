@@ -10,7 +10,6 @@ import {
 } from '@tabler/icons-react';
 import { logos } from '@policyengine/ui-kit/assets';
 import { colors, spacing, typography } from '@policyengine/ui-kit/legacy/tokens';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
   appPathFromPublicPath,
   publicBasePrefixFromPath,
@@ -495,7 +494,6 @@ function CountrySelector({ country }: { country: Country }) {
 
 export default function PEHeader({ country }: PEHeaderProps) {
   const pathname = usePathname() || '/';
-  const isDesktop = useMediaQuery('(min-width: 1024px)', true);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
 
   // Compose the public URL (e.g. /us/model/rules/coverage) so dropdown
@@ -549,43 +547,35 @@ export default function PEHeader({ country }: PEHeaderProps) {
             />
           </a>
 
-          {isDesktop && (
-            <nav
-              style={{ display: 'flex', alignItems: 'center', gap: '24px' }}
-            >
-              {NAV_ITEMS.map((item) => (
-                <NavItem
-                  key={item.label}
-                  setup={item}
-                  active={isNavItemActive(item, publicPath)}
-                />
-              ))}
-            </nav>
-          )}
+          <nav className="tw:hidden tw:min-[1024px]:flex tw:items-center tw:gap-6">
+            {NAV_ITEMS.map((item) => (
+              <NavItem
+                key={item.label}
+                setup={item}
+                active={isNavItemActive(item, publicPath)}
+              />
+            ))}
+          </nav>
         </div>
 
         {/* Right side */}
-        {isDesktop ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: spacing.md,
+          }}
+        >
           <CountrySelector country={country} />
-        ) : (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: spacing.md,
-            }}
+          <button
+            type="button"
+            onClick={() => setMobileSheetOpen(true)}
+            className="tw:min-[1024px]:hidden tw:p-1 tw:rounded tw:bg-transparent tw:border-none tw:cursor-pointer"
+            aria-label="Toggle navigation"
           >
-            <CountrySelector country={country} />
-            <button
-              type="button"
-              onClick={() => setMobileSheetOpen(true)}
-              className="tw:p-1 tw:rounded tw:bg-transparent tw:border-none tw:cursor-pointer"
-              aria-label="Toggle navigation"
-            >
-              <IconMenu2 size={24} color={colors.text.inverse} />
-            </button>
-          </div>
-        )}
+            <IconMenu2 size={24} color={colors.text.inverse} />
+          </button>
+        </div>
       </div>
 
       {/* Mobile slide-in sheet */}

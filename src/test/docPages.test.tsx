@@ -35,7 +35,7 @@ describe('checks and limits', () => {
     const middle = (gaps[gaps.length / 2 - 1] + gaps[gaps.length / 2]) / 2;
     expect(checks.us.cbo.median).toBeCloseTo(middle, 10);
     expect(checks.us.cbo.within25).toBe(gaps.filter(gap => gap <= 0.25).length);
-    expect(page).toContain(`by ${Math.round(middle * 100)}% in the middle case`);
+    expect(page).toContain(`the median gap was ${Math.round(middle * 100)}%`);
     for (const option of checks.us.cbo.options) {
       expect(option.gap).toBeCloseTo(option.ours / option.cbo - 1, 10);
       expect(page).toContain(option.name);
