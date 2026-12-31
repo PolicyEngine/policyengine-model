@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({
 
 // These smoke tests check the initial page layout while data is loading.
 vi.mock('../data/fetchMetadata', () => ({
-  fetchMetadata: () => new Promise(() => {}),
+  fetchVariables: () => new Promise(() => {}),
 }));
 vi.mock('../data/fetchPrograms', () => ({
   fetchProgramsWithSource: () => new Promise(() => {}),

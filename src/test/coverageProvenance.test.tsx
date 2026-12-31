@@ -43,20 +43,6 @@ describe('Coverage provenance', () => {
     expect(screen.queryByText(/production API/)).not.toBeInTheDocument();
   });
 
-  it('identifies coverage loaded from the production API', () => {
-    render(<CoverageProvenance source={{
-      kind: 'api',
-      repo: 'PolicyEngine/policyengine-us',
-      apiVersion: '1.764.6',
-    }} />);
-    expect(screen.getByText('Coverage reflects the production API, policyengine-us 1.764.6.')).toBeInTheDocument();
-  });
-
-  it('identifies an unavailable production API version', () => {
-    render(<CoverageProvenance source={{ kind: 'api', repo: 'PolicyEngine/policyengine-us' }} />);
-    expect(screen.getByText('Coverage reflects the production API, policyengine-us (version unavailable).')).toBeInTheDocument();
-  });
-
   it('identifies bundled fallback coverage', () => {
     render(<CoverageProvenance source={{ kind: 'fallback' }} />);
     expect(screen.getByText('Coverage reflects the bundled fallback registry.')).toBeInTheDocument();
@@ -66,7 +52,6 @@ describe('Coverage provenance', () => {
     ['is ahead of the production API', snapshotSource, true],
     ['has no production API version to compare', { ...snapshotSource, apiVersion: undefined }, true],
     ['matches the production API', { ...snapshotSource, apiVersion: '1.823.0' }, false],
-    ['came from the production API itself', { kind: 'api', repo: 'PolicyEngine/policyengine-us', apiVersion: '1.764.6' } as ProgramsSource, false],
   ])('adds the note when a snapshot %s: %#', (_case, source, shown) => {
     render(<CoverageProvenance source={source} aheadNote="Ahead of the live calculator." />);
     expect(screen.queryByText(/Ahead of the live calculator\.$/) !== null).toBe(shown);

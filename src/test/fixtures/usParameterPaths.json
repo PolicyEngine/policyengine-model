@@ -1,0 +1,351 @@
+{
+  "sourceCommit": "ee1b3e79b63bf60901c7512f4b48e331b68e0c14",
+  "pathsByLevel": {
+    "federal": {
+      "aca": [
+        "gov.aca.age_curves.al",
+        "gov.aca.age_curves.dc"
+      ],
+      "bls": [
+        "gov.bls.cpi.cpi_u",
+        "gov.bls.cpi.cpi_w"
+      ],
+      "census": ["gov.census.spm.work_expense.weekly_amount"],
+      "dhs": ["gov.dhs.immigration.qualified_noncitizen_status"],
+      "doe": [
+        "gov.doe.high_efficiency_electric_home_rebate.cap.total",
+        "gov.doe.high_efficiency_electric_home_rebate.elements"
+      ],
+      "dol": ["gov.dol.minimum_wage"],
+      "ed": [
+        "gov.ed.pell_grant.amount.max",
+        "gov.ed.pell_grant.uses_sai"
+      ],
+      "fcc": [
+        "gov.fcc.acp.amount.tribal",
+        "gov.fcc.acp.fpg_limit"
+      ],
+      "hhs": [
+        "gov.hhs.fpg",
+        "gov.hhs.uprating"
+      ],
+      "household": [
+        "gov.household.cbo_federal_taxes",
+        "gov.household.household_benefits"
+      ],
+      "hud": [
+        "gov.hud.abolition",
+        "gov.hud.ami_limit.family_size"
+      ],
+      "irs": [
+        "gov.irs.ald.loss.max",
+        "gov.irs.uprating"
+      ],
+      "simulation": [
+        "gov.simulation.aime_lookback_years",
+        "gov.simulation.branch_to_determine_itemization"
+      ],
+      "ssa": [
+        "gov.ssa.nawi",
+        "gov.ssa.uprating"
+      ],
+      "usda": ["gov.usda.wic.value"]
+    },
+    "state": {
+      "AK": [
+        "gov.states.ak.dor.energy_relief",
+        "gov.states.ak.dpa.hap.fpg_year_lag"
+      ],
+      "AL": [
+        "gov.states.al.dhr.ssp.amount",
+        "gov.states.al.dhs.tanf.max_unit_size"
+      ],
+      "AR": [
+        "gov.states.ar.ade.oec.sra.in_effect",
+        "gov.states.ar.tax.income.uprating"
+      ],
+      "AZ": [
+        "gov.states.az.hhs.ccap.copay.daily",
+        "gov.states.az.tax.income.main.joint"
+      ],
+      "CA": [
+        "gov.states.ca.cpi",
+        "gov.states.ca.infant.age_limit"
+      ],
+      "CO": [
+        "gov.states.co.ccap.age_limit",
+        "gov.states.co.hcpf.chp.child"
+      ],
+      "CT": [
+        "gov.states.ct.oec.c4k.care_level",
+        "gov.states.ct.oec.c4k.rate.center"
+      ],
+      "Cross-state": ["gov.states.household.state_eitcs"],
+      "DC": [
+        "gov.states.dc.dhs.ccsp.assets.limit",
+        "gov.states.dc.tax.income.rates"
+      ],
+      "DE": [
+        "gov.states.de.hhs.chip.premium",
+        "gov.states.de.tax.income.rate"
+      ],
+      "FL": [
+        "gov.states.fl.dcf.oss.pna",
+        "gov.states.fl.doe.sr.in_effect"
+      ],
+      "GA": [
+        "gov.states.ga.dhs.ssp.amount",
+        "gov.states.ga.tax.income.main.joint"
+      ],
+      "HI": ["gov.states.hi.bessd.ccap.copay.rate"],
+      "IA": ["gov.states.ia.hhs.ssa.smme_amount"],
+      "ID": ["gov.states.id.tafi.maximum_grant"],
+      "IL": ["gov.states.il.tax.income.rate"],
+      "IN": ["gov.states.in.tax.income.agi_rate"],
+      "KS": ["gov.states.ks.hhs.chip.premium"],
+      "KY": ["gov.states.ky.tax.income.rate"],
+      "LA": ["gov.states.la.hhs.chip.premium"],
+      "MA": ["gov.states.ma.dta.ssp.amount"],
+      "MD": ["gov.states.md.dhs.meap.adult_age"],
+      "ME": ["gov.states.me.dhhs.ccap.copay.cap"],
+      "MI": ["gov.states.mi.tax.income.rate"],
+      "MN": ["gov.states.mn.tax.income.amt.rate"],
+      "MO": ["gov.states.mo.tax.income.rates"],
+      "MS": ["gov.states.ms.tax.income.rate"],
+      "MT": ["gov.states.mt.tax.income.main.joint"],
+      "NC": ["gov.states.nc.tax.income.rate"],
+      "ND": ["gov.states.nd.dhs.liheap.shares"],
+      "NE": ["gov.states.ne.dhhs.adc.max_unit_size"],
+      "NH": ["gov.states.nh.tax.income.rate"],
+      "NJ": ["gov.states.nj.snap.amount"],
+      "NM": ["gov.states.nm.tax.income.main.joint"],
+      "NV": ["gov.states.nv.dwss.ccdp.rates.fcc"],
+      "NY": ["gov.states.ny.otda.ssp.minor_age"],
+      "OH": ["gov.states.oh.tax.income.rates"],
+      "OK": ["gov.states.ok.tax.use.rate"],
+      "OR": ["gov.states.or.delc.erdc.copay.size_2"],
+      "PA": ["gov.states.pa.tax.income.rate"],
+      "RI": ["gov.states.ri.tax.income.rate"],
+      "SC": ["gov.states.sc.tax.income.rates"],
+      "SD": ["gov.states.sd.dss.cca.copay.rate"],
+      "TN": ["gov.states.tn.dhs.ccap.in_effect"],
+      "TX": ["gov.states.tx.fpp.age_threshold"],
+      "UT": ["gov.states.ut.dhhs.ssp.amount"],
+      "VA": ["gov.states.va.tax.income.rates"],
+      "VT": ["gov.states.vt.dcf.aabd.ep.rate"],
+      "WA": ["gov.states.wa.dshs.ssp.amount"],
+      "WI": ["gov.states.wi.dcf.shares.age_group"],
+      "WV": ["gov.states.wv.tax.income.rates.head"],
+      "WY": ["gov.states.wy.health.ssp.amount"]
+    },
+    "local": {
+      "CA-ala": [
+        "gov.local.ca.ala.general_assistance.age_threshold",
+        "gov.local.ca.ala.general_assistance.amount.single"
+      ],
+      "CA-cc": [
+        "gov.local.ca.cc.general_assistance.age_threshold",
+        "gov.local.ca.cc.general_assistance.amount.single"
+      ],
+      "CA-la": [
+        "gov.local.ca.la.dwp.ez_save.amount",
+        "gov.local.ca.la.dwp.ez_save.income_sources"
+      ],
+      "CA-marin": [
+        "gov.local.ca.marin.general_relief.amount.married",
+        "gov.local.ca.marin.general_relief.amount.single"
+      ],
+      "CA-oc": [
+        "gov.local.ca.oc.general_relief.income.sources.earned",
+        "gov.local.ca.oc.general_relief.income.sources.unearned"
+      ],
+      "CA-riv": [
+        "gov.local.ca.riv.cap.liheap.fpg_year_lag",
+        "gov.local.ca.riv.cap.share.income_limit"
+      ],
+      "CA-sbd": [
+        "gov.local.ca.sbd.general_relief.in_effect",
+        "gov.local.ca.sbd.general_relief.income.sources.earned"
+      ],
+      "CA-scc": [
+        "gov.local.ca.scc.general_assistance.age_threshold",
+        "gov.local.ca.scc.general_assistance.amount.single"
+      ],
+      "CA-sf": [
+        "gov.local.ca.sf.caap.amount.extra_person",
+        "gov.local.ca.sf.wftc.amount"
+      ],
+      "CA-smc": [
+        "gov.local.ca.smc.general_assistance.income.sources",
+        "gov.local.ca.smc.general_assistance.minimum_age"
+      ],
+      "CO-denver": [
+        "gov.local.co.denver.dhs.elderly_age_threshold",
+        "gov.local.co.denver.dhs.property_tax_relief.amount.renter"
+      ],
+      "CO-glendale": [
+        "gov.local.co.glendale.tax.payroll.occupational_privilege.employee_amount",
+        "gov.local.co.glendale.tax.payroll.occupational_privilege.employer_amount"
+      ],
+      "CO-greenwood_village": [
+        "gov.local.co.greenwood_village.tax.payroll.occupational_privilege.employee_amount",
+        "gov.local.co.greenwood_village.tax.payroll.occupational_privilege.employer_amount"
+      ],
+      "CO-sheridan": [
+        "gov.local.co.sheridan.tax.payroll.occupational_privilege.employee_amount",
+        "gov.local.co.sheridan.tax.payroll.occupational_privilege.employer_amount"
+      ],
+      "DE-wilmington": ["gov.local.de.wilmington.tax.income.rate"],
+      "KY-fayette": ["gov.local.ky.fayette.tax.income.occupational.rate"],
+      "KY-jefferson": ["gov.local.ky.jefferson.tax.income.occupational.rate"],
+      "MD": ["gov.local.md.flat_rate"],
+      "MD-anne_arundel_county": [
+        "gov.local.md.anne_arundel_county.tax.income.joint",
+        "gov.local.md.anne_arundel_county.tax.income.single"
+      ],
+      "MD-frederick_county": [
+        "gov.local.md.frederick_county.tax.income.joint",
+        "gov.local.md.frederick_county.tax.income.single"
+      ],
+      "MD-montgomery_county": ["gov.local.md.montgomery_county.tax.income.credits.eitc.refundable.match"],
+      "MO-kansas_city": ["gov.local.mo.kansas_city.tax.income.rate"],
+      "MO-st_louis": [
+        "gov.local.mo.st_louis.tax.income.rate",
+        "gov.local.mo.st_louis.tax.payroll.payroll_expense.rate"
+      ],
+      "NY-mamdani_income_tax": [
+        "gov.local.ny.mamdani_income_tax.in_effect",
+        "gov.local.ny.mamdani_income_tax.rate"
+      ],
+      "NY-mctd": [
+        "gov.local.ny.mctd.tax.payroll.rates.zone_1",
+        "gov.local.ny.mctd.tax.payroll.rates.zone_2"
+      ],
+      "NY-nyc": [
+        "gov.local.ny.nyc.tax.income.rates.joint",
+        "gov.local.ny.nyc.tax.income.rates.single"
+      ],
+      "NY-yonkers": [
+        "gov.local.ny.yonkers.tax.income.nonresident_rate",
+        "gov.local.ny.yonkers.tax.income.resident_surcharge_rate"
+      ],
+      "OR-lane_transit_district": ["gov.local.or.lane_transit_district.tax.payroll.rate"],
+      "OR-multnomah_county": [
+        "gov.local.or.multnomah_county.tax.income.pfa.rates.joint",
+        "gov.local.or.multnomah_county.tax.income.pfa.rates.single"
+      ],
+      "OR-trimet": ["gov.local.or.trimet.tax.payroll.rate"],
+      "PA-philadelphia": [
+        "gov.local.pa.philadelphia.tax.income.reduced_rate",
+        "gov.local.pa.philadelphia.tax.income.resident_rate"
+      ],
+      "TX-harris": [
+        "gov.local.tx.harris.rides.age_threshold",
+        "gov.local.tx.harris.rides.customer_payment_rate"
+      ],
+      "WA-seattle": [
+        "gov.local.wa.seattle.tax.payroll.payroll_expense.rates.lower_band",
+        "gov.local.wa.seattle.tax.payroll.social_housing.rate"
+      ],
+      "tax": ["gov.local.tax.assessment_rate"]
+    },
+    "territory": {
+      "PR": ["gov.territories.pr.tax.income.tax_rate.amount"],
+      "VI": ["gov.territories.vi.tax.payroll.unemployment.default_rate"]
+    },
+    "reform": {
+      "aca": [
+        "gov.contrib.aca.minimum_premium.amount",
+        "gov.contrib.aca.minimum_premium.in_effect"
+      ],
+      "additional_tax_bracket": [
+        "gov.contrib.additional_tax_bracket.bracket",
+        "gov.contrib.additional_tax_bracket.in_effect"
+      ],
+      "biden": [
+        "gov.contrib.biden.budget_2025.medicare.rate",
+        "gov.contrib.biden.budget_2025.medicare.threshold"
+      ],
+      "cbo": ["gov.contrib.cbo.payroll.secondary_earnings_threshold"],
+      "cdcc": ["gov.contrib.cdcc.single_parent_work_requirement.in_effect"],
+      "congress": [
+        "gov.contrib.congress.afa.in_effect",
+        "gov.contrib.congress.watca.in_effect"
+      ],
+      "crfb": [
+        "gov.contrib.crfb.ss_credit.amount",
+        "gov.contrib.crfb.surtax.in_effect"
+      ],
+      "ctc": [
+        "gov.contrib.ctc.linear_phase_out.end",
+        "gov.contrib.ctc.minimum_refundable.amount"
+      ],
+      "dc_kccatc": [
+        "gov.contrib.dc_kccatc.active",
+        "gov.contrib.dc_kccatc.expenses.max"
+      ],
+      "dc_tax_threshold_joint_ratio": ["gov.contrib.dc_tax_threshold_joint_ratio"],
+      "deductions": ["gov.contrib.deductions.salt.limit_salt_deduction_to_property_taxes"],
+      "harris": [
+        "gov.contrib.harris.capital_gains.in_effect",
+        "gov.contrib.harris.capital_gains.rates"
+      ],
+      "individual_eitc": [
+        "gov.contrib.individual_eitc.agi_eitc_limit",
+        "gov.contrib.individual_eitc.in_effect"
+      ],
+      "joint_eitc": ["gov.contrib.joint_eitc.in_effect"],
+      "local": [
+        "gov.contrib.local.nyc.stc.income_limit",
+        "gov.contrib.local.nyc.stc.min_children"
+      ],
+      "reconciliation": [
+        "gov.contrib.reconciliation.medicaid_work_requirement.age_range",
+        "gov.contrib.reconciliation.ssn_for_llc_and_aoc.in_effect"
+      ],
+      "refundable_credit_conversion": [
+        "gov.contrib.refundable_credit_conversion.credit.per_taxpayer",
+        "gov.contrib.refundable_credit_conversion.in_effect"
+      ],
+      "repeal_state_dependent_exemptions": ["gov.contrib.repeal_state_dependent_exemptions.in_effect"],
+      "snap": [
+        "gov.contrib.snap.abolish_bbce.in_effect",
+        "gov.contrib.snap.abolish_deductions.in_effect"
+      ],
+      "ssa": [
+        "gov.contrib.ssa.pia.factors.first",
+        "gov.contrib.ssa.pia.in_effect"
+      ],
+      "states": [
+        "gov.contrib.states.al.hb527.cap",
+        "gov.contrib.states.mi.ctc.match"
+      ],
+      "streamlined_eitc": [
+        "gov.contrib.streamlined_eitc.in_effect",
+        "gov.contrib.streamlined_eitc.max.joint"
+      ],
+      "tax_exempt": [
+        "gov.contrib.tax_exempt.in_effect",
+        "gov.contrib.tax_exempt.overtime.income_tax_exempt"
+      ],
+      "treasury": ["gov.contrib.treasury.repeal_dependent_exemptions"],
+      "trump": [
+        "gov.contrib.trump.dividend.amount",
+        "gov.contrib.trump.dividend.min_age"
+      ],
+      "ubi_center": [
+        "gov.contrib.ubi_center.flat_tax.deduct_ptc",
+        "gov.contrib.ubi_center.flat_tax.rate.agi"
+      ]
+    },
+    "household": {
+      "Other": [
+        "calibration.gov.cbo.snap",
+        "calibration.gov.cbo.ssi",
+        "openfisca.completed_programs.us",
+        "simulation.marginal_tax_rate_delta"
+      ],
+      "expense": ["household.expense.utilities.subsidies"]
+    }
+  }
+}

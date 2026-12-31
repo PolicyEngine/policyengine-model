@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   fetchMetadataFiles,
@@ -10,6 +11,7 @@ import {
   readPackageVersion,
   resolveRepository,
 } from '../../scripts/fetch-metadata.js';
+import { variableArchive } from './fixtures/variableArchive';
 
 const commit = 'a'.repeat(40);
 const source = { repo: 'PolicyEngine/policyengine-us', branch: 'main', commit };
@@ -24,6 +26,38 @@ const registry = `programs:
       - state: NY
 `;
 const tempDirectories: string[] = [];
+const ukRepo = 'PolicyEngine/policyengine-uk';
+const releaseCommit = 'b'.repeat(40);
+const releaseComment = `52 comment=${releaseCommit}\n`;
+const releasePoetry = '[tool.poetry]\nname = "policyengine-uk"\nversion = "2.179.2"';
+
+function releaseArchive({
+  repo = 'policyengine-uk', sha = releaseCommit, pax = releaseComment,
+  name = 'policyengine-uk', version = '2.179.2', extraFields = '',
+  manifest = `[project]\nname = "${name}"\nversion = "${version}"\n${extraFields}`,
+}: {
+  repo?: string;
+  sha?: string;
+  pax?: string;
+  name?: string;
+  version?: string;
+  extraFields?: string;
+  manifest?: string;
+} = {}) {
+  const root = `${repo}-${sha}/`;
+  const variables = `${root}policyengine_uk/variables/contrib/ubi_center/`;
+  return variableArchive([
+    { path: 'pax_global_header', type: 'g', contents: pax },
+    { path: `${root}pyproject.toml`, contents: manifest },
+    { path: `${variables}basic_income/basic_income.py`, contents: 'class basic_income(Variable):\n    pass\n' },
+    { path: `${root}README.md`, contents: 'UK model' },
+    { path: `${variables}wealth_tax.py`, contents: 'class wealth_tax(Variable):\n    pass\n' },
+  ]);
+}
+
+const ukArchive = releaseArchive();
+// Zero both blocks of the README member, between two variable declarations.
+const prematureEnd = Buffer.from(ukArchive).fill(0, 3 * 1024, 4 * 1024);
 
 function mockFetch(routes: Record<string, unknown>) {
   return vi.fn<typeof fetch>(async input => {
@@ -44,6 +78,31 @@ function dashboardMetadataUrl(country: string) {
 /** The dashboard API's answer envelope around the Public API's metadata result. */
 function dashboardAnswer(result: unknown) {
   return { status: 'ok', message: null, result };
+}
+
+function metadataRoutes(country: 'us' | 'uk') {
+  const repo = `PolicyEngine/policyengine-${country}`;
+  const rawRoot = `https://raw.githubusercontent.com/${repo}/${commit}`;
+  const treeRoot = `https://api.github.com/repos/${repo}/git/trees`;
+  return {
+    [`https://api.github.com/repos/${repo}`]: { default_branch: 'main' },
+    [`https://api.github.com/repos/${repo}/commits/main`]: { sha: commit },
+    [`${treeRoot}/${commit}`]: { tree: [{ path: `policyengine_${country}`, sha: 'package-tree' }] },
+    [`${treeRoot}/package-tree`]: { tree: [{ path: 'parameters', sha: 'parameter-tree' }] },
+    [`${treeRoot}/parameter-tree?recursive=1`]: { tree: [{ type: 'blob', path: 'gov/rate.yaml' }] },
+    [`${rawRoot}/policyengine_${country}/programs.yaml`]: registry,
+    [`${rawRoot}/pyproject.toml`]: '[project]\nversion = "1.823.4"',
+    [dashboardMetadataUrl(country)]: dashboardAnswer({ version: country === 'uk' ? '2.179.2' : '1.764.6' }),
+  };
+}
+
+function ukReleaseRoutes(archive = ukArchive, packageVersion = '2.179.2') {
+  return {
+    ...metadataRoutes('uk'),
+    [`https://api.github.com/repos/${ukRepo}/git/ref/tags/2.179.2`]: { object: { type: 'commit', sha: releaseCommit } },
+    [`https://raw.githubusercontent.com/${ukRepo}/${releaseCommit}/pyproject.toml`]: `[project]\nname = "policyengine-uk"\nversion = "${packageVersion}"`,
+    [`https://codeload.github.com/${ukRepo}/tar.gz/${releaseCommit}`]: new Response(gzipSync(archive)),
+  };
 }
 
 function requestedUrls(fetchImpl: ReturnType<typeof mockFetch>) {
@@ -89,6 +148,46 @@ describe('registry snapshot fetch script', () => {
     expect(() => readPackageVersion('[tool.other]\nversion = "9"')).toThrow('package version');
     expect(() => parseProgramsYaml('programs: invalid')).toThrow('programs array');
   });
+
+  it('ignores nested fields and apparent assignments inside multiline strings', () => {
+    const manifest = `[project]
+version = "2.179.2"
+notes = """
+version = "1"
+"""
+releases = [ # ]
+  { notes = "}]#",
+    version = "1"
+  }
+]
+details = {
+  version = "2"
+}
+[tool.poetry]
+version = "3"`;
+    expect(readPackageVersion(manifest)).toBe('2.179.2');
+  });
+
+  it.each([
+    'project.name = "policyengine-uk"\nproject.version = "2.130.1"',
+    'project = { name = "policyengine-uk", version = "2.130.1" }',
+  ])('prefers %s over Poetry', project => {
+    expect(readPackageVersion(`${project}\n${releasePoetry}`)).toBe('2.130.1');
+  });
+
+  it.each([
+    ['project', 'version = "1"'],
+    ['project', 'name = "policyengine-uk"'],
+    ['tool.poetry', 'version = "2.179.2"'],
+  ])('rejects a duplicate key in [%s] with %s', (section, extra) => {
+    const manifest = `[${section}]\nname = "policyengine-uk"\nversion = "2.179.2"\n${extra}`;
+    expect(() => readPackageVersion(manifest)).toThrow(/redefine|duplicate/i);
+  });
+
+  it.each(['authors = [', 'details = {]', '[[tool.releases]'])(
+    'rejects malformed TOML with %s',
+    extra => expect(() => readPackageVersion(`[project]\nversion = "2.179.2"\n${extra}`)).toThrow(),
+  );
 
   it('writes commit-pinned registry provenance and the API version read through the dashboard API', async () => {
     const rawRoot = `https://raw.githubusercontent.com/${source.repo}/${commit}`;
@@ -184,33 +283,72 @@ describe('registry snapshot fetch script', () => {
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('did not return a version'));
   });
 
-  it('never sends a request to the Public API at api.policyengine.org', async () => {
+  it('writes only the UK module map without contacting the Public API', async () => {
     const outputDir = outputDirectory();
-    const routes: Record<string, unknown> = {};
-    for (const [country, name] of [['us', 'policyengine-us'], ['uk', 'policyengine-uk']]) {
-      const repo = `PolicyEngine/${name}`;
-      const rawRoot = `https://raw.githubusercontent.com/${repo}/${commit}`;
-      const treeRoot = `https://api.github.com/repos/${repo}/git/trees`;
-      Object.assign(routes, {
-        [`https://api.github.com/repos/${repo}`]: { default_branch: 'main' },
-        [`https://api.github.com/repos/${repo}/commits/main`]: { sha: commit },
-        [`${treeRoot}/${commit}`]: { tree: [{ path: `policyengine_${country}`, sha: 'package-tree' }] },
-        [`${treeRoot}/package-tree`]: { tree: [{ path: 'parameters', sha: 'parameter-tree' }] },
-        [`${treeRoot}/parameter-tree?recursive=1`]: { tree: [{ type: 'blob', path: 'gov/rate.yaml' }] },
-        [`${rawRoot}/policyengine_${country}/programs.yaml`]: registry,
-        [`${rawRoot}/pyproject.toml`]: '[project]\nversion = "1.823.4"',
-        [dashboardMetadataUrl(country)]: dashboardAnswer({ version: '1.764.6' }),
-      });
-    }
-    const fetchImpl = mockFetch(routes);
+    const fetchImpl = mockFetch({ ...metadataRoutes('us'), ...ukReleaseRoutes() });
     await fetchMetadataFiles({ outputDir, fetchImpl, logger });
 
-    expect(requestedUrls(fetchImpl).filter(url => url.startsWith('https://api.policyengine.org')))
-      .toEqual([]);
+    const urls = requestedUrls(fetchImpl);
+    expect(urls.filter(url => url.startsWith('https://api.policyengine.org'))).toEqual([]);
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(urls.filter(url => url === dashboardMetadataUrl('us'))).toHaveLength(1);
+    expect(urls).not.toContainEqual(expect.stringContaining('policyengine-us/git/ref/tags/'));
+    expect(urls).not.toContainEqual(expect.stringContaining('policyengine-us/tar.gz/'));
+    expect(existsSync(join(outputDir, 'variable-modules-us.json'))).toBe(false);
+    expect(JSON.parse(readFileSync(join(outputDir, 'variable-modules-uk.json'), 'utf8'))).toEqual({
+      source: { repo: ukRepo, version: '2.179.2', commit: releaseCommit },
+      modules: {
+        basic_income: 'contrib.ubi_center.basic_income.basic_income',
+        wealth_tax: 'contrib.ubi_center.wealth_tax',
+      },
+    });
     for (const country of ['us', 'uk']) {
       expect(JSON.parse(readFileSync(join(outputDir, `programs-${country}.json`), 'utf8')))
-        .toMatchObject({ apiVersion: '1.764.6' });
+        .toMatchObject({ apiVersion: country === 'uk' ? '2.179.2' : '1.764.6' });
     }
+  });
+
+  it.each([
+    ['truncated archive', ukArchive.subarray(0, -1024), '2.179.2', /missing terminator/],
+    ['mismatched package version', ukArchive, '2.179.1', /package version 2\.179\.1/],
+    ['2.130.1 archive served for 2.179.2', releaseArchive({ sha: commit, pax: `52 comment=${commit}\n`, version: '2.130.1' }), '2.179.2', /commit/],
+    ['wrong repository root', releaseArchive({ repo: 'policyengine-us' }), '2.179.2', /root/],
+    ['wrong commit in the archive root', releaseArchive({ sha: commit }), '2.179.2', /root/],
+    ['wrong commit in the Git archive comment', releaseArchive({ pax: `52 comment=${commit}\n` }), '2.179.2', /commit/],
+    ['removed global PAX header', ukArchive.subarray(1024), '2.179.2', /PAX/],
+    ['missing PAX comment', releaseArchive({ pax: '11 mtime=0\n' }), '2.179.2', /comment/],
+    ['replaced PAX terminator', releaseArchive({ pax: `52 comment=${releaseCommit}X` }), '2.179.2', /PAX/],
+    ['wrong PAX length', releaseArchive({ pax: `51 comment=${releaseCommit}\n` }), '2.179.2', /PAX/],
+    ['PAX mtime containing a newline', releaseArchive({ pax: releaseComment + '22 mtime=0\n11 atime=0\n' }), '2.179.2', /PAX timestamp/],
+    ['malformed record after the comment', releaseArchive({ pax: releaseComment + '11 mtime=0X' }), '2.179.2', /PAX/],
+    ['wrong embedded package name', releaseArchive({ name: 'policyengine-us' }), '2.179.2', /package name/],
+    ['wrong embedded version', releaseArchive({ version: '2.130.1' }), '2.179.2', /package version/],
+    ['dotted project name masked by Poetry', releaseArchive({
+      manifest: `project.name = "policyengine-us"\nproject.version = "2.179.2"\n${releasePoetry}`,
+    }), '2.179.2', /package name/],
+    ['inline project version masked by Poetry', releaseArchive({
+      manifest: `project = { name = "policyengine-uk", version = "2.130.1" }\n${releasePoetry}`,
+    }), '2.179.2', /package version/],
+    ['missing project name', releaseArchive({ manifest: `project.version = "2.179.2"\n${releasePoetry}` }), '2.179.2', /package name/],
+    ['missing project version', releaseArchive({ manifest: `project.name = "policyengine-uk"\n${releasePoetry}` }), '2.179.2', /package version/],
+    ['non-string project name', releaseArchive({ manifest: `project = { name = 42, version = "2.179.2" }\n${releasePoetry}` }), '2.179.2', /package name/],
+    ['non-string project version', releaseArchive({ manifest: `project = { name = "policyengine-uk", version = 42 }\n${releasePoetry}` }), '2.179.2', /package version/],
+    ['malformed pyproject.toml', releaseArchive({ extraFields: 'foo = invalid' }), '2.179.2', /TOML/i],
+    ['release table masking the wrong version', releaseArchive({
+      version: '2.130.1', extraFields: '[[tool.releases]]\nversion = "2.179.2"',
+    }), '2.179.2', /package version/],
+    ['project author masking the wrong name', releaseArchive({
+      name: 'policyengine-us', extraFields: '[[project.authors]]\nname = "policyengine-uk"',
+    }), '2.179.2', /package name/],
+    ['missing pyproject.toml', Buffer.concat([ukArchive.subarray(0, 1024), ukArchive.subarray(2 * 1024)]), '2.179.2', /pyproject\.toml/],
+    ['premature archive terminator', prematureEnd, '2.179.2', /after.*terminator/],
+  ] as const)('writes no UK module map for a %s', async (_, archive, version, warning) => {
+    const outputDir = outputDirectory();
+    const fetchImpl = mockFetch(ukReleaseRoutes(archive, version));
+    await fetchMetadataFiles({ countries: ['uk'], outputDir, fetchImpl, logger });
+    expect(existsSync(join(outputDir, 'variable-modules-uk.json'))).toBe(false);
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(warning));
+    expect(existsSync(join(outputDir, 'programs-uk.json'))).toBe(true);
   });
 
   it('reads the parameter tree from the resolved commit and filters calibration files', async () => {
@@ -267,10 +405,13 @@ describe('registry snapshot fetch script', () => {
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Network unavailable'));
   });
 
-  it('skips a missing UK registry gracefully, removing any previous snapshot', async () => {
+  it('removes stale UK registry and module snapshots when refresh fails', async () => {
     const outputDir = outputDirectory();
     const snapshotPath = join(outputDir, 'programs-uk.json');
+    const modulesPath = join(outputDir, 'variable-modules-uk.json');
     writeFileSync(snapshotPath, '{"stale":true}');
+    writeFileSync(modulesPath, '{"stale":true}');
+    expect(existsSync(modulesPath)).toBe(true);
     const rawRoot = `https://raw.githubusercontent.com/PolicyEngine/policyengine-uk/${commit}`;
     const fetchImpl = mockFetch({
       'https://api.github.com/repos/PolicyEngine/policyengine-uk': { default_branch: 'master' },
@@ -283,7 +424,10 @@ describe('registry snapshot fetch script', () => {
       .resolves.toBeUndefined();
     expect(existsSync(snapshotPath)).toBe(false);
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('registry snapshot skipped'));
-    expect(requestedUrls(fetchImpl)).not.toContain(dashboardMetadataUrl('uk'));
+    // The UK module map reads the API version on its own; with no version it
+    // is skipped, and no earlier map survives.
+    expect(existsSync(modulesPath)).toBe(false);
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('variable module map skipped'));
     expect(requestedUrls(fetchImpl)).not.toContain('https://api.policyengine.org/uk/metadata');
   });
 });

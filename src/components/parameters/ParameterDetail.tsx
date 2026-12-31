@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { IconExternalLink, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
-import type { Parameter, ParameterLeaf } from '../../types/Variable';
+import type { Parameter, ParameterLeaf, ParameterValue } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
+import { publicBasePrefixFromPath } from '../../hooks/usePublicBasePrefix';
+import { formatCount } from '../shared/categoryUtils';
 
 interface ParameterDetailProps {
   parameter: Parameter;
@@ -45,7 +47,8 @@ function MetaRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function formatValue(val: number | string | boolean | string[], unit: string | null): { text: string; items: string[] | null } {
+function formatValue(val: ParameterValue, unit: string | null): { text: string; items: string[] | null } {
+  if (val === null) return { text: '—', items: null };
   // Handle arrays (list-type parameters)
   if (Array.isArray(val)) {
     if (val.length === 0) return { text: '(empty)', items: [] };
@@ -67,9 +70,10 @@ function formatValue(val: number | string | boolean | string[], unit: string | n
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-function ValueRow({ date, val, nextDate, unit, isProjected }: {
+function ValueRow({ date, val, nextDate, unit, isProjected, country }: {
+  country: string;
   date: string;
-  val: number | string | boolean | string[];
+  val: ParameterValue;
   nextDate: string | null;
   unit: string | null;
   isProjected: boolean;
@@ -105,7 +109,7 @@ function ValueRow({ date, val, nextDate, unit, isProjected }: {
         )}
         {items && (
           <span style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
-            {items.length} items
+            {country === 'uk' ? formatCount(items.length, 'item') : `${items.length} items`}
           </span>
         )}
       </div>
@@ -133,13 +137,12 @@ function ValueRow({ date, val, nextDate, unit, isProjected }: {
   );
 }
 
-function ValueTimeline({ param }: { param: ParameterLeaf }) {
+function ValueTimeline({ param, country }: { param: ParameterLeaf; country: string }) {
   const [showProjected, setShowProjected] = useState(false);
-  const rawEntries = Object.entries(param.values).sort(([a], [b]) => a.localeCompare(b));
-  if (rawEntries.length === 0) return null;
+  const rawEntries = Object.entries(param.values ?? {}).sort(([a], [b]) => a.localeCompare(b));
 
   // Merge consecutive entries with identical values
-  const allEntries: [string, number | string | boolean | string[]][] = [];
+  const allEntries: [string, ParameterValue][] = [];
   for (const [date, val] of rawEntries) {
     if (allEntries.length > 0) {
       const prevVal = allEntries[allEntries.length - 1][1];
@@ -202,6 +205,12 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
           backgroundColor: colors.white,
         }}
       >
+        {rawEntries.length === 0 && (
+          <span role={param.values ? undefined : 'status'} style={{ fontSize: typography.fontSize.xs, color: colors.text.tertiary }}>
+            {param.values ? '—' : 'Loading values...'}
+          </span>
+        )}
+
         {/* Legislated values */}
         {legislated.map(([date, val], i) => {
           const nextDate = i < legislated.length - 1
@@ -209,7 +218,7 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
             : projected.length > 0 ? projected[0][0] : null;
           return (
             <div key={date} style={{ borderBottom: `1px solid ${colors.border.light}` }}>
-              <ValueRow date={date} val={val} nextDate={nextDate} unit={param.unit} isProjected={false} />
+              <ValueRow date={date} val={val} nextDate={nextDate} unit={param.unit} isProjected={false} country={country} />
             </div>
           );
         })}
@@ -236,13 +245,13 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
                 ? <IconChevronDown size={14} stroke={1.5} />
                 : <IconChevronRight size={14} stroke={1.5} />
               }
-              Projected values ({projected.length} years, uprated)
+              Projected values ({projected.length} {country === 'uk' ? 'entries' : 'years'}, uprated)
             </button>
             {showProjected && projected.map(([date, val], i) => {
               const nextDate = i < projected.length - 1 ? projected[i + 1][0] : null;
               return (
                 <div key={date} style={{ borderBottom: i < projected.length - 1 ? `1px solid ${colors.border.light}` : 'none' }}>
-                  <ValueRow date={date} val={val} nextDate={nextDate} unit={param.unit} isProjected={true} />
+                  <ValueRow date={date} val={val} nextDate={nextDate} unit={param.unit} isProjected={true} country={country} />
                 </div>
               );
             })}
@@ -252,7 +261,7 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
         {/* Single projected entry (no collapse needed) */}
         {projected.length === 1 && (
           <div key={projected[0][0]}>
-            <ValueRow date={projected[0][0]} val={projected[0][1]} nextDate={null} unit={param.unit} isProjected={false} />
+            <ValueRow date={projected[0][0]} val={projected[0][1]} nextDate={null} unit={param.unit} isProjected={false} country={country} />
           </div>
         )}
       </div>
@@ -264,10 +273,19 @@ function ValueTimeline({ param }: { param: ParameterLeaf }) {
 
 const treeCache = new Map<string, Set<string> | null>();
 
+/**
+ * Where the build-time parameter tree is served. On policyengine.org the app
+ * is mounted under /us/model or /uk/model, and the site root does not serve
+ * this app's files, so the tree must be fetched under the same prefix.
+ */
+export function paramTreeUrl(country: string, pathname: string): string {
+  return `${publicBasePrefixFromPath(pathname)}/param-tree-${country}.json`;
+}
+
 async function loadParamTree(country: string): Promise<Set<string> | null> {
   if (treeCache.has(country)) return treeCache.get(country)!;
   try {
-    const res = await fetch(`/param-tree-${country}.json`);
+    const res = await fetch(paramTreeUrl(country, window.location.pathname));
     if (!res.ok) throw new Error('not found');
     const paths: string[] = await res.json();
     const set = new Set(paths);
@@ -367,7 +385,7 @@ export default function ParameterDetail({ parameter: param, country }: Parameter
         </div>
 
         {/* Value history */}
-        {isLeaf && <ValueTimeline param={param as ParameterLeaf} />}
+        {isLeaf && <ValueTimeline param={param as ParameterLeaf} country={country} />}
 
         {/* Links */}
         <div className="tw:flex tw:flex-wrap" style={{ gap: spacing.md }}>

@@ -28,6 +28,8 @@ describe('country proxy', () => {
     ['/uk/param-tree-uk.json', '/param-tree-uk.json'],
     ['/uk/model/param-tree-uk.json', '/param-tree-uk.json'],
     ['/us/model/param-tree-us.json', '/param-tree-us.json'],
+    ['/uk/variable-modules-uk.json', '/variable-modules-uk.json'],
+    ['/uk/model/variable-modules-uk.json', '/variable-modules-uk.json'],
   ])('matches and rewrites the registry snapshot at %s', (path, expected) => {
     expect(unstable_doesMiddlewareMatch({ config, url: `${ORIGIN}${path}` })).toBe(true);
 
@@ -41,6 +43,7 @@ describe('country proxy', () => {
     '/us/model/logo.svg',
     '/us/model/programs-ca.json',
     '/uk/model/param-tree-ca.json',
+    '/us/model/variable-modules-us.json',
     '/_next/static/chunks/main.js',
   ])('keeps unrelated static paths outside the proxy: %s', (path) => {
     expect(unstable_doesMiddlewareMatch({ config, url: `${ORIGIN}${path}` })).toBe(false);

@@ -31,6 +31,7 @@ policyengine-uk-data
 public/metadata-*.json
 public/param-tree-*.json
 public/programs-*.json
+public/variable-modules-*.json
 
 # Python and TypeScript build caches
 __pycache__/

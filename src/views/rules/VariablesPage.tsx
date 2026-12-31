@@ -2,8 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { IconExternalLink } from '@tabler/icons-react';
 import PageHeader from '../../components/layout/PageHeader';
 import VariableExplorer from '../../components/variables/VariableExplorer';
-import { fetchMetadata } from '../../data/fetchMetadata';
-import type { Metadata } from '../../types/Variable';
+import { fetchVariables, type CountryVariables } from '../../data/fetchMetadata';
 import { colors, typography, spacing } from '../../designTokens';
 
 const FLOWCHART_BASE = 'https://policyengine.github.io/flowchart';
@@ -97,14 +96,14 @@ function FlowchartPreview({ country, variable, sectionRef }: {
 }
 
 export default function VariablesPage({ country }: { country: string }) {
-  const [metadata, setMetadata] = useState<Metadata | null>(null);
+  const [loaded, setLoaded] = useState<CountryVariables | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flowchartVar, setFlowchartVar] = useState(DEFAULT_VAR);
   const flowchartRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchMetadata(country)
-      .then(setMetadata)
+    fetchVariables(country)
+      .then(setLoaded)
       .catch((err) => setError(err.message));
   }, [country]);
 
@@ -125,11 +124,11 @@ export default function VariablesPage({ country }: { country: string }) {
 
       {error && (
         <p style={{ color: colors.error, fontSize: typography.fontSize.sm }}>
-          Failed to load metadata: {error}
+          Failed to load variables: {error}
         </p>
       )}
 
-      {!metadata && !error && (
+      {!loaded && !error && (
         <div style={{ padding: spacing['4xl'], textAlign: 'center' }}>
           <p style={{ color: colors.text.tertiary, fontSize: typography.fontSize.sm }}>
             Loading variables...
@@ -137,10 +136,10 @@ export default function VariablesPage({ country }: { country: string }) {
         </div>
       )}
 
-      {metadata && (
+      {loaded && (
         <VariableExplorer
-          variables={metadata.variables}
-          parameters={metadata.parameters}
+          variables={loaded.variables}
+          folderLabels={loaded.folderLabels}
           country={country}
           onViewFlowchart={handleViewFlowchart}
         />

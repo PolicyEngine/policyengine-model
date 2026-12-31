@@ -95,13 +95,15 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // Registry snapshots and their parameter trees need country-prefix rewrites
-  // even though they are assets.
+  // Registry snapshots, their parameter trees and the UK variable module map
+  // need country-prefix rewrites even though they are assets.
   matcher: [
     '/((?!_next|.*\\..*).*)',
     '/:country(us|uk)/programs-:registry(us|uk).json',
     '/:country(us|uk)/model/programs-:registry(us|uk).json',
     '/:country(us|uk)/param-tree-:registry(us|uk).json',
     '/:country(us|uk)/model/param-tree-:registry(us|uk).json',
+    '/:country(us|uk)/variable-modules-:registry(uk).json',
+    '/:country(us|uk)/model/variable-modules-:registry(uk).json',
   ],
 };

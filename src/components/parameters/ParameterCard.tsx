@@ -1,16 +1,31 @@
 import type { ParameterLeaf, ParameterNode } from '../../types/Variable';
 import { colors, typography, spacing } from '../../designTokens';
+import { formatCount } from '../shared/categoryUtils';
 
 interface ParameterCardProps {
   parameter: ParameterLeaf | ParameterNode;
+  country: string;
   isSelected: boolean;
   onClick: () => void;
 }
 
+/** Today where the visitor is, written like the dates that values start on: "2026-12-23". */
+function today(): string {
+  const now = new Date();
+  const twoDigits = (part: number) => String(part).padStart(2, '0');
+  return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;
+}
+
+/**
+ * The value in force today. The values also hold laws that start later and
+ * projections, up to 2100 in the US, so the latest one is often years away.
+ */
 function getCurrentValue(param: ParameterLeaf): { text: string; isList: boolean; count: number } {
-  const entries = Object.entries(param.values).sort(([a], [b]) => b.localeCompare(a));
-  if (entries.length === 0) return { text: '—', isList: false, count: 0 };
-  const [, val] = entries[0];
+  const values = param.values ?? {};
+  const now = today();
+  const startDate = Object.keys(values).filter((date) => date <= now).sort().at(-1);
+  const val = startDate === undefined ? null : values[startDate];
+  if (val === null) return { text: '—', isList: false, count: 0 };
   // Handle arrays (list-type parameters)
   if (Array.isArray(val)) {
     if (val.length === 0) return { text: '(empty)', isList: true, count: 0 };
@@ -29,7 +44,7 @@ function getCurrentValue(param: ParameterLeaf): { text: string; isList: boolean;
   return { text: str, isList: false, count: 0 };
 }
 
-export default function ParameterCard({ parameter: param, isSelected, onClick }: ParameterCardProps) {
+export default function ParameterCard({ parameter: param, country, isSelected, onClick }: ParameterCardProps) {
   const isLeaf = param.type === 'parameter';
 
   return (
@@ -82,8 +97,18 @@ export default function ParameterCard({ parameter: param, isSelected, onClick }:
         </div>
         <div className="tw:flex tw:items-center tw:flex-shrink-0" style={{ gap: spacing.xs }}>
           {/* Current value badge (leaf only) */}
-          {isLeaf && (() => {
+          {isLeaf && !param.values && (
+            <span
+              role="img"
+              aria-label="Loading value"
+              style={{ fontSize: '10px', color: colors.text.tertiary, fontFamily: typography.fontFamily.mono }}
+            >
+              …
+            </span>
+          )}
+          {isLeaf && param.values && (() => {
             const { text, isList, count } = getCurrentValue(param as ParameterLeaf);
+            const itemCount = country === 'uk' ? formatCount(count, 'item') : `${count} items`;
             return (
               <span
                 title={isList ? text : `Current value: ${text}`}
@@ -101,44 +126,10 @@ export default function ParameterCard({ parameter: param, isSelected, onClick }:
                   whiteSpace: 'nowrap',
                 }}
               >
-                {isList ? (count === 0 ? '(empty)' : `${count} items`) : text}
+                {isList ? (count === 0 ? '(empty)' : itemCount) : text}
               </span>
             );
           })()}
-          {/* Unit badge */}
-          {isLeaf && (param as ParameterLeaf).unit && (
-            <span
-              style={{
-                fontSize: '10px',
-                padding: `1px ${spacing.xs}`,
-                borderRadius: spacing.radius.sm,
-                backgroundColor: colors.gray[100],
-                color: colors.gray[600],
-                fontFamily: typography.fontFamily.mono,
-              }}
-            >
-              {(() => {
-                const u = (param as ParameterLeaf).unit;
-                if (u === '/1') return '%';
-                if (u === 'currency-USD' || u === 'currency_USD' || u === 'USD') return '$';
-                if (u === 'currency-GBP' || u === 'currency_GBP' || u === 'GBP') return '£';
-                return u;
-              })()}
-            </span>
-          )}
-          {/* Type badge */}
-          <span
-            style={{
-              fontSize: '10px',
-              fontWeight: typography.fontWeight.semibold,
-              padding: `1px ${spacing.xs}`,
-              borderRadius: spacing.radius.sm,
-              backgroundColor: isLeaf ? colors.primary[100] : colors.gray[100],
-              color: isLeaf ? colors.primary[800] : colors.gray[600],
-            }}
-          >
-            {isLeaf ? 'value' : 'group'}
-          </span>
         </div>
       </div>
     </button>

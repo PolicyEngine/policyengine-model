@@ -295,6 +295,20 @@ def test_rejects_unknown_value_operation_and_uprating_index():
         run(national, national)
 
 
+@pytest.mark.parametrize(
+    "uprating_index",
+    [
+        "policyengine_uk_parameter:gov.hmrc.national_insurance.class_1.rates.employer",
+        "policyengine_uk_parameter:gov.hmrc.national_insurance.class_1.employer_scale[1].rate",
+    ],
+)
+def test_labels_the_employer_rate_index_under_both_names(uprating_index):
+    national = [ledger_target(uprating_factor="1.05", uprating_index=uprating_index)]
+    output, _unused = run(national, national)
+    (row,) = output["rows"]
+    assert row["notes"] == ["Uprated with the employer National Insurance rate (policyengine-uk)"]
+
+
 def test_rejects_breakdowns_without_a_name(monkeypatch):
     monkeypatch.setitem(LABELS, "ledger|obr.income_tax|new_dimension", {"label": "Income Tax receipts"})
     national = [
@@ -412,3 +426,47 @@ def test_the_pipeline_pages_engine_version_is_readable():
     match = PIPELINE_MODEL_VERSION.search(source)
     assert match is not None
     check_pipeline_version(match.group(1), source)
+
+
+@pytest.mark.parametrize(
+    ("index", "label"),
+    [
+        (
+            "hmrc.itl_2026.taxpayer_count_growth_all_bands",
+            "HMRC Income Tax liabilities statistics (taxpayer growth across all income bands)",
+        ),
+        (
+            "hmrc.itl_2026.total_income_growth_all_bands",
+            "HMRC Income Tax liabilities statistics (total income growth across all income bands)",
+        ),
+        (
+            "hmrc.itl_2026.taxpayer_count_growth_all_bands_times_obr_per_capita_mixed_income",
+            "HMRC Income Tax liabilities statistics (taxpayer growth across all income bands) and OBR per-capita mixed income",
+        ),
+        (
+            "hmrc.itl_2026.resident_state_pension_age_taxpayer_growth",
+            "HMRC Income Tax liabilities statistics (growth in resident taxpayers of State Pension age)",
+        ),
+        (
+            "hmrc.itl_2026.resident_state_pension_age_taxpayer_growth_times_new_state_pension_rate",
+            "HMRC Income Tax liabilities statistics (growth in resident taxpayers of State Pension age) and the new State Pension rate",
+        ),
+        (
+            "obr.efo_2026_10.savings_income_growth",
+            "OBR Economic and fiscal outlook (October 2026, savings income growth)",
+        ),
+        (
+            "policyengine_uk_parameter:gov.economic_assumptions.indices.obr.average_earnings",
+            "OBR average earnings (policyengine-uk)",
+        ),
+    ],
+)
+@pytest.mark.parametrize("factor", [1.05, 1])
+def test_uprating_note_preserves_target_amount(index, label, factor):
+    target = ledger_target(
+        uprating_factor=factor, uprating_index=index, uprating_to_period=2025
+    )
+    output, _unused = run([target], [target])
+    (row,) = output["rows"]
+    assert row["notes"] == ([] if factor == 1 else [f"Uprated to 2025 with {label}"])
+    assert row["nationalValue"] == 325.0
