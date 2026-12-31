@@ -10,7 +10,7 @@ import { usLocalAreaFile, usLocalAreaTargets } from '../../data/usLocalAreaFile'
 import PageHeader from '../../components/layout/PageHeader';
 import SearchInput from '../../components/layout/SearchInput';
 import CalibrationTargetsTable from './CalibrationTargetsTable';
-import { formatDate, formatSourceFamily, groupLabel } from './calibrationFormat';
+import { formatDate, formatSourceFamily, formatSourceTable, groupLabel } from './calibrationFormat';
 import type { Country } from '../../hooks/useCountry';
 import UkCalibrationPage from './UkCalibrationPage';
 
@@ -35,7 +35,7 @@ export default function CalibrationPage({ country }: { country: Country }) {
     if (!search) return allRows;
     const q = search.toLowerCase();
     return allRows.filter((r) =>
-      [groupLabel(r), r.concept, formatSourceFamily(r.sourceFamily), r.sourceTable].some((s) =>
+      [groupLabel(r), r.concept, formatSourceFamily(r.sourceFamily), formatSourceTable(r)].some((s) =>
         s.toLowerCase().includes(q),
       ),
     );

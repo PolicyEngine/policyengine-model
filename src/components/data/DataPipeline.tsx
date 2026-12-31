@@ -260,7 +260,7 @@ export default function DataPipeline({ country = 'us' }: { country?: Country }) 
             {/* Fork connector */}
             <div className="tw:flex tw:justify-center tw:relative tw:h-10">
               <div className="tw:absolute tw:top-0 tw:w-[2px] tw:h-5" style={{ backgroundColor: colors.border.light, left: 'calc(50% - 2px)' }} />
-              <div className="tw:absolute tw:top-5 tw:h-[2px]" style={{ backgroundColor: colors.border.light, left: 'calc(25% - 6px)', right: localFollowsNational ? '50%' : 'calc(25% - 6px)' }} />
+              <div data-testid="fork-bar" className="tw:absolute tw:top-5 tw:h-[2px]" style={{ backgroundColor: colors.border.light, left: 'calc(25% - 6px)', right: localFollowsNational ? '50%' : 'calc(25% - 6px)' }} />
               <div className="tw:absolute tw:top-5 tw:w-[2px] tw:h-5" style={{ backgroundColor: colors.border.light, left: 'calc(25% - 6px)' }} />
               {!localFollowsNational && (
                 <div data-testid="shared-to-local" className="tw:absolute tw:top-5 tw:w-[2px] tw:h-5" style={{ backgroundColor: colors.border.light, right: 'calc(25% - 6px)' }} />
@@ -326,8 +326,9 @@ export default function DataPipeline({ country = 'us' }: { country?: Country }) 
         {/* Local-sub-1: connector from center of local row → centered Simulation box */}
         {localSub1Stages.length > 0 && (
           <div style={{ marginTop: -subRowPull }}>
-            {/* Vertical connector from center of local branch */}
-            <div className="tw:flex tw:gap-4 tw:relative tw:h-[30px]">
+            {/* Vertical connector from center of local branch. The row can lie
+                over the lower edge of the national final box, so it takes no clicks. */}
+            <div data-testid="first-connector" className="tw:flex tw:gap-4 tw:relative tw:h-[30px] tw:pointer-events-none">
               {nationalConnector(1)}
               <div className="tw:flex-1 tw:relative">
                 <div className="tw:absolute tw:left-1/2 tw:top-0 tw:w-[2px] tw:h-full" style={{ backgroundColor: colors.border.light }} />

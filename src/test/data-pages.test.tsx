@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expectNoRetiredNamesOrIds, RETIRED_NAMES } from './usDataPageAssertions';
 
 vi.mock('next/navigation', () => ({
@@ -86,7 +86,17 @@ describe('US pipeline stages describe the national and local-area files', () => 
 
   it('keeps the typed figures of the national release', () => {
     const text = stageText(pipelineStages);
-    for (const figure of ['337,704 households', '166,321 people', '34 to 1,068 each, median 114', '436 congressional districts']) {
+    for (const figure of [
+      'candidate pool of 337,704 households',
+      '"inputSize":"337,704 households"',
+      '166,321 people',
+      '34 to 1,068 each, median 114',
+      '436 congressional districts',
+      '37 source stages',
+      '334.2 million person benchmark',
+      '6,000 epochs',
+      'all twelve pass-or-fail gates',
+    ]) {
       expect(text).toContain(figure);
     }
   });
@@ -325,11 +335,21 @@ describe('Data pages state which file each analysis runs on', () => {
     const us = render(<PipelinePage country="us" />);
     expect(us.queryByTestId('national-to-local')).not.toBeNull();
     expect(us.queryByTestId('shared-to-local')).toBeNull();
+    expect(us.getByTestId('fork-bar').style.right).toBe('50%');
+    expect(us.getByTestId('first-connector').className).toContain('pointer-events-none');
     expect(us.container.textContent).toMatch(/starts from a copy of the finished national file, weights included/);
     us.unmount();
     const uk = render(<PipelinePage country="uk" />);
     expect(uk.queryByTestId('national-to-local')).toBeNull();
     expect(uk.queryByTestId('shared-to-local')).not.toBeNull();
+    expect(uk.getByTestId('fork-bar').style.right).toBe('calc(25% - 6px)');
+  });
+
+  it('finds a target by the words that the table shows', () => {
+    const { container } = render(<CalibrationPage country="us" />);
+    fireEvent.change(container.querySelector('input')!, { target: { value: 'starting data' } });
+    expect(container.textContent).toContain('Keogh distributions');
+    expect(container.textContent).not.toContain('No calibration targets found');
   });
 
   it('names the package version wherever it says that the package pins a file', () => {
