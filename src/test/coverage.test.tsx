@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { docsDataProblems } from '../../scripts/check-docs-data.js';
+import { PAGE_CLAIMS } from '../../scripts/page-claims.js';
 import { buildCoverageRows, countLabels, placeIn } from '../data/coverage';
 import { loadCoverage } from '../data/coverage.server';
 import type { Program } from '../types/Program';
@@ -69,7 +70,7 @@ describe('coverage page', () => {
   const snapshot = {
     source: { repo: 'r', commit: 'c', fetchedAt: '2026-12-31T20:00:00Z' }, version: '2.3.0', apiVersion: '2.2.5',
     programs: [raw('snap'), raw('loans')],
-    live: { version: '2.2.5', programs: [raw('snap', { notes: 'Leaves out one deduction.' })] },
+    live: { version: '2.2.5', assumptions: PAGE_CLAIMS.us, programs: [raw('snap', { notes: 'Leaves out one deduction.' })] },
   };
   beforeEach(() => { directory = mkdtempSync(join(tmpdir(), 'coverage-test-')); });
   afterEach(() => rmSync(directory, { recursive: true }));
@@ -97,5 +98,14 @@ describe('coverage page', () => {
     writeFileSync(join(directory, 'datasets.json'), JSON.stringify({ live: { version: '1' }, latest: { version: '2' } }));
     expect(docsDataProblems(directory)).toEqual(['uk: no program list for the release the calculator runs']);
     expect(() => loadCoverage('uk', directory)).toThrow('lacks the calculator');
+  });
+
+  it('stops the build when a default that the Assumptions page states changes', () => {
+    save('us', { ...snapshot, live: { ...snapshot.live, assumptions: { ...PAGE_CLAIMS.us, 'gov/simulation/capital_gains_responses/elasticity': -0.8 } } });
+    save('uk', { ...snapshot, live: { ...snapshot.live, assumptions: PAGE_CLAIMS.uk } });
+    writeFileSync(join(directory, 'datasets.json'), JSON.stringify({ live: { version: '1' }, latest: { version: '2' } }));
+    expect(docsDataProblems(directory)).toEqual([
+      'us: the Assumptions page states gov/simulation/capital_gains_responses/elasticity is 0, and the release has -0.8',
+    ]);
   });
 });

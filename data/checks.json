@@ -1,0 +1,192 @@
+{
+  "us": {
+    "taxsim": {
+      "years": [
+        {
+          "year": 2021,
+          "households": 111347,
+          "federal": 97.7,
+          "state": 80.1,
+          "stateWithoutRebates": 99.3
+        },
+        {
+          "year": 2022,
+          "households": 111347,
+          "federal": 99.5,
+          "state": 80.9,
+          "stateWithoutRebates": 99.4
+        },
+        {
+          "year": 2023,
+          "households": 111347,
+          "federal": 99.5,
+          "state": 92.7,
+          "stateWithoutRebates": 99.4
+        },
+        {
+          "year": 2024,
+          "households": 111347,
+          "federal": 99.4,
+          "state": 92.7,
+          "stateWithoutRebates": 99.2
+        },
+        {
+          "year": 2025,
+          "households": 111347,
+          "federal": 98.9,
+          "state": 94.4,
+          "stateWithoutRebates": 99.3
+        }
+      ],
+      "model": "2.184.2",
+      "computed": "2026-12-09",
+      "commit": "1916901a2b9c"
+    },
+    "cbo": {
+      "options": [
+        {
+          "name": "End itemized deductions",
+          "ours": 1186694566898.0,
+          "cbo": 1242100000000.0,
+          "gap": -0.04460625803236451
+        },
+        {
+          "name": "Raise every income tax rate by 2 points",
+          "ours": 3263236709869.0,
+          "cbo": 2933100000000.0,
+          "gap": 0.11255555892025493
+        },
+        {
+          "name": "2% payroll tax on all earnings",
+          "ours": 3194110622956.0,
+          "cbo": 2732600000000.0,
+          "gap": 0.16889066199077796
+        },
+        {
+          "name": "2% surtax on income above $20,000 ($40,000 for couples)",
+          "ours": 3706080094304.0,
+          "cbo": 3157700000000.0,
+          "gap": 0.1736644058346264
+        },
+        {
+          "name": "Raise the top two income tax rates by 2 points",
+          "ours": 453139490852.0,
+          "cbo": 353300000000.0,
+          "gap": 0.28259125630342474
+        },
+        {
+          "name": "Raise the top four income tax rates by 2 points",
+          "ours": 995754386685.0,
+          "cbo": 763500000000.0,
+          "gap": 0.30419697011787816
+        },
+        {
+          "name": "2% surtax on income above $100,000 ($200,000 for couples)",
+          "ours": 1700182100028.0,
+          "cbo": 1191200000000.0,
+          "gap": 0.4272851746373405
+        },
+        {
+          "name": "2% surtax on income above $300,000 ($600,000 for couples)",
+          "ours": 670584093402.0,
+          "cbo": 455400000000.0,
+          "gap": 0.47251667413702236
+        },
+        {
+          "name": "End head-of-household filing status",
+          "ours": 122189827210.0,
+          "cbo": 324100000000.0,
+          "gap": -0.6229872656278926
+        },
+        {
+          "name": "Tax all earnings for Social Security, without raising benefits",
+          "ours": 3116073904489.0,
+          "cbo": 1893300000000.0,
+          "gap": 0.6458426580515502
+        },
+        {
+          "name": "End the education credits and the student loan interest deduction",
+          "ours": 16126179201.0,
+          "cbo": 125200000000.0,
+          "gap": -0.8711966517492012
+        },
+        {
+          "name": "End the two federal education tax credits",
+          "ours": 10063673839.0,
+          "cbo": 114300000000.0,
+          "gap": -0.9119538596762905
+        },
+        {
+          "name": "Raise tax rates on long-term gains and dividends by 2 points",
+          "ours": 350198904509.0,
+          "cbo": 129000000000.0,
+          "gap": 1.714720189992248
+        },
+        {
+          "name": "End federal subsidies for certain school and child care meals",
+          "ours": 47500185447.0,
+          "cbo": 10100000000.0,
+          "gap": 3.7029886581188123
+        }
+      ],
+      "median": 0.44990092438718143,
+      "within25": 4,
+      "model": "2.2.1",
+      "computed": "2026-12-16",
+      "commit": "249669dc6b0d"
+    }
+  },
+  "uk": {
+    "twoChildLimit": {
+      "children_ahc": {
+        "ours": 445085.27309934795,
+        "dwp": 450000.0,
+        "model": "2.132.6",
+        "computed": "2026-10-26"
+      },
+      "individuals_ahc": {
+        "ours": 648355.7204062082,
+        "dwp": 600000.0,
+        "model": "2.132.6",
+        "computed": "2026-10-26"
+      },
+      "working_age_adults_ahc": {
+        "ours": 202784.26906977966,
+        "dwp": 150000.0,
+        "model": "2.132.6",
+        "computed": "2026-10-26"
+      },
+      "children_bhc": {
+        "ours": 449637.7677901909,
+        "dwp": 300000.0,
+        "model": "2.132.6",
+        "computed": "2026-10-26"
+      },
+      "working_age_adults_bhc": {
+        "ours": 174816.9467990622,
+        "dwp": 50000.0,
+        "model": "2.132.6",
+        "computed": "2026-10-26"
+      }
+    },
+    "obr": {
+      "measures": 426,
+      "computed": 25,
+      "amounts": 200,
+      "close": 65,
+      "bins": {
+        "same_sign_ratio_at_least_2": 39,
+        "pe_zero": 49,
+        "same_sign_ratio_0.5_to_0.8": 20,
+        "same_sign_ratio_0.8_to_1.25": 65,
+        "same_sign_ratio_1.25_to_2": 14,
+        "both_zero": 38,
+        "obr_zero": 2,
+        "opposite_sign": 3,
+        "same_sign_ratio_below_0.5": 8
+      },
+      "model": "2.151.0",
+      "commit": "249669dc6b0d"
+    }
+  }
+}

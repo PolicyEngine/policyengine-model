@@ -11,7 +11,7 @@ import { gunzipSync } from 'node:zlib';
 import { createPolicyEngineApiClient } from '@policyengine/api-client';
 import yaml from 'js-yaml';
 import { parse } from 'smol-toml';
-import { fetchDatasets, fetchReleasedProgramsYaml } from './released-files.js';
+import { fetchDatasets, fetchReleasedModel } from './released-files.js';
 import { extractVariableModules } from './variable-modules.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -115,8 +115,8 @@ export async function fetchRegistrySnapshot(country, source, {
   // this one and marks what the default branch has added since.
   if (snapshot.apiVersion) {
     try {
-      const { text, releasedAt } = await fetchReleasedProgramsYaml(country, snapshot.apiVersion, fetchImpl);
-      snapshot.live = { version: snapshot.apiVersion, releasedAt, programs: parseProgramsYaml(text) };
+      const { text, assumptions, releasedAt } = await fetchReleasedModel(country, snapshot.apiVersion, fetchImpl);
+      snapshot.live = { version: snapshot.apiVersion, releasedAt, assumptions, programs: parseProgramsYaml(text) };
     } catch (error) {
       logger.warn(`  ${country}: could not read the released registry — ${error.message}`);
     }

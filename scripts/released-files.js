@@ -6,6 +6,8 @@
  * package the calculator serves, including releases that have no git tag.
  */
 import { gunzipSync } from 'node:zlib';
+import yaml from 'js-yaml';
+import { PAGE_CLAIMS } from './page-claims.js';
 
 const BLOCK = 512;
 
@@ -13,15 +15,23 @@ const BLOCK = 512;
 export function readTarFiles(archive, paths) {
   const wanted = new Set(paths);
   const found = new Map();
+  // A path over 100 characters sits in a PAX record before its file.
+  let longName = null;
   for (let offset = 0; offset + BLOCK <= archive.length;) {
     const header = archive.subarray(offset, offset + BLOCK);
     if (header.every(byte => byte === 0)) break;
     const field = (start, length) => header.subarray(start, start + length).toString('utf8').replace(/\0.*$/s, '');
     const prefix = field(345, 155);
-    const name = prefix ? `${prefix}/${field(0, 100)}` : field(0, 100);
+    const name = longName ?? (prefix ? `${prefix}/${field(0, 100)}` : field(0, 100));
     const size = parseInt(field(124, 12).trim() || '0', 8);
     const type = field(156, 1);
     const start = offset + BLOCK;
+    if (type === 'x') {
+      longName = /^\d+ path=(.*)$/m.exec(archive.subarray(start, start + size).toString('utf8'))?.[1] ?? null;
+      offset = start + Math.ceil(size / BLOCK) * BLOCK;
+      continue;
+    }
+    longName = null;
     const path = name.split('/').slice(1).join('/');
     if ((type === '0' || type === '') && wanted.has(path)) {
       found.set(path, archive.subarray(start, start + size).toString('utf8'));
@@ -49,10 +59,26 @@ export async function fetchReleasedFiles(name, version, paths, fetchImpl) {
   return { files, releasedAt: sdist.upload_time_iso_8601 };
 }
 
-export async function fetchReleasedProgramsYaml(country, version, fetchImpl) {
-  const path = `policyengine_${country}/programs.yaml`;
-  const { files, releasedAt } = await fetchReleasedFiles(`policyengine-${country}`, version, [path], fetchImpl);
-  return { text: files.get(path), releasedAt };
+/** The program registry and the assumption defaults inside one country release. */
+export async function fetchReleasedModel(country, version, fetchImpl) {
+  const registry = `policyengine_${country}/programs.yaml`;
+  const claims = Object.keys(PAGE_CLAIMS[country]);
+  const file = path => `policyengine_${country}/parameters/${path}.yaml`;
+  const { files, releasedAt } = await fetchReleasedFiles(
+    `policyengine-${country}`, version, [registry, ...claims.map(file)], fetchImpl,
+  );
+  const assumptions = Object.fromEntries(claims.map(path => [path, latestValue(yaml.load(files.get(file(path))))]));
+  return { text: files.get(registry), assumptions, releasedAt };
+}
+
+/** The value in force today in a parameter file, with or without a `values` key. */
+export function latestValue(parameter, today = new Date()) {
+  const values = Object.entries(parameter.values ?? parameter)
+    .map(([date, value]) => [new Date(date), typeof value === 'object' && value !== null ? value.value : value])
+    .filter(([date, value]) => !Number.isNaN(date.getTime()) && date <= today && value !== undefined)
+    .sort(([a], [b]) => a - b);
+  if (!values.length) throw new Error('parameter has no value in force');
+  return values.at(-1)[1];
 }
 
 const DATA = 'src/policyengine/data';

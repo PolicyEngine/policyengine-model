@@ -11,6 +11,8 @@ import {
   readPackageVersion,
   resolveRepository,
 } from '../../scripts/fetch-metadata.js';
+import { PAGE_CLAIMS } from '../../scripts/page-claims.js';
+import { latestValue } from '../../scripts/released-files.js';
 import { variableArchive } from './fixtures/variableArchive';
 
 const commit = 'a'.repeat(40);
@@ -80,15 +82,32 @@ function dashboardAnswer(result: unknown) {
   return { status: 'ok', message: null, result };
 }
 
-/** One file in a tar, padded to whole blocks, followed by the end marker. */
-function sourcePackage(name: string, text: string) {
+function tarEntry(name: string, text: string, type: string) {
   const header = Buffer.alloc(512);
-  header.write(name, 0);
+  header.write(name.slice(0, 100), 0);
   header.write(Buffer.byteLength(text).toString(8).padStart(11, '0'), 124);
-  header.write('0', 156);
+  header.write(type, 156);
   const body = Buffer.alloc(Math.ceil(Buffer.byteLength(text) / 512) * 512);
   body.write(text);
-  return gzipSync(Buffer.concat([header, body, Buffer.alloc(1024)]));
+  return Buffer.concat([header, body]);
+}
+
+/** A source release: long paths sit in a PAX record before their file. */
+function sourcePackage(files: Record<string, string>) {
+  const entries = Object.entries(files).flatMap(([name, text]) => {
+    if (name.length <= 100) return [tarEntry(name, text, '0')];
+    const rest = ` path=${name}\n`;
+    const length = rest.length + String(rest.length + 3).length;
+    return [tarEntry('PaxHeader', `${length}${rest}`, 'x'), tarEntry(name, text, '0')];
+  });
+  return gzipSync(Buffer.concat([...entries, Buffer.alloc(1024)]));
+}
+
+/** The defaults the Assumptions page states, as the release's parameter files. */
+function claimFiles(country: 'us' | 'uk', root: string) {
+  return Object.fromEntries(Object.entries(PAGE_CLAIMS[country]).map(([path, value]) => [
+    `${root}/policyengine_${country}/parameters/${path}.yaml`, `values:\n  2020-01-01: ${value}\n`,
+  ]));
 }
 
 /** The released package on PyPI that the calculator runs. */
@@ -101,7 +120,10 @@ function pypiRoutes(country: 'us' | 'uk', version: string, text = registry) {
         { packagetype: 'sdist', url, upload_time_iso_8601: '2026-09-01T10:00:00Z' },
       ],
     },
-    [url]: new Response(sourcePackage(`policyengine_${country}-${version}/policyengine_${country}/programs.yaml`, text)),
+    [url]: new Response(sourcePackage({
+      [`policyengine_${country}-${version}/policyengine_${country}/programs.yaml`]: text,
+      ...claimFiles(country, `policyengine_${country}-${version}`),
+    })),
   };
 }
 
@@ -143,6 +165,15 @@ function outputDirectory() {
 afterEach(() => {
   for (const directory of tempDirectories.splice(0)) rmSync(directory, { recursive: true });
   vi.clearAllMocks();
+});
+
+describe('released parameter values', () => {
+  it('reads the value in force today, in both parameter file shapes', () => {
+    const today = new Date('2026-12-31');
+    expect(latestValue({ values: { '2020-01-01': 0, '2026-01-01': 0.4, '2027-01-01': 1 } }, today)).toBe(0.4);
+    expect(latestValue({ '2020-01-01': { value: 2 }, metadata: {}, description: 'x' }, today)).toBe(2);
+    expect(() => latestValue({ values: { '2027-01-01': 1 } }, today)).toThrow('no value in force');
+  });
 });
 
 describe('registry snapshot fetch script', () => {
@@ -231,6 +262,7 @@ version = "3"`;
       live: {
         version: '1.764.6',
         releasedAt: '2026-09-01T10:00:00Z',
+        assumptions: PAGE_CLAIMS.us,
         programs: [{ id: 'snap', name: 'SNAP', status: 'complete' }],
       },
     });
