@@ -198,6 +198,15 @@ describe('registry snapshot fetch script', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(4);
   });
 
+  it('reads the default branch from git when the GitHub API refuses', async () => {
+    const refs = `001e# service=git-upload-pack\n00000159${commit} HEAD\0multi_ack symref=HEAD:refs/heads/main filter\n`;
+    const respond = (body: string) => vi.fn<typeof fetch>(async input => (
+      String(input).startsWith('https://api.github.com/') ? new Response('', { status: 403 }) : new Response(body)
+    ));
+    await expect(resolveRepository('us', respond(refs))).resolves.toEqual(source);
+    await expect(resolveRepository('us', respond('no refs'))).rejects.toThrow(/HTTP 403; .*default branch/);
+  });
+
   it('preserves raw program fields and reads only the package version', () => {
     expect(parseProgramsYaml(registry)).toEqual([{
       id: 'tanf', name: 'TANF', status: 'in_progress',

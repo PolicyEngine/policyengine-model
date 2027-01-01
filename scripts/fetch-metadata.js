@@ -38,11 +38,39 @@ async function request(url, fetchImpl) {
   return response;
 }
 
+/**
+ * The default branch and its HEAD from the address `git clone` reads. Vercel's
+ * builds call GitHub's API without a token and can hit its limit; this
+ * address doesn't count against it.
+ */
+async function resolveFromGitRefs(repo, fetchImpl) {
+  const refs = await (await request(
+    `https://github.com/${repo}/info/refs?service=git-upload-pack`,
+    fetchImpl,
+  )).text();
+  const commit = refs.match(/([a-f0-9]{40}) HEAD\0/)?.[1];
+  const branch = refs.match(/ symref=HEAD:refs\/heads\/(\S+)/)?.[1];
+  if (!commit || !branch) throw new Error(`${repo} did not advertise its default branch`);
+  return { repo, branch, commit };
+}
+
 /** Resolve a repository's actual default branch, then pin all files to its HEAD. */
 export async function resolveRepository(country, fetchImpl = globalThis.fetch) {
   const name = REPO_MAP[country];
   if (!name) throw new Error(`Unsupported country: ${country}`);
   const repo = `PolicyEngine/${name}`;
+  try {
+    return await resolveFromApi(repo, fetchImpl);
+  } catch (error) {
+    try {
+      return await resolveFromGitRefs(repo, fetchImpl);
+    } catch (fallbackError) {
+      throw new Error(`${error.message}; ${fallbackError.message}`);
+    }
+  }
+}
+
+async function resolveFromApi(repo, fetchImpl) {
   const apiRoot = `https://api.github.com/repos/${repo}`;
   const info = await (await request(apiRoot, fetchImpl)).json();
   const branch = info.default_branch;
