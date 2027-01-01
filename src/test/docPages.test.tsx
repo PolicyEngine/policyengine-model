@@ -58,7 +58,7 @@ describe('assumptions and data', () => {
     expect(uk).toContain('let capital gains fall when the tax on them rises');
     expect(uk).toContain('their gains fall by 6.25%');
     expect(uk).toContain('pass the whole cost on through pay');
-    expect(text(<AssumptionsView country="us" {...props} defaults={fixed} />)).toContain('keep long-term capital gains the same');
+    expect(text(<AssumptionsView country="us" {...props} defaults={fixed} />)).toContain('hold people’s earnings and long-term capital gains fixed');
   });
 
   it('rewrites its sentences when the release changes a default', () => {

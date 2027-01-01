@@ -21,7 +21,7 @@ function usRows({ work, gains }: Responses): Row[] {
     },
     {
       topic: 'Long-term capital gains',
-      standard: gains ? 'People take fewer gains when the tax on them rises.' : 'People take the same gains whatever the tax rate.',
+      standard: gains ? 'People cash in fewer gains when the tax on them rises.' : 'People cash in the same gains whatever the tax rate.',
       change: 'Yes. You can set how much gains fall when the rate rises.',
     },
     {
@@ -52,8 +52,8 @@ function ukRows({ work, gains, passedToPay }: Responses): Row[] {
     {
       topic: 'Capital gains',
       standard: gains
-        ? `People take fewer gains when the tax on them rises. For example, when somebody’s rate goes from 20% to 25%, their gains fall by ${fallInGains(gains)}.`
-        : 'People take the same gains whatever the tax rate.',
+        ? `People cash in fewer gains when the tax on them rises. For example, when somebody’s rate goes from 20% to 25%, their gains fall by ${fallInGains(gains)}.`
+        : 'People cash in the same gains whatever the tax rate.',
       change: 'Yes. You can make the response stronger or weaker, or turn it off.',
     },
     {
@@ -75,6 +75,7 @@ export default function AssumptionsView({ country, release, readAt, defaults }: 
     gains: defaults.gainsElasticity,
     passedToPay: defaults.employerNiOnPay ?? 0,
   };
+  const fixed = !responses.work && !responses.gains;
   const earnings = responses.work ? 'let earnings respond to taxes and benefits' : uk ? 'keep people’s jobs and hours as they are' : 'keep people’s earnings as they are';
   const gains = responses.gains ? 'let capital gains fall when the tax on them rises' : 'keep long-term capital gains the same';
   return (
@@ -82,7 +83,7 @@ export default function AssumptionsView({ country, release, readAt, defaults }: 
       title="Assumptions"
       answer={(
         <p>
-          In a standard {uk ? 'UK' : 'US'} estimate, we {earnings} and {gains}. We also assume that some people who
+          In a standard {uk ? 'UK' : 'US'} estimate, we {fixed && !uk ? 'hold people’s earnings and long-term capital gains fixed' : `${earnings} and ${gains}`}. We also assume that some people who
           qualify for a benefit don’t claim it. You can change the first two.
         </p>
       )}

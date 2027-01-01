@@ -52,9 +52,9 @@ export default function DataView({ country, datasets }: { country: Country; data
     >
       <DocSection id="sources" title="What goes in">
         <p>
-          No single survey records everything a tax or benefit rule asks about. We start with the first source below,
-          estimate each household’s missing details from similar households in the others, and add records for people
-          that surveys miss, such as those with very high incomes.
+          No single survey records everything a tax or benefit rule asks about. We start with the first source below and
+          estimate each household’s missing details from similar households in the others.
+          {uk && ' We also add records for people with very high incomes, whom the survey misses.'}
         </p>
         <DocTable
           caption="Main sources"

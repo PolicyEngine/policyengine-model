@@ -130,8 +130,8 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
 
       <DocSource>
         We ran the TAXSIM comparison on {readableDate(taxsim.computed, 'us')} with policyengine-us {taxsim.model}, and the
-        CBO comparison on {readableDate(cbo.computed, 'us')} with policyengine-us {cbo.model}. For families with no income,
-        “within 1% of income” means within $15.
+        CBO comparison on {readableDate(cbo.computed, 'us')} with policyengine-us {cbo.model}. For families whose
+        income is zero or negative, “within 1% of income” means within $15.
       </DocSource>
     </DocPage>
   );
