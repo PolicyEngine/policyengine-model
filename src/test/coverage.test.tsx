@@ -23,9 +23,9 @@ describe('coverage rows', () => {
       [program({ id: 'housing', status: 'inProgress' }), program({ id: 'old', status: 'complete' })],
       [program({ id: 'housing', status: 'complete' }), program({ id: 'loans', status: 'partial' })]);
     expect(rows.map(({ id, label }) => [id, label])).toEqual([
-      ['housing', 'building'], ['loans', 'newer'], ['old', 'full'],
+      ['housing', 'building'], ['loans', 'newer'], ['old', 'calculated'],
     ]);
-    expect(countLabels(rows)).toEqual({ full: 1, partial: 0, entered: 0, building: 1, newer: 1 });
+    expect(countLabels(rows)).toEqual({ calculated: 1, entered: 0, building: 1, newer: 1 });
   });
 
   it('counts only the states the calculator covers and lists newer ones apart', () => {
@@ -34,17 +34,17 @@ describe('coverage rows', () => {
       [program({ id: 'liheap', status: 'partial', stateImplementations: states(['MA', 'partial'], ['DC', 'partial'], ['TX', 'partial'], ['IL', 'partial'], ['OH', 'partial']) })],
     ), 'liheap');
     expect(heating.where).toBe('3 states and DC');
-    expect(placeIn(heating, 'MA')?.label).toBe('full');
+    expect(placeIn(heating, 'MA')?.label).toBe('calculated');
     expect(placeIn(heating, 'OH')?.label).toBe('newer');
     // An unfinished state stays visible and doesn't count.
     expect(placeIn(heating, 'OR')?.label).toBe('building');
     expect(placeIn(heating, 'NV')).toBeNull();
   });
 
-  it('gives a state the more cautious label when it has two entries', () => {
+  it('gives a state one label when it has two entries', () => {
     const list = [program({ id: 'school_meals', status: 'complete', stateImplementations: states(['CO', 'complete', 'First.'], ['CO', 'partial', 'Second.']) })];
     const meals = row(buildCoverageRows('us', list, list), 'school_meals');
-    expect(placeIn(meals, 'CO')).toMatchObject({ label: 'partial' });
+    expect(placeIn(meals, 'CO')).toMatchObject({ label: 'calculated' });
     // The national rules still reach every other state.
     expect(meals.where).toBe('Every state and DC');
   });
@@ -53,7 +53,7 @@ describe('coverage rows', () => {
     const list = [program({ id: 'head_start', status: 'partial', coverage: 'US, WA', stateImplementations: states(['WA', 'complete']) })];
     const row = buildCoverageRows('us', list, list)[0];
     expect(row.where).toBe('Every state and DC');
-    expect([placeIn(row, 'OH')?.label, placeIn(row, 'WA')?.label]).toEqual(['partial', 'partial']);
+    expect([placeIn(row, 'OH')?.label, placeIn(row, 'WA')?.label]).toEqual(['calculated', 'calculated']);
   });
 
   it('prefers what the review found to the registry’s status and notes', () => {
@@ -79,8 +79,8 @@ describe('coverage rows', () => {
       [program({ id: 'pa_uc', status: 'complete', coverage: 'PA' }), program({ id: 'ny_ui', status: 'partial', coverage: 'NY' })],
       [program({ id: 'pa_ui', status: 'complete', coverage: 'PA' }), program({ id: 'ny_ui', status: 'complete', coverage: 'NY' }), program({ id: 'oh_ui', status: 'complete', coverage: 'OH' })]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ where: 'New York, Pennsylvania', label: 'partial' });
-    expect(rows[0].places?.map(({ code, label }) => [code, label])).toEqual([['NY', 'partial'], ['OH', 'newer'], ['PA', 'full']]);
+    expect(rows[0]).toMatchObject({ where: 'New York, Pennsylvania', label: 'calculated' });
+    expect(rows[0].places?.map(({ code, label }) => [code, label])).toEqual([['NY', 'calculated'], ['OH', 'newer'], ['PA', 'calculated']]);
   });
 });
 
@@ -93,7 +93,7 @@ describe('coverage page', () => {
     programs: [raw('snap'), raw('loans')],
     live: { version: '2.2.5', assumptions: { gainsElasticity: 0 }, programs: [raw('snap', { notes: 'Internal note.' })] },
   };
-  const review = { version: '2.2.5', date: '2026-12-31', entries: { snap: { label: 'full', sentence: 'We leave out one deduction.' } } };
+  const review = { version: '2.2.5', date: '2026-12-31', entries: { snap: { label: 'calculated', sentence: 'We leave out one deduction.' } } };
   const load = (country: 'us' | 'uk') => loadCoverage(country, directory, join(directory, 'review.json'));
   beforeEach(() => {
     directory = mkdtempSync(join(tmpdir(), 'coverage-test-'));

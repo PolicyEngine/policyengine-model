@@ -9,24 +9,22 @@ const ISSUES = (country: Country) => `https://github.com/PolicyEngine/policyengi
 export default function CoverageView({ country, coverage }: { country: Country; coverage: Coverage }) {
   const counts = countLabels(coverage.rows);
   const uk = country === 'uk';
-  const inUse = counts.full + counts.partial;
-  const entered = counts.entered
-    ? ` For another ${counts.entered}, such as ${uk ? 'Council Tax' : 'child support'}, we use the amount you enter.`
-    : '';
   return (
     <DocPage
       title="What we cover"
       answer={uk ? (
         <p>
-          Our calculator works out {inUse} UK taxes, benefits and related programmes: {counts.full} in full and{' '}
-          {counts.partial} in part. They include Income Tax, National Insurance, Universal Credit, the State Pension and
-          Scotland’s own income tax and benefits.{entered}
+          Our calculator works out {counts.calculated} UK taxes, benefits and related programmes, including Income Tax,
+          National Insurance, Universal Credit, the State Pension and Scotland’s own income tax and benefits.
+          {counts.entered > 0 && ` For ${counts.entered} more, such as Council Tax, we use the amount you enter.`} Each
+          entry says what we leave out.
         </p>
       ) : (
         <p>
-          Our calculator works out {inUse} US taxes and programs: {counts.full} in full and {counts.partial} in part.
-          They include federal and state income taxes, payroll taxes, SNAP, Medicaid and TANF for every state and DC.
-          {entered}
+          Our calculator works out {counts.calculated} US taxes and programs, including federal and state income taxes,
+          payroll taxes, SNAP, Medicaid and TANF for every state and DC.
+          {counts.entered > 0 && ` For ${counts.entered} more, we use the amount you enter.`} Each entry says what we leave
+          out.
         </p>
       )}
     >
@@ -39,8 +37,7 @@ export default function CoverageView({ country, coverage }: { country: Country; 
           caption="Coverage labels"
           columns={[{ label: 'Label', width: '150px' }, { label: 'Meaning' }]}
           rows={[
-            [<Label key="l" label="full" />, 'We work it out from the household’s circumstances, with the main rules. A full entry can still leave out an unusual case.'],
-            [<Label key="l" label="partial" />, `We work some of it out. A rule, ${uk ? 'nation' : 'state'} or group is missing, or we estimate part of it. Open the entry to see what.`],
+            [<Label key="l" label="calculated" />, 'We work it out from the household’s circumstances. Where we leave out a rule or estimate part of it, the entry says so.'],
             ...(counts.entered ? [[<Label key="l" label="entered" />, 'We don’t work it out. We use the amount you enter, or the amount survey households report.']] : []),
             ...(counts.building ? [[<Label key="l" label="building" />, 'We’ve started and it isn’t ready to use.']] : []),
             ...(counts.newer ? [[<Label key="l" label="newer" />, 'Our newest code covers it, and the calculator on this site doesn’t run that code yet.']] : []),

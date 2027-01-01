@@ -7,8 +7,7 @@ import { ALL_STATES, STATE_NAMES } from '../../data/programStatus';
 import { colors, spacing } from '../../designTokens';
 
 export const LABEL_TEXT: Record<CoverageLabel, string> = {
-  full: 'Full',
-  partial: 'Partial',
+  calculated: 'We calculate it',
   entered: 'You enter it',
   building: 'Being built',
   newer: 'Newer code',
@@ -18,9 +17,8 @@ export const LABEL_TEXT: Record<CoverageLabel, string> = {
 const AREAS = ['Taxes', 'Benefits', 'Healthcare', 'Housing', 'Education', 'Energy', 'Savings', 'Other'];
 
 const LABEL_STYLE: Record<CoverageLabel, React.CSSProperties> = {
-  full: { background: colors.primary[600], borderColor: colors.primary[600] },
-  partial: { background: `linear-gradient(90deg, ${colors.primary[600]} 50%, transparent 50%)`, borderColor: colors.primary[600] },
-  entered: { background: colors.gray[300], borderColor: colors.gray[400] },
+  calculated: { background: colors.primary[600], borderColor: colors.primary[600] },
+  entered: { background: `linear-gradient(90deg, ${colors.primary[600]} 50%, transparent 50%)`, borderColor: colors.primary[600] },
   building: { background: 'transparent', borderColor: colors.gray[400] },
   newer: { background: 'transparent', borderColor: colors.gray[400], borderStyle: 'dashed' },
 };
@@ -46,7 +44,7 @@ function PlaceDetail({ row, state }: { row: CoverageRow; state: string }) {
     if (!place || (!place.name && !place.note)) return null;
     return <p style={{ margin: `0 0 ${spacing.sm}` }}><strong>{STATE_NAMES[state]}:</strong> {[place.name, place.note].filter(Boolean).join('. ')}</p>;
   }
-  const groups = (['full', 'partial', 'entered', 'building', 'newer'] as const)
+  const groups = (['calculated', 'entered', 'building', 'newer'] as const)
     .map(label => ({ label, codes: row.places!.filter(place => place.label === label).map(place => place.code) }))
     .filter(group => group.codes.length);
   if (groups.length === 1 && groups[0].codes.length === ALL_STATES.length) return null;
@@ -70,6 +68,9 @@ function PlaceDetail({ row, state }: { row: CoverageRow; state: string }) {
 
 function Row({ row, state, hidden }: { row: CoverageRow; state: string; hidden: boolean }) {
   const place = state ? placeIn(row, state) : null;
+  const note = row.note && (
+    <p style={{ margin: '4px 0 0', maxWidth: '720px', fontSize: '15px', lineHeight: 1.55, color: colors.gray[700] }}>{row.note}</p>
+  );
   const line = (
     <span className="doc-coverage-row">
       <span>
@@ -83,16 +84,24 @@ function Row({ row, state, hidden }: { row: CoverageRow; state: string; hidden: 
       <Label label={place?.label ?? row.label} />
     </span>
   );
-  const detail = row.note || (row.scope === 'national' && row.places?.some(p => p.label !== 'full'));
-  if (!detail) return <div className="plain" hidden={hidden}>{line}</div>;
+  // The limits stay in view. Only a list of states folds away.
+  const states = row.scope === 'national' && row.places?.some(p => p.label !== 'calculated' || p.note || p.name || row.places!.length < ALL_STATES.length);
+  if (!states) return <div className="plain" hidden={hidden}>{line}{note}</div>;
   return (
-    <details hidden={hidden}>
-      <summary>{line}</summary>
-      <div style={{ padding: `0 0 ${spacing.lg}`, maxWidth: '720px', fontSize: '15px', lineHeight: 1.6, color: colors.gray[700] }}>
-        <PlaceDetail row={row} state={state} />
-        {row.note && <p style={{ margin: `${spacing.sm} 0 0` }}>{row.note}</p>}
-      </div>
-    </details>
+    <div className="plain" hidden={hidden}>
+      {line}
+      {note}
+      {state ? (
+        <div style={{ marginTop: spacing.sm, fontSize: '15px', color: colors.gray[700] }}><PlaceDetail row={row} state={state} /></div>
+      ) : (
+        <details className="doc-states">
+          <summary>See each state</summary>
+          <div style={{ maxWidth: '720px', fontSize: '15px', lineHeight: 1.6, color: colors.gray[700] }}>
+            <PlaceDetail row={row} state={state} />
+          </div>
+        </details>
+      )}
+    </div>
   );
 }
 

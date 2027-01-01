@@ -12,7 +12,7 @@ import {
  * Coverage as a reader needs it: what the calculator on policyengine.org
  * covers today, with what a newer release adds marked as such.
  */
-export type CoverageLabel = 'full' | 'partial' | 'entered' | 'building' | 'newer';
+export type CoverageLabel = 'calculated' | 'entered' | 'building' | 'newer';
 
 /** What somebody found who read one entry's code in the release the calculator runs. */
 export interface Reviewed {
@@ -53,17 +53,20 @@ export interface CoverageRow {
   places?: PlaceCoverage[];
 }
 
+/**
+ * The registry also tells complete from partial. Nearly every tax leaves out
+ * something, so the page names what is missing and doesn't grade it.
+ */
 const LABEL: Record<CoverageStatus, CoverageLabel> = {
-  complete: 'full',
-  partial: 'partial',
+  complete: 'calculated',
+  partial: 'calculated',
   inProgress: 'building',
   notStarted: 'building',
 };
 
-/** Most cautious first: a state with one partial entry reads partial. */
-const CAUTION: CoverageLabel[] = ['building', 'entered', 'partial', 'full', 'newer'];
-const cautious = (a: CoverageLabel, b: CoverageLabel) =>
-  CAUTION.indexOf(a) <= CAUTION.indexOf(b) ? a : b;
+/** Most useful first: a place reads calculated when any of its entries is. */
+const USEFUL: CoverageLabel[] = ['calculated', 'entered', 'building', 'newer'];
+const best = (a: CoverageLabel, b: CoverageLabel) => (USEFUL.indexOf(a) <= USEFUL.indexOf(b) ? a : b);
 
 const UNEMPLOYMENT = /^[a-z]{2}_(ui|uc|unemployment_insurance)$/;
 const CODE_BY_NAME = new Map(Object.entries(STATE_NAMES).map(([code, name]) => [name, code]));
@@ -81,7 +84,7 @@ const ALSO: Record<string, string> = {
 };
 
 /** A label a reader can rely on today. */
-const inUse = (label: CoverageLabel) => label === 'full' || label === 'partial' || label === 'entered';
+const inUse = (label: CoverageLabel) => label === 'calculated' || label === 'entered';
 
 /** The registry gives Head Start as "US, WA": nationwide, with Washington's own extras. */
 const isNationwide = (program: Program) =>
@@ -94,7 +97,6 @@ function statePlaces(program: Program, review?: Reviewed): Map<string, PlaceCove
   // A list of states limits the entry to them, unless national rules apply too.
   if (!own.length && !everywhere) return null;
   const places = new Map<string, PlaceCoverage>();
-  const extras = /^US,/.test(program.coverage ?? '');
   if (isNationwide(program) || !own.length) {
     for (const code of ALL_STATES) places.set(code, { code, label });
   }
@@ -106,8 +108,7 @@ function statePlaces(program: Program, review?: Reviewed): Map<string, PlaceCove
     seen.add(entry.state);
     places.set(entry.state, {
       code: entry.state,
-      // A state's extra program doesn't complete the national rules there.
-      label: cautious(extras ? label : before?.label ?? own, own),
+      label: best(isNationwide(program) ? label : before?.label ?? own, own),
       name: [before?.name, names].filter(Boolean).join('; ') || undefined,
       note: review?.states?.[entry.state]?.note,
     });
@@ -194,7 +195,7 @@ function groupUnemployment(rows: CoverageRow[]): CoverageRow[] {
     area: 'Benefits',
     scope: 'national',
     where: whereText(sorted),
-    label: now.length ? now.map(place => place.label).reduce(cautious) : 'newer',
+    label: now.length ? now.map(place => place.label).reduce(best) : 'newer',
     note: 'We work out the weekly benefit in these states if you enter the worker’s past wages. Our national estimates use the unemployment benefits that people report.',
     places: sorted,
   };
@@ -223,7 +224,7 @@ export function buildCoverageRows(country: Country, live: Program[], latest: Pro
 }
 
 export function countLabels(rows: CoverageRow[]): Record<CoverageLabel, number> {
-  const counts: Record<CoverageLabel, number> = { full: 0, partial: 0, entered: 0, building: 0, newer: 0 };
+  const counts: Record<CoverageLabel, number> = { calculated: 0, entered: 0, building: 0, newer: 0 };
   for (const row of rows) counts[row.label]++;
   return counts;
 }

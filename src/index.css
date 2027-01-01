@@ -94,14 +94,12 @@ html {
 .doc-table tbody :is(th, td) { padding: 12px 16px 12px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--doc-gray-200); }
 .doc-table tbody th { font-weight: 600; color: var(--doc-gray-900); }
 
-.doc-coverage-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) 130px; gap: 16px; align-items: baseline; padding: 11px 0; }
-.doc-coverage details, .doc-coverage .plain { border-bottom: 1px solid var(--doc-gray-200); }
-.doc-coverage summary { cursor: pointer; list-style: none; }
-.doc-coverage summary::-webkit-details-marker { display: none; }
-.doc-coverage-name::after { display: none; }
-.doc-coverage summary .doc-coverage-name::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 9px; vertical-align: 3px; border: solid var(--doc-gray-500); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.doc-coverage details[open] .doc-coverage-name::after { transform: rotate(225deg); vertical-align: 0; }
-.doc-coverage summary:hover .doc-coverage-name { text-decoration: underline; text-underline-offset: 3px; }
+.doc-coverage-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) 140px; gap: 16px; align-items: baseline; }
+.doc-coverage .plain { padding: 13px 0; border-bottom: 1px solid var(--doc-gray-200); }
+.doc-states { margin-top: 6px; }
+.doc-states summary { width: fit-content; font-size: 14px; color: var(--doc-primary-700, var(--doc-primary-500)); cursor: pointer; }
+.doc-states summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.doc-states[open] summary { margin-bottom: 8px; }
 
 @media (max-width: 640px) {
   .doc-table thead { display: none; }
