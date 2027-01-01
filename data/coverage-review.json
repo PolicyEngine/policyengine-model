@@ -779,8 +779,7 @@
       "capital_gains_tax": {
         "label": "calculated",
         "sentence": "We calculate tax on the gains you enter, given your income and the yearly exemption. We don’t track losses from earlier years or how much Business Asset Disposal Relief you have used.",
-        "name": "Capital Gains Tax",
-        "packageOnly": true
+        "name": "Capital Gains Tax"
       },
       "child_benefit": {
         "label": "calculated",
@@ -852,8 +851,7 @@
       },
       "state_pension": {
         "label": "entered",
-        "sentence": "We use the yearly amount you enter, and change it when a reform changes pension rates. We don’t work out your pension from your National Insurance record.",
-        "packageOnly": true
+        "sentence": "We use the yearly amount you enter from State Pension age, and change it when a reform changes pension rates. We don’t work out your pension from your National Insurance record."
       },
       "housing_benefit": {
         "label": "calculated",
@@ -867,15 +865,13 @@
       },
       "jsa": {
         "label": "entered",
-        "sentence": "We use the amount you enter. For income-based awards, which ended in 2026, we check working hours and savings and can reduce it.",
-        "name": "Jobseeker’s Allowance (JSA)",
-        "packageOnly": true
+        "sentence": "We use the amount you enter. Our app takes New Style awards. Income-based awards, which ended in 2026, need our Python package, and we can reduce them for working hours and savings.",
+        "name": "Jobseeker’s Allowance (JSA)"
       },
       "esa": {
         "label": "entered",
-        "sentence": "We use the amount you enter. For income-related awards, we adjust it for work and savings, and stop most of them in 2026, when they closed.",
-        "name": "Employment and Support Allowance (ESA)",
-        "packageOnly": true
+        "sentence": "We use the amount you enter. Our app takes New Style awards. Income-related awards need our Python package, and we adjust them for work and savings and stop most in 2026, when they closed.",
+        "name": "Employment and Support Allowance (ESA)"
       },
       "attendance_allowance": {
         "label": "entered",
@@ -928,8 +924,7 @@
       },
       "maternity_allowance": {
         "label": "entered",
-        "sentence": "We use the amount you enter.",
-        "packageOnly": true
+        "sentence": "We use the amount you enter."
       },
       "universal_childcare_entitlement": {
         "label": "calculated",
@@ -986,7 +981,7 @@
       },
       "council_tax_reduction": {
         "label": "calculated",
-        "sentence": "We calculate it in Scotland and Wales, for pensioners in England, and for working-age people in five English councils: Kingston upon Thames, Merton, Newham, Oxford and Westminster. Elsewhere in England, you can enter the amount only in our Python package."
+        "sentence": "We calculate it in Scotland and Wales, for pensioners in England, and for working-age people in five English councils: Kingston upon Thames, Merton, Newham, Oxford and Westminster. Elsewhere in England, we use the amount you enter."
       },
       "cost_of_living_support": {
         "label": "calculated",
@@ -1090,8 +1085,7 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter.",
-        "packageOnly": true
+        "sentence": "We use the amount you enter."
       },
       {
         "id": "bsp",
@@ -1099,8 +1093,7 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter, with any one-off payment included.",
-        "packageOnly": true
+        "sentence": "We use the amount you enter, with any one-off payment included."
       },
       {
         "id": "war_widows_pension",
@@ -1108,8 +1101,7 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter.",
-        "packageOnly": true
+        "sentence": "We use the amount you enter."
       },
       {
         "id": "widowed_parents_allowance",
@@ -1117,8 +1109,7 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter.",
-        "packageOnly": true
+        "sentence": "We use the amount you enter."
       },
       {
         "id": "iidb",
@@ -1126,8 +1117,7 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter.",
-        "packageOnly": true
+        "sentence": "We use the amount you enter."
       },
       {
         "id": "incapacity_benefit",
@@ -1135,8 +1125,7 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "Incapacity Benefit closed to new claims in 2008. We use the amount you enter.",
-        "packageOnly": true
+        "sentence": "Incapacity Benefit closed to new claims in 2008. We use the amount you enter."
       },
       {
         "id": "statutory_sick_pay",

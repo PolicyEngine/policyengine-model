@@ -17,7 +17,7 @@ export default function CoverageView({ country, coverage }: { country: Country; 
         <p>
           Our calculator works out {counts.calculated} UK taxes, benefits and related programmes, including Income Tax,
           National Insurance, Universal Credit, Child Benefit and Scottish Income Tax.
-          {counts.entered > 0 && ` For ${counts.entered} more, we start from the amount you enter. Our app takes ${inApp} of them, including Council Tax and Statutory Maternity Pay, and our Python package takes them all.`} Each
+          {counts.entered > 0 && ` For ${counts.entered} more, we start from the amount you enter. Our app takes ${inApp} of them, including the State Pension and Council Tax, and our Python package takes them all.`} Each
           entry says what we leave out.
         </p>
       ) : (

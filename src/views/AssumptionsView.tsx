@@ -46,7 +46,7 @@ function ukRows({ work, gains, passedToPay }: Responses): Row[] {
   return [
     {
       topic: 'Work and pay',
-      standard: `${work ? 'Employees earn a little more or less when taxes and benefits change.' : 'People keep their jobs and hours.'} ${employer}`,
+      standard: `${work ? 'Employees earn a little more or less when taxes and benefits change.' : 'People keep their jobs and hours.'} ${employer} From April 2029, when a £2,000 limit on National Insurance relief for pension salary sacrifice begins, we also cut every employee’s pay by 0.16%.`,
       change: 'Yes. You can set how strongly employees’ earnings respond to taxes and benefits. We don’t model decisions to start or stop work.',
     },
     {
