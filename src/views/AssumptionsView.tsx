@@ -27,14 +27,14 @@ function usRows({ work, gains }: Responses): Row[] {
     {
       topic: 'Claiming benefits',
       standard: 'Not everyone who qualifies for a benefit claims it. We decide who does from survey answers and official counts, program by program.',
-      change: 'Not in our app. A reform changes who qualifies and how much they get, and we generally keep each family’s willingness to claim. A family that newly qualifies for a refundable credit can start to file a tax return.',
+      change: 'For one household, yes: you can say whether it claims SNAP, Medicaid and several other benefits. For the whole country, not in our app. A reform changes who qualifies and how much they get, and we generally keep each family’s willingness to claim. A family that newly qualifies for a refundable credit can start to file a tax return.',
     },
     {
       topic: 'State taxes and benefits',
       standard: 'A federal change carries through to the state rules we link to it. For example, Massachusetts pays 40% of the federal Earned Income Tax Credit, so its credit moves with the federal one.',
-      change: 'You can change state rules yourself. We don’t predict how state legislatures would respond.',
+      change: 'You can change state rules yourself, as part of a reform. We don’t predict how state legislatures would respond.',
     },
-    { topic: 'The economy', standard: 'Growth, prices, interest rates and employment follow the forecast.', change: 'No.' },
+    { topic: 'The economy', standard: 'A reform doesn’t change growth, prices, interest rates or the number of jobs. We use the same economic forecast with and without it.', change: 'No.' },
     { topic: 'Tax evasion', standard: 'A reform doesn’t change how much tax people evade.', change: 'No.' },
   ];
 }
@@ -59,9 +59,9 @@ function ukRows({ work, gains, passedToPay }: Responses): Row[] {
     {
       topic: 'Claiming benefits',
       standard: 'Not everyone who qualifies for a benefit claims it. We decide who does from survey answers and official figures, benefit by benefit.',
-      change: 'Not in our app. A reform changes who qualifies and how much they get, and we generally keep each family’s decision to claim. Some families turned down Child Benefit payments because the tax charge took all of it. We assume they take the payments again if a reform lowers that charge.',
+      change: 'Not in our app, apart from the last point here. A reform changes who qualifies and how much they get, and we generally keep each family’s decision to claim. Some families turned down Child Benefit payments because the tax charge took all of it. We assume they take the payments again once the charge takes less than all of it, and you can change that share in a reform.',
     },
-    { topic: 'The economy', standard: 'Growth, prices, interest rates and employment follow the forecast by the Office for Budget Responsibility (OBR).', change: 'No.' },
+    { topic: 'The economy', standard: 'A reform doesn’t change growth, prices, interest rates or the number of jobs. We use the same forecast, from the Office for Budget Responsibility (OBR), with and without it.', change: 'No.' },
     { topic: 'Tax evasion', standard: 'A reform doesn’t change how much tax people evade.', change: 'No.' },
   ];
 }
@@ -95,8 +95,9 @@ export default function AssumptionsView({ country, release, readAt, defaults }: 
           rows={(uk ? ukRows : usRows)(responses).map(row => [row.topic, row.standard, row.change])}
         />
         <p style={{ marginTop: '20px', maxWidth: '720px' }}>
-          To change one of these in <DocLink href={`https://app.policyengine.org/${country}/build`}>our app</DocLink>,
-          build a reform and choose “Add model assumptions”. Researchers can choose other settings, and each article
+          To change how earnings or capital gains respond in{' '}
+          <DocLink href={`https://app.policyengine.org/${country}/build`}>our app</DocLink>, build a reform and choose “Add
+          model assumptions”. Researchers can choose other settings, and each article
           should say which ones its authors used.
         </p>
       </DocSection>
@@ -118,7 +119,7 @@ export default function AssumptionsView({ country, release, readAt, defaults }: 
               <li><strong>Absolute poverty:</strong> income below 60% of the 2024-25 median, raised each year with prices.</li>
             </ul>
             <p>
-              Both adjust income for the size of the household. So does our measure of inequality, the Gini index. Our
+              Both adjust income for the size of the household. So does our measure of inequality, the Gini index, which rises as income is shared less equally. Our
               Python package also reports poverty after housing costs.
             </p>
           </>
@@ -130,7 +131,7 @@ export default function AssumptionsView({ country, release, readAt, defaults }: 
               count people in deep poverty when their income falls below half that line.
             </p>
             <p>
-              Our measure of inequality, the Gini index, uses each household’s net income and doesn’t adjust for how
+              Our measure of inequality, the Gini index, rises as income is shared less equally. It uses each household’s net income and doesn’t adjust for how
               many people share it.
             </p>
           </>

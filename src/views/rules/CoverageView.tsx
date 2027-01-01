@@ -16,7 +16,7 @@ export default function CoverageView({ country, coverage }: { country: Country; 
         <p>
           Our calculator works out {counts.calculated} UK taxes, benefits and related programmes, including Income Tax,
           National Insurance, Universal Credit, Child Benefit and Scottish Income Tax.
-          {counts.entered > 0 && ` For ${counts.entered} more, such as the State Pension and Council Tax, we start from what you enter.`} Each
+          {counts.entered > 0 && ` For ${counts.entered} more, such as Council Tax and Statutory Maternity Pay, we start from what you enter.`} Each
           entry says what we leave out.
         </p>
       ) : (
@@ -40,6 +40,7 @@ export default function CoverageView({ country, coverage }: { country: Country; 
             [<Label key="l" label="calculated" />, 'We work it out from the household’s circumstances. Where we leave out a rule or estimate part of it, the entry says so.'],
             ...(counts.entered ? [[<Label key="l" label="entered" />, 'You enter the amount or the rate you get, and we use it. For national estimates, we use what survey households report.']] : []),
             ['Not counted in household income', 'We leave this amount out of the household income we show.'],
+            ...(coverage.rows.some(row => row.packageOnly) ? [['Needs our Python package', 'Our app’s household form has no field for an amount this needs, so a household’s results there leave it out. You can enter it in our Python package, and our national estimates include it.']] : []),
             ...(counts.building ? [[<Label key="l" label="building" />, 'We’ve started and it isn’t ready to use.']] : []),
             ...(counts.newer ? [[<Label key="l" label="newer" />, 'Our newest code covers it, and the calculator on this site doesn’t run that code yet.']] : []),
           ]}

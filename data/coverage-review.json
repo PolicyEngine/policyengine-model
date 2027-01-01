@@ -779,7 +779,8 @@
       "capital_gains_tax": {
         "label": "calculated",
         "sentence": "We calculate tax on the gains you enter, given your income and the yearly exemption. We don’t track losses from earlier years or how much Business Asset Disposal Relief you have used.",
-        "name": "Capital Gains Tax"
+        "name": "Capital Gains Tax",
+        "packageOnly": true
       },
       "child_benefit": {
         "label": "calculated",
@@ -806,7 +807,7 @@
       },
       "tobacco_duty": {
         "label": "calculated",
-        "sentence": "From 2024-25, we calculate duty from how much tobacco a household buys, using an average pack price unless you enter one.",
+        "sentence": "From 2024-25, we calculate duty from how much tobacco a household buys, using an average price for a pack.",
         "name": "Tobacco Duty"
       },
       "vehicle_excise_duty": {
@@ -851,7 +852,8 @@
       },
       "state_pension": {
         "label": "entered",
-        "sentence": "We use the yearly amount you enter, and change it when a reform changes pension rates. We don’t work out your pension from your National Insurance record."
+        "sentence": "We use the yearly amount you enter, and change it when a reform changes pension rates. We don’t work out your pension from your National Insurance record.",
+        "packageOnly": true
       },
       "housing_benefit": {
         "label": "calculated",
@@ -860,17 +862,20 @@
       "income_support": {
         "label": "calculated",
         "sentence": "We calculate payments up to March 2026, when Income Support ended, for people who already received it. We miss some groups who could claim, and include lone parents until their youngest child turns six, a year too long.",
-        "ended": "2026"
+        "ended": "2026",
+        "packageOnly": true
       },
       "jsa": {
         "label": "entered",
         "sentence": "We use the amount you enter. For income-based awards, which ended in 2026, we check working hours and savings and can reduce it.",
-        "name": "Jobseeker’s Allowance (JSA)"
+        "name": "Jobseeker’s Allowance (JSA)",
+        "packageOnly": true
       },
       "esa": {
         "label": "entered",
         "sentence": "We use the amount you enter. For income-related awards, we adjust it for work and savings, and stop most of them in 2026, when they closed.",
-        "name": "Employment and Support Allowance (ESA)"
+        "name": "Employment and Support Allowance (ESA)",
+        "packageOnly": true
       },
       "attendance_allowance": {
         "label": "entered",
@@ -890,7 +895,7 @@
       },
       "pip": {
         "label": "entered",
-        "sentence": "You enter your assessment points or the rates you get, and we add the payment. We don’t assess needs.",
+        "sentence": "You enter your assessment points, and we add the payment. We don’t assess needs.",
         "name": "Personal Independence Payment (PIP)",
         "where": "England, Wales and Northern Ireland"
       },
@@ -902,12 +907,14 @@
         "label": "calculated",
         "sentence": "We estimate awards up to April 2025, when tax credits ended, for people who report a claim. We leave out the comparison with the previous year’s income.",
         "name": "Tax credits (Working Tax Credit and Child Tax Credit)",
-        "ended": "2025"
+        "ended": "2025",
+        "packageOnly": true
       },
       "sda": {
         "label": "entered",
         "sentence": "Severe Disablement Allowance closed to new claims in 2001. If you enter an award, we count the highest rate.",
-        "name": "Severe Disablement Allowance"
+        "name": "Severe Disablement Allowance",
+        "packageOnly": true
       },
       "winter_fuel_payment": {
         "label": "calculated",
@@ -916,11 +923,13 @@
       "ssmg": {
         "label": "entered",
         "sentence": "If you say you receive the grant, we count £500. We don’t check whether you qualify.",
-        "where": "England, Wales and Northern Ireland"
+        "where": "England, Wales and Northern Ireland",
+        "packageOnly": true
       },
       "maternity_allowance": {
         "label": "entered",
-        "sentence": "We use the amount you enter."
+        "sentence": "We use the amount you enter.",
+        "packageOnly": true
       },
       "universal_childcare_entitlement": {
         "label": "calculated",
@@ -977,7 +986,7 @@
       },
       "council_tax_reduction": {
         "label": "calculated",
-        "sentence": "We calculate it in Scotland and Wales, for pensioners in England, and for working-age people in five English councils: Kingston upon Thames, Merton, Newham, Oxford and Westminster. Elsewhere in England, we use the amount you enter."
+        "sentence": "We calculate it in Scotland and Wales, for pensioners in England, and for working-age people in five English councils: Kingston upon Thames, Merton, Newham, Oxford and Westminster. Elsewhere in England, you can enter the amount only in our Python package."
       },
       "cost_of_living_support": {
         "label": "calculated",
@@ -998,7 +1007,7 @@
       },
       "energy_price_guarantee": {
         "label": "calculated",
-        "sentence": "We estimate what the guarantee saved from a household’s energy spending and typical prices. For Northern Ireland, you enter your monthly gas and electricity use and your bill, and confirm that you got the full discount.",
+        "sentence": "We estimate what the guarantee saved from a household’s energy spending and typical prices. For Northern Ireland, we need your monthly energy use and bill, which only our Python package takes.",
         "ended": "2024"
       },
       "warm_home_discount": {
@@ -1081,7 +1090,8 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter."
+        "sentence": "We use the amount you enter.",
+        "packageOnly": true
       },
       {
         "id": "bsp",
@@ -1089,7 +1099,8 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter, with any one-off payment included."
+        "sentence": "We use the amount you enter, with any one-off payment included.",
+        "packageOnly": true
       },
       {
         "id": "war_widows_pension",
@@ -1097,7 +1108,8 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter."
+        "sentence": "We use the amount you enter.",
+        "packageOnly": true
       },
       {
         "id": "widowed_parents_allowance",
@@ -1105,7 +1117,8 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter."
+        "sentence": "We use the amount you enter.",
+        "packageOnly": true
       },
       {
         "id": "iidb",
@@ -1113,7 +1126,8 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "We use the amount you enter."
+        "sentence": "We use the amount you enter.",
+        "packageOnly": true
       },
       {
         "id": "incapacity_benefit",
@@ -1121,7 +1135,8 @@
         "area": "Benefits",
         "where": "UK",
         "label": "entered",
-        "sentence": "Incapacity Benefit closed to new claims in 2008. We use the amount you enter."
+        "sentence": "Incapacity Benefit closed to new claims in 2008. We use the amount you enter.",
+        "packageOnly": true
       },
       {
         "id": "statutory_sick_pay",

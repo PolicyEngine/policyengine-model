@@ -51,7 +51,7 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
         <p>
           For {last.year}, our federal income tax came within $15 of another calculator’s for {percent(last.federal)} of
           sample families. State results vary more. Across {cbo.options.length} tax and benefit changes that the
-          Congressional Budget Office (CBO) has costed, the median gap between our estimate and CBO’s was {gap}%.
+          Congressional Budget Office (CBO) has costed, our estimate differed from CBO’s by a median of {gap}%, counting gaps in either direction.
         </p>
       )}
     >
@@ -114,7 +114,8 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
           </li>
           <li>
             <strong>School meals.</strong> We assumed that every school-age child eats breakfast and lunch at school
-            every day, and left out meals in child care and adult care.
+            every day, and left out meals in child care and adult care. Our total also leaves out 2027, because the change starts with
+            that autumn’s school year.
           </li>
           <li>
             <strong>Timing.</strong> We approximated how much of each year’s tax the government collects in that year.
@@ -131,7 +132,7 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
       <DocSource>
         We ran the TAXSIM comparison on {readableDate(taxsim.computed, 'us')} with policyengine-us {taxsim.model}, and the
         CBO comparison on {readableDate(cbo.computed, 'us')} with policyengine-us {cbo.model}. For families whose
-        income is zero or negative, “within 1% of income” means within $15.
+        income is zero or negative, “within 1% of income” means within $15. We worked out the CBO percentages before rounding.
       </DocSource>
     </DocPage>
   );
@@ -190,7 +191,8 @@ function UkChecks({ checks }: { checks: Checks['uk'] }) {
           such as measures on companies and departments’ budgets.
         </p>
         <p>
-          We compared one amount for each tax or benefit and each year. Leaving out {obr.bothZero} where both figures are
+          One measure can change several taxes or benefits over several years, and we compared each of those amounts.
+          Leaving out {obr.bothZero} where both figures are
           zero, {obr.close} of our {obr.amounts} amounts were between 80% and 125% of the OBR’s. For {obr.amountsPartOnly} of
           the {obr.amounts}, our estimate covers only part of the measure. Our{' '}
           <DocLink href="https://www.policyengine.org/scorecard?country=uk">scorecard</DocLink> shows comparisons with

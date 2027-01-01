@@ -77,6 +77,7 @@ function Row({ row, state, hidden }: { row: CoverageRow; state: string; hidden: 
     <p style={{ margin: '4px 0 0', maxWidth: '720px', fontSize: '15px', lineHeight: 1.55, color: colors.gray[700] }}>
       {row.note}
       {row.outsideIncome && <span style={{ display: 'block', fontSize: '14px', color: colors.gray[600] }}>Not counted in household income</span>}
+      {row.packageOnly && <span style={{ display: 'block', fontSize: '14px', color: colors.gray[600] }}>Needs our Python package</span>}
     </p>
   );
   const line = (

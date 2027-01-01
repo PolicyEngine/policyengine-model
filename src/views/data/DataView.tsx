@@ -13,17 +13,17 @@ const SOURCES = {
     ['Census Bureau: American Community Survey', 'Rent, and most of the households in our state and district file'],
   ],
   uk: [
-    ['DWP: Family Resources Survey (2024-25; local estimates add 2022-23 and 2023-24)', 'Who lives together, their ages, pay, rent and benefits'],
-    ['HMRC: Survey of Personal Incomes', 'High incomes, which surveys miss'],
-    ['ONS: Wealth and Assets Survey', 'Property, savings and debts'],
+    ['Department for Work and Pensions (DWP): Family Resources Survey (2024-25; local estimates add 2022-23 and 2023-24)', 'Who lives together, their ages, pay, rent and benefits'],
+    ['HM Revenue and Customs (HMRC): Survey of Personal Incomes', 'High incomes, which surveys miss'],
+    ['Office for National Statistics (ONS): Wealth and Assets Survey', 'Property, savings and debts'],
     ['ONS: Living Costs and Food Survey', 'Spending, for VAT and duties'],
     ['ONS: Effects of Taxes and Benefits', 'How much of a household’s spending carries VAT'],
-    ['DfT: National Travel Survey', 'Bus travel'],
+    ['Department for Transport: National Travel Survey', 'Bus travel'],
   ],
 } as const;
 
 const TARGETS = {
-  us: 'IRS income and tax statistics, Census population counts and state tax collections, and figures for Social Security, Medicaid, SNAP and TANF',
+  us: 'IRS income and tax statistics, Census population counts and state tax collections, and figures for Social Security, Medicaid, SNAP (food stamps) and TANF (cash assistance)',
   uk: 'HMRC tax receipts and income statistics, DWP benefit spending and claimant numbers, and ONS population counts',
 };
 
@@ -54,7 +54,9 @@ export default function DataView({ country, datasets }: { country: Country; data
         <p>
           No single survey records everything a tax or benefit rule asks about. We start with the first source below and
           estimate each household’s missing details from similar households in the others.
-          {uk && ' We also add records for people with very high incomes, whom the survey misses.'}
+          {uk
+            ? ' We also add records for people with very high incomes, whom the survey misses.'
+            : ' We start with two copies of each survey household: one with the income it reported, and one with income details drawn from tax returns.'}
         </p>
         <DocTable
           caption="Main sources"
@@ -72,7 +74,7 @@ export default function DataView({ country, datasets }: { country: Country; data
         <p>
           See the <DocLink href={`${base}/data/calibration`}>calibration targets</DocLink> and{' '}
           <DocLink href={`${base}/data/build`}>each step of the build</DocLink>.
-          {uk && ` Both describe the files in policyengine ${ukCalibration.policyengineVersion}${ukCalibration.policyengineVersion === live.version ? '' : ', an earlier release than the one our app runs'}.`}
+          {uk && `${ukCalibration.policyengineVersion === live.version ? '' : ' Both describe earlier versions of the data than the one our app uses.'}`}
         </p>
       </DocSection>
 
@@ -109,9 +111,9 @@ export default function DataView({ country, datasets }: { country: Country; data
             </li>
           ) : (
             <li>
-              <strong>State results may not add up to the national one.</strong> They come from different files. We also
-              assign households to counties and congressional districts by chance, in proportion to population, because
-              the survey doesn’t say which one they live in.
+              <strong>State results may not add up to the national one.</strong> They come from different files. The
+              surveys don’t say which county or congressional district a household lives in, so we assign one by chance,
+              using counts of tax returns and people in each place.
             </li>
           )}
           <li>

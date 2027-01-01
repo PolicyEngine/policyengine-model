@@ -17,7 +17,7 @@ const COPY = {
   uk: {
     locale: 'en-GB',
     currency: 'GBP',
-    family: 'a 34-year-old single parent in Manchester, with children aged 8 and 5, who claims Universal Credit, pays £800 a month in rent and earns',
+    family: 'a 34-year-old single parent in Manchester, with children aged 8 and 5, who claims Universal Credit, pays a private landlord £800 a month in rent and earns',
     reform: (
       <>
         Once this parent takes home more than £427 a month, each extra pound cuts their Universal Credit by 55p. Suppose
@@ -79,8 +79,8 @@ export default function HowItWorksView({ country, example }: { country: Country;
         <Sum example={today} money={money} />
         <p style={{ marginTop: '16px' }}>
           {uk
-            ? 'The family pays its rent and council tax out of this total. We assume a band D home.'
-            : 'The total counts SNAP and school meals at their value. It leaves out Medicaid, which everyone in this family qualifies for.'}
+            ? 'The family pays its rent and council tax out of this total. Universal Credit counts all of this rent, which is under the local limit. We assume a band D home.'
+            : 'The total counts SNAP (food stamps) and school meals at their value. It leaves out Medicaid, which everyone in this family qualifies for.'}
         </p>
       </DocSection>
 
@@ -135,7 +135,7 @@ export default function HowItWorksView({ country, example }: { country: Country;
           <DocLink href="https://github.com/PolicyEngine/policyengine-model/blob/master/scripts/worked_examples.py">
             This script
           </DocLink>{' '}
-          computes the family on this page.
+          computes the family on this page. It uses a newer release than our app, so the app can give slightly different amounts.
         </p>
       </DocSection>
 
