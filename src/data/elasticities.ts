@@ -59,6 +59,24 @@ export const UK_BEHAVIOURAL_REPORT_URL = 'https://www.policyengine.org/uk/resear
 
 export const OBR_LABOUR_SUPPLY_NOTE_URL = 'https://obr.uk/docs/dlm_uploads/NICS-Cut-Impact-on-Labour-Supply-Note.pdf';
 
+const ukModel = 'https://github.com/PolicyEngine/policyengine-uk/blob/3.11.1/policyengine_uk';
+const incidence = `${ukModel}/parameters/gov/contrib/policyengine/employer_ni`;
+const niVariables = `${ukModel}/variables/gov/hmrc/national_insurance`;
+
+export const ukPaySources = {
+  'Employment income': `${ukModel}/variables/input/employment_income.py`,
+  'Employer costs': `${ukModel}/variables/contrib/policyengine/employer_ni/employer_ni_fixed_employer_cost_change.py`,
+  'Employee share': `${incidence}/employee_incidence.yaml`,
+  'Consumer share': `${incidence}/consumer_incidence.yaml`,
+  'Capital share': `${incidence}/capital_incidence.yaml`,
+  'Exemption cap': `${ukModel}/parameters/gov/hmrc/national_insurance/salary_sacrifice_pension_cap.yaml`,
+  'NI earnings': `${niVariables}/salary_sacrifice_pension_ni_excess.py`,
+  'Returned pay': `${ukModel}/variables/gov/hmrc/pensions/salary_sacrifice_returned_to_income.py`,
+  'Pay reduction': `${niVariables}/salary_sacrifice_broad_base_haircut.py`,
+  'Reduction rate': `${ukModel}/parameters/gov/contrib/behavioral_responses/salary_sacrifice_broad_base_haircut_rate.yaml`,
+  'OBR calculation': `${ukModel}/dynamics/labour_supply.py`,
+};
+
 export const BLOG_URL = 'https://www.policyengine.org/us/research/us-behavioral-responses';
 
 export const sources = {
