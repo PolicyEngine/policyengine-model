@@ -56,7 +56,7 @@ export default function DataView({ country, datasets }: { country: Country; data
           estimate each household’s missing details from similar households in the others.
           {uk
             ? ' We also add records for people with very high incomes, whom the survey misses.'
-            : ' We start with two copies of each survey household: one with the income it reported, and one with income details drawn from tax returns.'}
+            : ' Each survey household goes in twice: once with the income it reported, and once with income details drawn from tax returns.'}
         </p>
         <DocTable
           caption="Main sources"
