@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { colors, typography, spacing } from '../../designTokens';
-import { cboDefaults, BLOG_URL, sources, ukCapitalGains, UK_CAPITAL_GAINS_SOURCE_URL, ukLabourSupply, OBR_LABOUR_SUPPLY_NOTE_URL, UK_BEHAVIOURAL_REPORT_URL } from '../../data/elasticities';
+import { cboDefaults, BLOG_URL, sources, ukCapitalGains, UK_CAPITAL_GAINS_SOURCE_URL, ukLabourSupply, ukPaySources, OBR_LABOUR_SUPPLY_NOTE_URL, UK_BEHAVIOURAL_REPORT_URL } from '../../data/elasticities';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import type { Country } from '../../hooks/useCountry';
 
@@ -42,6 +42,7 @@ export default function BehavioralResponses({ country = 'us' }: { country?: Coun
           Tax and benefit reforms change incentives to work, earn and realise capital gains. PolicyEngine’s UK model
           can add labour supply responses, through substitution effects (changing work effort) and income effects
           (adjusting for changes in after-tax income), and applies a capital gains realisation response by default.
+          Pay can change even with labour supply responses switched off.
         </p>
       ) : (
         <>
@@ -282,6 +283,32 @@ function UkLabourSupply() {
   return (
     <div className="tw:mb-8">
       <h3 className="tw:text-2xl tw:font-bold tw:text-pe-primary-900 tw:mb-2">
+        Default pay changes
+      </h3>
+      <div className="tw:text-sm tw:text-[#5A5A5A] tw:leading-[1.6] tw:max-w-[720px] tw:mb-6">
+        <p className="tw:mb-3">
+          By default, when employer National Insurance (NI) changes, employees receive 100% of the pay adjustment
+          needed to keep employer costs constant that same year. Consumers and capital each bear
+          50% of any remaining cost change.
+        </p>
+        <p>
+          From 6 April 2029, a £2,000 annual cap limits NI relief on pension salary sacrifice.
+          The excess counts only towards Class 1 NI earnings. Returned cash pay defaults to £0 unless supplied
+          explicitly. While the cap applies, the model separately reduces pay by 0.16% of earnings before
+          labour supply responses for everyone, including those who sacrifice no salary.
+        </p>
+        <details className="tw:mt-3">
+          <summary className="tw:cursor-pointer">UK model sources</summary>
+          <div className="tw:flex tw:flex-wrap tw:gap-3 tw:mt-2">
+            {Object.entries(ukPaySources).map(([label, url]) => (
+              <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="tw:underline">
+                {label}
+              </a>
+            ))}
+          </div>
+        </details>
+      </div>
+      <h3 className="tw:text-2xl tw:font-bold tw:text-pe-primary-900 tw:mb-2">
         Labour supply elasticities
       </h3>
       <p className="tw:text-sm tw:text-[#5A5A5A] tw:leading-[1.6] tw:mb-6 tw:max-w-[720px]">
@@ -316,8 +343,8 @@ function UkLabourSupply() {
         <a href={OBR_LABOUR_SUPPLY_NOTE_URL} target="_blank" rel="noopener noreferrer" className="tw:underline">
           OBR, February 2024
         </a>
-        ). It currently models hours worked only and runs only when an analysis calls it directly; policyengine.py’s
-        simulations use the two elasticities above.
+        ). It currently models hours worked only. When invoked, the optional OBR calculation updates employment income
+        for subsequent calculations in the simulation. policyengine.py’s simulations use the two elasticities above.
       </p>
     </div>
   );
