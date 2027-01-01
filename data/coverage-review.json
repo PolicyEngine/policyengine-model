@@ -3,6 +3,232 @@
     "version": "2.2.5",
     "date": "2026-12-31",
     "entries": {
+      "federal_income_tax": {
+        "label": "calculated",
+        "sentence": "We calculate the tax from your income, filing status, deductions and credits. You enter any credit for foreign taxes. The credit for health insurance premiums has its own entry.",
+        "name": "Federal income tax"
+      },
+      "state_income_tax": {
+        "label": "calculated",
+        "sentence": "We calculate your home state’s income tax and credits. We don’t calculate a second state’s return if you move or work across a state line.",
+        "name": "State income taxes"
+      },
+      "payroll_taxes": {
+        "label": "calculated",
+        "sentence": "We calculate Social Security and Medicare taxes for employees, self-employment tax, and some states’ payroll taxes. We don’t exempt students who work for their college.",
+        "name": "Payroll taxes"
+      },
+      "snap": {
+        "label": "calculated",
+        "sentence": "We calculate monthly benefits from household size, income, expenses and each state’s rules. We don’t track the three months that some adults can get benefits without meeting the work rules.",
+        "name": "SNAP (food stamps)"
+      },
+      "wic": {
+        "label": "calculated",
+        "sentence": "We check who qualifies and count the average value of the food package. We assume you meet the nutritional risk test unless you say otherwise.",
+        "name": "WIC"
+      },
+      "school_meals": {
+        "label": "calculated",
+        "sentence": "We estimate the value of free and reduced-price breakfasts and lunches for children aged 5 to 17. We assume their school takes part. In the nine states with free meals for all, we count them for every child.",
+        "name": "Free and reduced-price school meals"
+      },
+      "summer_ebt": {
+        "label": "building",
+        "sentence": "We don’t yet calculate who qualifies or how much they get.",
+        "name": "Summer EBT"
+      },
+      "csfp": {
+        "label": "calculated",
+        "sentence": "We check age and income for people aged 60 and older, and count the program’s average cost per person. We check local availability only in Illinois, Kansas and Massachusetts.",
+        "name": "Commodity Supplemental Food Program"
+      },
+      "fdpir": {
+        "label": "entered",
+        "sentence": "You enter the value of the food your household gets. We don’t add it to household income.",
+        "name": "Food Distribution Program on Indian Reservations"
+      },
+      "medicaid": {
+        "label": "calculated",
+        "sentence": "We check who qualifies under each state’s rules, and estimate the value of coverage from state spending. We leave out children and pregnant people who qualify through high medical bills. We don’t add it to household income.",
+        "name": "Medicaid"
+      },
+      "chip": {
+        "label": "calculated",
+        "sentence": "We check who qualifies under each state’s rules, and estimate the value of coverage from state spending. We don’t track children who stay covered after income rises. We don’t add it to household income.",
+        "name": "CHIP (Children’s Health Insurance Program)"
+      },
+      "aca_subsidies": {
+        "label": "calculated",
+        "sentence": "We estimate the tax credit from your income, household and the local benchmark premium. We don’t work out what you owe or get back at tax time. We don’t add it to household income.",
+        "name": "Premium Tax Credit for marketplace health insurance"
+      },
+      "tanf": {
+        "label": "calculated",
+        "sentence": "We calculate cash aid under every state’s rules for income, assets and family. We don’t track how long a family has received it, so we leave out time limits.",
+        "name": "TANF (cash assistance)",
+        "states": {
+          "AK": {
+            "note": "We leave out child-only grants."
+          },
+          "CT": {
+            "note": "You enter the payment region."
+          },
+          "ME": {
+            "note": "We leave out the extra housing allowance."
+          },
+          "NH": {
+            "note": "We leave out the earnings rule for high-demand jobs."
+          },
+          "TN": {
+            "note": "We leave out the higher grant for some older caregivers and families with a disability."
+          },
+          "WI": {
+            "note": "We usually assume a community service job placement."
+          }
+        }
+      },
+      "ccdf": {
+        "label": "calculated",
+        "sentence": "We estimate subsidies from each state’s rules, family income and care arrangements. We assume that funding and a place are available. Household income counts the subsidy in 22 states and DC.",
+        "name": "Child care subsidies (CCDF)",
+        "states": {
+          "AK": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "AR": {
+            "note": "We cover November 2025 onward."
+          },
+          "CA": {
+            "note": "We assume weekly billing unless you choose another schedule."
+          },
+          "CO": {
+            "note": "We don’t cap what the state pays a provider."
+          },
+          "CT": {
+            "note": "We estimate the payment region from your county. We don’t add the subsidy to household income."
+          },
+          "FL": {
+            "note": "We cover October 2025 onward. We don’t add the subsidy to household income."
+          },
+          "HI": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "IL": {
+            "note": "We cover July 2025 onward. We don’t add the subsidy to household income."
+          },
+          "IA": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "KS": {
+            "note": "Outside TANF, we count only work hours. We don’t add the subsidy to household income."
+          },
+          "KY": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "LA": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "ME": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "MA": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "MI": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "MN": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "MS": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "MO": {
+            "note": "We leave out care while a parent looks for work."
+          },
+          "NE": {
+            "note": "Before October 2025, we don’t use the state’s provider rates."
+          },
+          "NH": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "NJ": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "NM": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "NY": {
+            "note": "You enter hours, days and costs of care."
+          },
+          "NC": {
+            "note": "We don’t check why the family needs care."
+          },
+          "ND": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "OH": {
+            "note": "We cover November 2025 onward."
+          },
+          "OR": {
+            "note": "You enter the provider’s rate area. We don’t add the subsidy to household income."
+          },
+          "PA": {
+            "note": "We estimate your copay from percentage limits. We don’t add the subsidy to household income."
+          },
+          "RI": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "SD": {
+            "note": "We cover August 2026 onward. We don’t add the subsidy to household income."
+          },
+          "TN": {
+            "note": "We cover October 2024 onward. We don’t add the subsidy to household income."
+          },
+          "TX": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "UT": {
+            "note": "We don’t add the subsidy to household income."
+          },
+          "VT": {
+            "note": "We don’t check your actual bill. We don’t add the subsidy to household income."
+          },
+          "WA": {
+            "note": "We assume full-day care unless you say otherwise."
+          },
+          "WI": {
+            "note": "We use late 2025 and early 2026 rates for earlier months too. We don’t add the subsidy to household income."
+          },
+          "WY": {
+            "note": "We don’t add the subsidy to household income."
+          }
+        }
+      },
+      "head_start": {
+        "label": "calculated",
+        "sentence": "We check who qualifies for Head Start and Early Head Start, and count average state spending per place. We can’t tell whether a place is available. We don’t add it to household income.",
+        "name": "Head Start and Early Head Start"
+      },
+      "liheap": {
+        "label": "calculated",
+        "sentence": "We estimate help with energy bills in DC, Illinois, Massachusetts and Texas. We don’t add it to household income.",
+        "name": "LIHEAP (heating and cooling aid)",
+        "states": {
+          "OR": {
+            "label": "building"
+          },
+          "IL": {
+            "note": "You say whether you qualify for emergency help."
+          }
+        }
+      },
+      "ssi": {
+        "label": "calculated",
+        "sentence": "We calculate monthly federal payments from age or disability, income, living arrangements and savings. We leave out savings that belong to a parent, or to a spouse who doesn’t get SSI.",
+        "name": "SSI (Supplemental Security Income)"
+      },
       "ssi_state_supplement": {
         "label": "calculated",
         "sentence": "We calculate the extra payments that 26 states and DC add to SSI. We leave out some living arrangements, and we don’t add Illinois’s payment to household income.",
