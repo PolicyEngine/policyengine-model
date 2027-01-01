@@ -755,7 +755,7 @@
     "entries": {
       "lifetime_isa": {
         "label": "calculated",
-        "sentence": "We calculate the government bonus and the charge for taking money out early. We apply changes to that charge from the start of the next tax year.",
+        "sentence": "We calculate the government bonus and the charge for taking money out early. The lower charge on homes above the price limit began in October 2026, and we apply it from April 2027.",
         "outsideIncome": true
       },
       "isa_cash_interest_charge": {
@@ -774,7 +774,7 @@
       },
       "national_insurance": {
         "label": "calculated",
-        "sentence": "We calculate National Insurance on pay and self-employed profits, and what employers pay. We add pay from different jobs together, and you enter any voluntary contributions."
+        "sentence": "We calculate National Insurance on pay and self-employed profits, and what employers pay. We add pay from different jobs together, and you enter any voluntary Class 3 contributions. We leave out voluntary Class 2."
       },
       "capital_gains_tax": {
         "label": "calculated",
@@ -833,7 +833,7 @@
       },
       "business_rates": {
         "label": "calculated",
-        "sentence": "We estimate each household’s share of business rates from its investments and pension wealth. We don’t calculate the bill for a business property.",
+        "sentence": "In national estimates, we share business rates among households by their investments and pension wealth. We don’t calculate the bill for a business property, and a single household’s results leave them out.",
         "name": "Business rates"
       },
       "minimum_wage": {
@@ -851,7 +851,7 @@
       },
       "state_pension": {
         "label": "entered",
-        "sentence": "We start from the State Pension you enter and raise it as pension rates rise. We don’t work out your pension from your National Insurance record."
+        "sentence": "We use the yearly amount you enter, and change it when a reform changes pension rates. We don’t work out your pension from your National Insurance record."
       },
       "housing_benefit": {
         "label": "calculated",
@@ -859,7 +859,7 @@
       },
       "income_support": {
         "label": "calculated",
-        "sentence": "We calculate payments up to March 2026, when Income Support ended, for people who already received it. We leave out some groups who could claim.",
+        "sentence": "We calculate payments up to March 2026, when Income Support ended, for people who already received it. We miss some groups who could claim, and include lone parents until their youngest child turns six, a year too long.",
         "ended": "2026"
       },
       "jsa": {
@@ -869,7 +869,7 @@
       },
       "esa": {
         "label": "entered",
-        "sentence": "We use the amount you enter. For income-related awards, which closed in 2026, we adjust it for work and savings.",
+        "sentence": "We use the amount you enter. For income-related awards, we adjust it for work and savings, and stop most of them in 2026, when they closed.",
         "name": "Employment and Support Allowance (ESA)"
       },
       "attendance_allowance": {
@@ -924,8 +924,8 @@
       },
       "universal_childcare_entitlement": {
         "label": "calculated",
-        "sentence": "We value 15 hours a week of free childcare in term time at national average funding rates, so your own saving can differ.",
-        "name": "Free childcare for all 3- and 4-year-olds (15 hours)"
+        "sentence": "We value 15 hours a week in term time, from the term after a child turns three until they start school. We use national average funding rates, so your own saving can differ.",
+        "name": "Free childcare for 3- and 4-year-olds (15 hours)"
       },
       "extended_childcare_entitlement": {
         "label": "calculated",
@@ -934,25 +934,25 @@
       },
       "targeted_childcare_entitlement": {
         "label": "calculated",
-        "sentence": "We estimate free hours from a family’s benefits and earnings. We leave out children who qualify because they are in care or have a disability.",
+        "sentence": "We estimate free hours from a family’s benefits and earnings. We miss children who qualify only because they are in care or have a disability.",
         "name": "Free childcare for 2-year-olds in families on benefits"
       },
       "wales_childcare_offer": {
         "label": "calculated",
-        "sentence": "We estimate the childcare part of the offer for three- and four-year-olds. We assume a full year and ten hours a week of nursery education everywhere.",
+        "sentence": "We estimate the childcare part of the offer for three- and four-year-olds. We assume a full year, with ten hours a week of nursery education in term time everywhere in Wales.",
         "name": "Childcare Offer for Wales"
       },
       "childcare_grant": {
         "label": "calculated",
-        "sentence": "We estimate up to 85% of the childcare costs a full-time student enters. We leave out the gradual cut as income rises, so we can overstate it."
+        "sentence": "We estimate up to 85% of what a full-time student pays for childcare beyond any free hours. We leave out the gradual cut as income rises, so we can overstate it."
       },
       "parents_learning_allowance": {
         "label": "calculated",
-        "sentence": "We count the maximum for student parents whose income is under the cut-off. We leave out the gradual cut as income rises, so we can overstate it."
+        "sentence": "We count the maximum for student parents whose household income is under the cut-off. We leave out the gradual cut as income rises, so we can overstate it."
       },
       "adult_dependants_grant": {
         "label": "calculated",
-        "sentence": "We count the maximum for students who support another adult and have income under the cut-off. We leave out the gradual cut as income rises, so we can overstate it."
+        "sentence": "We count the maximum for students who support another adult and whose household income is under the cut-off. We leave out the gradual cut as income rises, so we can overstate it."
       },
       "travel_grant": {
         "label": "calculated",
@@ -960,7 +960,7 @@
       },
       "disabled_students_allowance": {
         "label": "calculated",
-        "sentence": "We apply the yearly limit to the study costs you enter. We don’t assess needs."
+        "sentence": "You enter the extra study costs that come from a disability and that nobody else covers, and we apply the yearly limit. We don’t assess needs."
       },
       "bursary_fund_16_to_19": {
         "label": "calculated",
@@ -968,7 +968,7 @@
       },
       "tv_licence": {
         "label": "calculated",
-        "sentence": "We calculate the colour licence fee and the discounts for blind people and pensioners on Pension Credit. We assume that a household without a TV doesn’t need a licence.",
+        "sentence": "We calculate the colour licence fee, the discount for blind people, and free licences for people aged 75 or over on Pension Credit. We assume that a household without a TV doesn’t need a licence.",
         "name": "TV licence"
       },
       "council_tax": {
@@ -987,23 +987,23 @@
       },
       "energy_bills_rebate": {
         "label": "calculated",
-        "sentence": "We estimate the 2022-23 council tax rebates, the electricity discount and Northern Ireland’s Alternative Fuel Payment. We leave out the Alternative Fuel Payment in Great Britain.",
+        "sentence": "We estimate the 2022-23 council tax rebates, the electricity discount and Northern Ireland’s Alternative Fuel Payment. We assume every home had its own electricity account, and leave out the Alternative Fuel Payment in Great Britain.",
         "name": "Energy bill support, 2022-23",
         "ended": "2023"
       },
       "household_energy_payment": {
         "label": "calculated",
-        "sentence": "We estimate the £100 payment for homes in council tax bands A to D, and for Welsh homes in any band that get Council Tax Reduction.",
+        "sentence": "We estimate the one-off £100 payment in 2026-27 for homes in council tax bands A to D, and for Welsh homes in any band that get Council Tax Reduction.",
         "name": "Household Energy Payment"
       },
       "energy_price_guarantee": {
         "label": "calculated",
-        "sentence": "We estimate what the guarantee saved from a household’s energy spending and typical prices. For Northern Ireland, you enter how much energy you used.",
+        "sentence": "We estimate what the guarantee saved from a household’s energy spending and typical prices. For Northern Ireland, you enter your monthly gas and electricity use and your bill, and confirm that you got the full discount.",
         "ended": "2024"
       },
       "warm_home_discount": {
         "label": "calculated",
-        "sentence": "For the winters from 2025-26, we estimate the £150 discount from your benefits. We don’t check your supplier or whose name is on the bill.",
+        "sentence": "For the winters from 2025-26 to 2030-31, we estimate the £150 discount from your benefits. We don’t check your supplier or whose name is on the bill.",
         "outsideIncome": true,
         "name": "Warm Home Discount"
       },
@@ -1035,11 +1035,11 @@
       },
       "best_start_grant": {
         "label": "calculated",
-        "sentence": "From 2024-25, we estimate the pregnancy and baby, early learning and school age payments from your benefits and children’s ages. We don’t check earlier awards."
+        "sentence": "From 2024-25, we estimate the pregnancy and baby, early learning and school age payments from your benefits, your children’s ages and the weeks of pregnancy you enter. We don’t check earlier awards."
       },
       "best_start_foods": {
         "label": "calculated",
-        "sentence": "From 2024-25, we estimate the payments during pregnancy and for children under three. We assume your circumstances stay the same all year."
+        "sentence": "From 2024-25, we estimate the payments during pregnancy and for children under three. You enter how many weeks of pregnancy qualify. We assume your circumstances stay the same all year."
       },
       "child_winter_heating_payment": {
         "label": "calculated",
@@ -1065,7 +1065,7 @@
         "area": "Taxes",
         "where": "England",
         "label": "calculated",
-        "sentence": "From April 2028, we estimate the surcharge on a main home worth £2 million or more. We leave out second homes and homes you let."
+        "sentence": "From April 2028, we estimate the surcharge if you own your main home and it is worth at least £2 million at 2026 prices. We leave out second homes and homes you let."
       },
       {
         "id": "domestic_rates",
@@ -1153,7 +1153,7 @@
         "area": "Benefits",
         "where": "England",
         "label": "calculated",
-        "sentence": "We estimate help with childcare for young parents in education, with a higher limit in London. We leave out travel costs."
+        "sentence": "We estimate help with childcare for young parents in education, with a higher limit in London. We use your age in the year, not when your course began, and leave out travel costs."
       },
       {
         "id": "healthy_start_vouchers_in_income",
