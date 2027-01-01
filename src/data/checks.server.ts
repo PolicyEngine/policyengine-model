@@ -2,16 +2,36 @@ import 'server-only';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-interface Stamp { model: string; computed?: string; commit: string }
-
 export interface Checks {
   us: {
-    taxsim: Stamp & { computed: string; years: { year: number; households: number; federal: number; state: number; stateWithoutRebates: number }[] };
-    cbo: Stamp & { computed: string; median: number; within25: number; options: { name: string; ours: number; cbo: number; gap: number }[] };
+    taxsim: {
+      model: string;
+      computed: string;
+      years: { year: number; households: number; federal: number; state: number; stateWithinOnePercent: number; stateWithoutRebates: number }[];
+      /** For the last year: the states that agree least, and how many agree for 95% or more. */
+      lowestStates: { state: string; share: number }[];
+      statesAbove95: number;
+    };
+    cbo: {
+      model: string;
+      computed: string;
+      median: number;
+      within25: number;
+      numberedOptions: number;
+      options: { name: string; ours: number; cbo: number; gap: number }[];
+    };
   };
   uk: {
-    twoChildLimit: Record<string, { ours: number; dwp: number; model: string; computed: string }>;
-    obr: Stamp & { measures: number; computed: number; amounts: number; close: number };
+    twoChildLimit: Record<'children_ahc' | 'individuals_ahc' | 'children_bhc', { ours: number; dwp: number; model: string; computed: string }>;
+    obr: {
+      model: string;
+      measures: number;
+      measuresEstimated: number;
+      bothZero: number;
+      amounts: number;
+      amountsPartOnly: number;
+      close: number;
+    };
   };
 }
 

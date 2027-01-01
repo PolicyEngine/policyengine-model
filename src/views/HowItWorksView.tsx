@@ -6,22 +6,22 @@ const COPY = {
   us: {
     locale: 'en-US',
     currency: 'USD',
-    family: 'a single parent in Columbus, Ohio, with children aged 8 and 5, who earns',
+    family: 'a single parent in Phoenix, Arizona, with children aged 8 and 5, who earns',
     reform: (
       <>
-        Suppose Congress let families receive the whole $2,200 Child Tax Credit as a refund. Today the law caps the
-        refund at $1,700 a child. We change that one number and run the same family again.
+        A family that owes less tax than its Child Tax Credit can get part of the rest as a refund, up to $1,700 a child.
+        Suppose Congress raised that limit to $2,200. We change that one number and calculate again.
       </>
     ),
   },
   uk: {
     locale: 'en-GB',
     currency: 'GBP',
-    family: 'a single parent in the North West of England, with children aged 8 and 5 and rent of £800 a month, who earns',
+    family: 'a 34-year-old single parent in Manchester, with children aged 8 and 5, who claims Universal Credit, pays £800 a month in rent and earns',
     reform: (
       <>
-        Suppose the government cut the Universal Credit taper from 55% to 50%, so claimants lost 50p of each extra pound
-        of take-home pay instead of 55p. We change that one number and run the same family again.
+        Once this parent takes home more than £427 a month, each extra pound cuts their Universal Credit by 55p. Suppose
+        the government lowered that to 50p. We change that one number and calculate again.
       </>
     ),
   },
@@ -34,7 +34,7 @@ function Sum({ example, money }: { example: WorkedCase; money: (amount: number) 
       columns={[{ label: 'Item' }, { label: 'Amount a year', numeric: true, width: '160px' }]}
       rows={[
         ...example.lines.map(line => [line.name, money(line.amount)]),
-        [<strong key="n">What the family has after taxes and benefits</strong>, <strong key="a">{money(example.net)}</strong>],
+        [<strong key="n">Income after taxes and benefits</strong>, <strong key="a">{money(example.net)}</strong>],
       ]}
     />
   );
@@ -45,7 +45,7 @@ export function changedLines(before: WorkedCase, after: WorkedCase): { name: str
   const amount = (item: WorkedCase, name: string) => item.lines.find(line => line.name === name)?.amount ?? 0;
   return names
     .map(name => ({ name, change: amount(after, name) - amount(before, name) }))
-    .filter(line => line.change !== 0);
+    .filter(line => Math.abs(line.change) >= 0.5);
 }
 
 export default function HowItWorksView({ country, example }: { country: Country; example: WorkedExample }) {
@@ -66,35 +66,35 @@ export default function HowItWorksView({ country, example }: { country: Country;
       title="How it works"
       answer={(
         <p>
-          We write tax and benefit law as code. Give that code one household and it returns the household’s taxes and
-          benefits. Give it data that represents {uk ? 'the whole UK' : 'the whole country'} and it estimates what a
-          policy costs and who gains or loses.
+          We write tax and benefit law as code. For one household, that code calculates its taxes and benefits. For a
+          sample that represents {uk ? 'the whole UK' : 'the whole country'}, it estimates what a policy costs and who
+          gains or loses.
         </p>
       )}
     >
       <DocSection id="family" title="Start with one family">
         <p>
-          Take {copy.family} {money(today.pay)}. In {year}, our code applies each rule to them in turn:
+          Take {copy.family} {money(today.pay)} a year. Our code applies each rule for {year} to them:
         </p>
         <Sum example={today} money={money} />
         <p style={{ marginTop: '16px' }}>
           {uk
-            ? 'The total is before the family pays its rent.'
-            : 'Everyone in this family also qualifies for Medicaid. We leave its value out of the total.'}
+            ? 'The family pays its rent and council tax out of this total. We assume a band D home.'
+            : 'The total counts SNAP and school meals at their value. It leaves out Medicaid, which everyone in this family qualifies for.'}
         </p>
       </DocSection>
 
       <DocSection id="raise" title="Change their pay">
         <p>
-          Now their boss gives them a {money(raise.pay - today.pay)} raise. They keep {money(kept)} of it, because
-          they pay more tax and receive less in benefits:
+          Suppose the parent earns {money(raise.pay - today.pay)} more. The family keeps {money(kept)} of it, because
+          it pays more tax and receives less in benefits:
         </p>
         <DocTable
           caption="What changes after the raise"
           columns={[{ label: 'Item' }, { label: 'Change a year', numeric: true, width: '160px' }]}
           rows={[
             ...changedLines(today, raise).map(line => [line.name, signed(line.change)]),
-            [<strong key="n">What the family has left</strong>, <strong key="a">{signed(kept)}</strong>],
+            [<strong key="n">What the family keeps</strong>, <strong key="a">{signed(kept)}</strong>],
           ]}
         />
       </DocSection>
@@ -102,7 +102,8 @@ export default function HowItWorksView({ country, example }: { country: Country;
       <DocSection id="reform" title="Change the law">
         <p>{copy.reform}</p>
         <p>
-          The family would have {money(gained)} more a year: {money(reform.net)}, up from {money(today.net)}.
+          We estimate that the family would gain {money(gained)} a year, which takes its income from {money(today.net)} to{' '}
+          {money(reform.net)}.
         </p>
       </DocSection>
 
@@ -115,7 +116,8 @@ export default function HowItWorksView({ country, example }: { country: Country;
           </li>
           <li>calculate every household’s taxes and benefits under today’s law, then under the new law;</li>
           <li>
-            add up the differences to get the cost, who gains and loses, and the change in poverty and inequality.
+            add up the differences to see what the policy costs and who gains or loses, and compare poverty and inequality
+            under the two laws.
           </li>
         </ol>
         <p>
@@ -127,8 +129,8 @@ export default function HowItWorksView({ country, example }: { country: Country;
 
       <DocSection id="run" title="Run it yourself">
         <p>
-          <DocLink href={`https://app.policyengine.org/${country}`}>Our app</DocLink> does all of this in the browser:
-          enter a household or change a law, then see the result. To run the same models in code, use{' '}
+          Enter a household or change a law in <DocLink href={`https://app.policyengine.org/${country}`}>our app</DocLink>,
+          and our servers calculate the result. To run the same models on your own computer, use{' '}
           <DocLink href={`/${country}/python`}>our Python package</DocLink>.{' '}
           <DocLink href="https://github.com/PolicyEngine/policyengine-model/blob/master/scripts/worked_examples.py">
             This script
@@ -140,7 +142,7 @@ export default function HowItWorksView({ country, example }: { country: Country;
       <DocSource>
         We computed this family on {readableDate(example.computed, country)} with{' '}
         {Object.entries(example.versions).map(([name, version]) => `${name} ${version}`).join(' and ')}. We round each
-        amount to the nearest {uk ? 'pound' : 'dollar'}.
+        amount to the nearest {uk ? 'pound' : 'dollar'}, so a column can differ from its total by {uk ? '£1 or £2' : '$1 or $2'}.
       </DocSource>
     </DocPage>
   );

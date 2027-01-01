@@ -14,7 +14,7 @@ describe('worked families', () => {
     const { today, raise, reform } = loadWorkedExample(country);
     for (const item of [today, raise, reform]) {
       const sum = item.lines.reduce((total, line) => total + line.amount, 0);
-      expect(Math.abs(sum - item.net)).toBeLessThanOrEqual(3);
+      expect(Math.abs(sum - item.net)).toBeLessThanOrEqual(1);
     }
     const kept = changedLines(today, raise).reduce((total, line) => total + line.change, 0);
     expect(Math.abs(kept - (raise.net - today.net))).toBeLessThanOrEqual(3);
@@ -35,7 +35,7 @@ describe('checks and limits', () => {
     const middle = (gaps[gaps.length / 2 - 1] + gaps[gaps.length / 2]) / 2;
     expect(checks.us.cbo.median).toBeCloseTo(middle, 10);
     expect(checks.us.cbo.within25).toBe(gaps.filter(gap => gap <= 0.25).length);
-    expect(page).toContain(`the median gap was ${Math.round(middle * 100)}%`);
+    expect(page).toContain(`CBO’s was ${Math.round(middle * 100)}%`);
     for (const option of checks.us.cbo.options) {
       expect(option.gap).toBeCloseTo(option.ours / option.cbo - 1, 10);
       expect(page).toContain(option.name);
@@ -44,7 +44,7 @@ describe('checks and limits', () => {
 
   it('shows the UK comparisons with their dates and versions', () => {
     const page = text(<ChecksView country="uk" checks={checks} />);
-    expect(page).toContain(`${checks.uk.obr.close} of the ${checks.uk.obr.amounts}`);
+    expect(page).toContain(`${checks.uk.obr.close} of our ${checks.uk.obr.amounts} amounts`);
     expect(page).toContain('26 October 2026');
     expect(page).toContain('2020-21');
   });
@@ -53,8 +53,18 @@ describe('checks and limits', () => {
 describe('assumptions and data', () => {
   it('says that UK investors respond and US ones do not', () => {
     const props = { release: '1.2.3', readAt: '2026-12-31T00:00:00Z' };
-    expect(text(<AssumptionsView country="uk" {...props} />)).toContain('they sell less when tax on their gains goes up');
-    expect(text(<AssumptionsView country="us" {...props} />)).toContain('sell investments as they do now');
+    const fixed = { incomeElasticity: 0, substitutionElasticity: 0, gainsElasticity: 0 };
+    const uk = text(<AssumptionsView country="uk" {...props} defaults={{ ...fixed, gainsElasticity: 1, employerNiOnPay: 1 }} />);
+    expect(uk).toContain('let capital gains fall when the tax on them rises');
+    expect(uk).toContain('their gains fall by 6.25%');
+    expect(uk).toContain('pass the whole cost on through pay');
+    expect(text(<AssumptionsView country="us" {...props} defaults={fixed} />)).toContain('keep long-term capital gains the same');
+  });
+
+  it('rewrites its sentences when the release changes a default', () => {
+    const page = text(<AssumptionsView country="us" release="9" readAt="2026-12-31T00:00:00Z" defaults={{ incomeElasticity: 0, substitutionElasticity: 0.2, gainsElasticity: -0.5 }} />);
+    expect(page).toContain('let earnings respond to taxes and benefits');
+    expect(page).not.toContain('People earn what they earn now.');
   });
 
   it('shows the app\u2019s records beside the newest package\u2019s', () => {

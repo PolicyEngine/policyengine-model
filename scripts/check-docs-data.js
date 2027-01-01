@@ -5,14 +5,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGE_CLAIMS } from './page-claims.js';
-
-/** Each default the Assumptions page states that this release no longer has. */
-function changedClaims(country, assumptions = {}) {
-  return Object.entries(PAGE_CLAIMS[country])
-    .filter(([path, stated]) => assumptions[path] !== stated)
-    .map(([path, stated]) => `${country}: the Assumptions page states ${path} is ${stated}, and the release has ${assumptions[path]}`);
-}
 
 export function docsDataProblems(directory) {
   const problems = ['us', 'uk'].flatMap(country => {
@@ -20,7 +12,8 @@ export function docsDataProblems(directory) {
       const { live, version, programs } = JSON.parse(readFileSync(join(directory, `programs-${country}.json`), 'utf8'));
       if (!live?.version || !live.programs?.length) return [`${country}: no program list for the release the calculator runs`];
       if (!version || !programs?.length) return [`${country}: no program list for the newest release`];
-      return changedClaims(country, live.assumptions);
+      if (!live.assumptions) return [`${country}: no defaults for the release the calculator runs`];
+      return [];
     } catch (error) {
       return [`${country}: ${error.message}`];
     }

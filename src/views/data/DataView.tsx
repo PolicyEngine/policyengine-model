@@ -1,5 +1,6 @@
 import type { Country } from '../../hooks/useCountry';
 import { usCalibration } from '../../data/calibrationTargets';
+import ukCalibration from '../../data/ukCalibrationTargets.json';
 import type { Datasets } from '../../data/datasets.server';
 import { DocLink, DocPage, DocSection, DocSource, DocTable, readableDate } from '../../components/docs/Doc';
 
@@ -9,20 +10,20 @@ const SOURCES = {
     ['IRS: Public Use File of tax returns (2015, brought up to date)', 'Income and deductions that surveys miss, such as capital gains'],
     ['Federal Reserve: Survey of Consumer Finances', 'Assets and debts'],
     ['Census Bureau: Survey of Income and Program Participation', 'Vehicles, tips and disability'],
-    ['Census Bureau: American Community Survey', 'Rent, and the households in our state and district file'],
-    ['Medical Expenditure Panel Survey, Insurance Component', 'Employer health insurance premiums'],
+    ['Census Bureau: American Community Survey', 'Rent, and most of the households in our state and district file'],
   ],
   uk: [
-    ['DWP: Family Resources Survey (2024-25)', 'Who lives together, their ages, pay, rent and benefits'],
+    ['DWP: Family Resources Survey (2024-25; local estimates add 2022-23 and 2023-24)', 'Who lives together, their ages, pay, rent and benefits'],
     ['HMRC: Survey of Personal Incomes', 'High incomes, which surveys miss'],
     ['ONS: Wealth and Assets Survey', 'Property, savings and debts'],
     ['ONS: Living Costs and Food Survey', 'Spending, for VAT and duties'],
+    ['ONS: Effects of Taxes and Benefits', 'How much of a household’s spending carries VAT'],
     ['DfT: National Travel Survey', 'Bus travel'],
   ],
 } as const;
 
 const TARGETS = {
-  us: 'IRS income and tax statistics, Census population counts and state tax collections, and spending and enrollment in Social Security, Medicaid, SNAP and TANF',
+  us: 'IRS income and tax statistics, Census population counts and state tax collections, and figures for Social Security, Medicaid, SNAP and TANF',
   uk: 'HMRC tax receipts and income statistics, DWP benefit spending and claimant numbers, and ONS population counts',
 };
 
@@ -38,21 +39,22 @@ export default function DataView({ country, datasets }: { country: Country; data
       answer={uk ? (
         <p>
           Our UK estimates run on {number(live.uk.national.households)} household records, built from the government’s
-          Family Resources Survey. We add detail from other surveys and tax data, then weight the records so their
-          totals match official figures.
+          Family Resources Survey. We add detail from other surveys and tax data, then weight the records to bring their
+          totals close to official figures.
         </p>
       ) : (
         <p>
           Our national US estimates run on {number(live.us.national.households)} household records, built from the
-          Census Bureau’s Current Population Survey. We add detail from tax and wealth data, then weight the records so
-          their totals match official figures.
+          Census Bureau’s Current Population Survey. We add detail from tax and wealth data, then weight the records
+          to bring their totals close to official figures.
         </p>
       )}
     >
       <DocSection id="sources" title="What goes in">
         <p>
-          No single survey records everything a tax or benefit rule asks about. We start with the first source below and
-          estimate the missing details for each household from similar households in the others.
+          No single survey records everything a tax or benefit rule asks about. We start with the first source below,
+          estimate each household’s missing details from similar households in the others, and add records for people
+          that surveys miss, such as those with very high incomes.
         </p>
         <DocTable
           caption="Main sources"
@@ -63,11 +65,14 @@ export default function DataView({ country, datasets }: { country: Country; data
 
       <DocSection id="weights" title="How the records represent everyone">
         <p>
-          Each record carries a weight: the number of real households it stands for. We set the weights so that the
-          records add up to official totals, including {TARGETS[country]}.
-          {!uk && ` In our national file, ${Math.round(usCalibration.withinTenPctShare * 100)}% of the ${number(usCalibration.totalTargets)} totals land within 10%.`}{' '}
-          The <DocLink href={`${base}/data/calibration`}>calibration targets</DocLink> page lists them, and{' '}
-          <DocLink href={`${base}/data/build`}>how we build the data</DocLink> shows each step.
+          Each record carries a weight: the number of real households it stands for. We set the weights to bring
+          our totals close to official ones, including {TARGETS[country]}.
+          {!uk && usCalibration.policyenginePackageVersion === live.version && ` In our national file, ${Math.round(usCalibration.withinTenPctShare * 100)}% of the ${number(usCalibration.totalTargets)} totals land within 10%.`}
+        </p>
+        <p>
+          See the <DocLink href={`${base}/data/calibration`}>calibration targets</DocLink> and{' '}
+          <DocLink href={`${base}/data/build`}>each step of the build</DocLink>.
+          {uk && ` Both describe the files in policyengine ${ukCalibration.policyengineVersion}${ukCalibration.policyengineVersion === live.version ? '' : ', an earlier release than the one our app runs'}.`}
         </p>
       </DocSection>
 
@@ -98,8 +103,8 @@ export default function DataView({ country, datasets }: { country: Country; data
           </li>
           {uk ? (
             <li>
-              <strong>Small areas rest on few survey households.</strong> The local file has 150,000 records because we
-              reuse households in several places. Treat a result for one constituency or council as less certain than
+              <strong>Small areas rest on few survey households.</strong> The local file has{' '}
+              {number(live.uk.local.households)} records because we use the same household in several places. Treat a result for one constituency or council as less certain than
               one for the UK.
             </li>
           ) : (
@@ -110,8 +115,9 @@ export default function DataView({ country, datasets }: { country: Country; data
             </li>
           )}
           <li>
-            <strong>Other years are projections.</strong> The records describe {uk ? '2024-25' : '2024'}. For other
-            years we adjust incomes and population using official figures and forecasts.
+            <strong>Other years are projections.</strong> The records describe {uk ? '2024-25' : '2024'}. For later
+            years we adjust incomes and other amounts with published figures and forecasts, and the weights with
+            population growth. We don’t forecast any one family’s future.
           </li>
         </ul>
       </DocSection>

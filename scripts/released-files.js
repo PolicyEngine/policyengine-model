@@ -7,7 +7,7 @@
  */
 import { gunzipSync } from 'node:zlib';
 import yaml from 'js-yaml';
-import { PAGE_CLAIMS } from './page-claims.js';
+import { PAGE_DEFAULTS } from './page-defaults.js';
 
 const BLOCK = 512;
 
@@ -59,26 +59,40 @@ export async function fetchReleasedFiles(name, version, paths, fetchImpl) {
   return { files, releasedAt: sdist.upload_time_iso_8601 };
 }
 
-/** The program registry and the assumption defaults inside one country release. */
+/** The program registry and the page's defaults inside one country release. */
 export async function fetchReleasedModel(country, version, fetchImpl) {
   const registry = `policyengine_${country}/programs.yaml`;
-  const claims = Object.keys(PAGE_CLAIMS[country]);
+  const defaults = Object.entries(PAGE_DEFAULTS[country]);
   const file = path => `policyengine_${country}/parameters/${path}.yaml`;
   const { files, releasedAt } = await fetchReleasedFiles(
-    `policyengine-${country}`, version, [registry, ...claims.map(file)], fetchImpl,
+    `policyengine-${country}`, version, [registry, ...defaults.map(([, path]) => file(path))], fetchImpl,
   );
-  const assumptions = Object.fromEntries(claims.map(path => [path, latestValue(yaml.load(files.get(file(path))))]));
+  const assumptions = Object.fromEntries(defaults.map(([name, path]) => [name, largestValue(name, yaml.load(files.get(file(path))))]));
   return { text: files.get(registry), assumptions, releasedAt };
 }
 
-/** The value in force today in a parameter file, with or without a `values` key. */
-export function latestValue(parameter, today = new Date()) {
-  const values = Object.entries(parameter.values ?? parameter)
-    .map(([date, value]) => [new Date(date), typeof value === 'object' && value !== null ? value.value : value])
-    .filter(([date, value]) => !Number.isNaN(date.getTime()) && date <= today && value !== undefined)
-    .sort(([a], [b]) => a - b);
-  if (!values.length) throw new Error('parameter has no value in force');
-  return values.at(-1)[1];
+/**
+ * The value furthest from zero that a parameter takes from this year on, over
+ * every branch of its file except the age rules, which only scale the others.
+ */
+export function largestValue(name, node, today = new Date()) {
+  const found = [];
+  const visit = (branch, key = '') => {
+    if (!branch || typeof branch !== 'object' || key === 'metadata' || key.startsWith('age_')) return;
+    const dated = Object.entries(branch.values ?? branch)
+      .filter(([date]) => !Number.isNaN(Date.parse(date)) && /\d{4}-|GMT|T\d/.test(date))
+      .map(([date, value]) => [new Date(date), Number(typeof value === 'object' && value ? value.value : value)])
+      .sort(([a], [b]) => a - b);
+    if (dated.length) {
+      const start = dated.findLastIndex(([date]) => date <= today);
+      found.push(...dated.slice(Math.max(start, 0)).map(([, value]) => value));
+      return;
+    }
+    for (const [child, value] of Object.entries(branch)) visit(value, child);
+  };
+  visit(node);
+  if (!found.length || found.some(Number.isNaN)) throw new Error(`${name} has no readable value`);
+  return found.reduce((most, value) => (Math.abs(value) > Math.abs(most) ? value : most));
 }
 
 const DATA = 'src/policyengine/data';

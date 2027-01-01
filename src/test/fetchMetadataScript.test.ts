@@ -11,8 +11,8 @@ import {
   readPackageVersion,
   resolveRepository,
 } from '../../scripts/fetch-metadata.js';
-import { PAGE_CLAIMS } from '../../scripts/page-claims.js';
-import { latestValue } from '../../scripts/released-files.js';
+import { PAGE_DEFAULTS } from '../../scripts/page-defaults.js';
+import { largestValue } from '../../scripts/released-files.js';
 import { variableArchive } from './fixtures/variableArchive';
 
 const commit = 'a'.repeat(40);
@@ -103,10 +103,10 @@ function sourcePackage(files: Record<string, string>) {
   return gzipSync(Buffer.concat([...entries, Buffer.alloc(1024)]));
 }
 
-/** The defaults the Assumptions page states, as the release's parameter files. */
-function claimFiles(country: 'us' | 'uk', root: string) {
-  return Object.fromEntries(Object.entries(PAGE_CLAIMS[country]).map(([path, value]) => [
-    `${root}/policyengine_${country}/parameters/${path}.yaml`, `values:\n  2020-01-01: ${value}\n`,
+/** The defaults the Assumptions page describes, as the release's parameter files, each set to 1. */
+function defaultFiles(country: 'us' | 'uk', root: string) {
+  return Object.fromEntries(Object.values(PAGE_DEFAULTS[country]).map(path => [
+    `${root}/policyengine_${country}/parameters/${path}.yaml`, `values:\n  2020-01-01: 1\n`,
   ]));
 }
 
@@ -122,7 +122,7 @@ function pypiRoutes(country: 'us' | 'uk', version: string, text = registry) {
     },
     [url]: new Response(sourcePackage({
       [`policyengine_${country}-${version}/policyengine_${country}/programs.yaml`]: text,
-      ...claimFiles(country, `policyengine_${country}-${version}`),
+      ...defaultFiles(country, `policyengine_${country}-${version}`),
     })),
   };
 }
@@ -168,11 +168,17 @@ afterEach(() => {
 });
 
 describe('released parameter values', () => {
-  it('reads the value in force today, in both parameter file shapes', () => {
-    const today = new Date('2026-12-31');
-    expect(latestValue({ values: { '2020-01-01': 0, '2026-01-01': 0.4, '2027-01-01': 1 } }, today)).toBe(0.4);
-    expect(latestValue({ '2020-01-01': { value: 2 }, metadata: {}, description: 'x' }, today)).toBe(2);
-    expect(() => latestValue({ values: { '2027-01-01': 1 } }, today)).toThrow('no value in force');
+  const read = (node: unknown) => largestValue('x', node, new Date('2026-12-31'));
+
+  it('reads both parameter file shapes and skips values no longer in force', () => {
+    expect(read({ values: { '2020-01-01': 5, '2026-01-01': 0.4 } })).toBe(0.4);
+    expect(read({ '2020-01-01': { value: 2 }, metadata: { unit: 9 }, description: 'x' })).toBe(2);
+  });
+
+  it('notices a later change and a value set on one branch', () => {
+    expect(read({ values: { '2020-01-01': 0, '2027-01-01': -1 } })).toBe(-1);
+    expect(read({ all: { values: { '2020-01-01': 0 } }, age_threshold: { values: { '2020-01-01': 65 } }, by_decile: { 1: { values: { '2020-01-01': 0.3 } } } })).toBe(0.3);
+    expect(() => read({ metadata: {} })).toThrow('no readable value');
   });
 });
 
@@ -262,7 +268,7 @@ version = "3"`;
       live: {
         version: '1.764.6',
         releasedAt: '2026-09-01T10:00:00Z',
-        assumptions: PAGE_CLAIMS.us,
+        assumptions: { incomeElasticity: 1, substitutionElasticity: 1, gainsElasticity: 1 },
         programs: [{ id: 'snap', name: 'SNAP', status: 'complete' }],
       },
     });

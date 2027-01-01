@@ -1,9 +1,10 @@
 """Compute the families on the "How it works" page.
 
-    uv run --with policyengine==6.31.6 --python 3.13 scripts/worked_examples.py
+    uv run --with 'policyengine[models]==6.31.6' --python 3.13 scripts/worked_examples.py
 
 Writes data/worked-examples.json. Every line of a family's sum is a variable in
-the model, and the script fails if the lines don't add up to net income.
+the model, and the script fails if the lines don't add up to net income. It
+keeps the pence and cents, so the page rounds each change only once.
 """
 
 import json
@@ -26,7 +27,7 @@ US_ADD = {
 }
 US_SUBTRACT = {
     "income_tax_before_refundable_credits": "Federal income tax",
-    "household_state_income_tax": "Ohio income tax",
+    "household_state_income_tax": "Arizona income tax",
     "employee_payroll_tax": "Social Security and Medicare taxes",
 }
 UK_ADD = {
@@ -46,7 +47,7 @@ FAMILIES = {
         "call": lambda pay, reform, extra: pe.us.calculate_household(
             people=[{"age": 34, "employment_income": pay}, {"age": 8}, {"age": 5}],
             tax_unit={"filing_status": "HEAD_OF_HOUSEHOLD"},
-            household={"state_code": "OH", "county_fips": "39049"},
+            household={"state_code": "AZ", "county_fips": "04013"},
             year=YEAR,
             reform=reform,
             extra_variables=extra,
@@ -60,7 +61,12 @@ FAMILIES = {
         "call": lambda pay, reform, extra: pe.uk.calculate_household(
             people=[{"age": 34, "employment_income": pay}, {"age": 8}, {"age": 5}],
             benunit={"would_claim_uc": True},
-            household={"region": "NORTH_WEST", "rent": 9_600},
+            household={
+                "region": "NORTH_WEST",
+                "brma": "CENTRAL_GREATER_MANCHESTER",
+                "council_tax_band": "D",
+                "rent": 9_600,
+            },
             year=YEAR,
             reform=reform,
             extra_variables=extra,
@@ -103,14 +109,14 @@ def case(country, pay, reform=None):
     if country == "us" and not all(row["medicaid"] > 0 for row in result.person):
         raise SystemExit("Not everyone in the US family qualifies for Medicaid")
     lines = [
-        {"name": label, "amount": round(sign * amounts[name])}
+        {"name": label, "amount": round(sign * amounts[name], 2)}
         for group, sign in ((family["add"], 1), (family["subtract"], -1))
         for name, label in group.items()
         if abs(amounts[name]) >= 0.5
     ]
     net = amounts["household_net_income"]
     gap = net - sum(line["amount"] for line in lines)
-    return {"pay": pay, "lines": lines, "net": round(net)}, gap
+    return {"pay": pay, "lines": lines, "net": round(net, 2)}, gap
 
 
 def main():
@@ -124,7 +130,7 @@ def main():
             "reform": (pay, family["reform"]),
         }.items():
             cases[key], gap = case(country, *args)
-            if abs(gap) > 3:
+            if abs(gap) > 1:
                 problems.append(f"{country} {key}: lines miss {gap:,.2f} of net income")
         output[country] = {
             **cases,

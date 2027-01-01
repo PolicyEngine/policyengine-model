@@ -5,7 +5,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { docsDataProblems } from '../../scripts/check-docs-data.js';
-import { PAGE_CLAIMS } from '../../scripts/page-claims.js';
 import { buildCoverageRows, countLabels, placeIn } from '../data/coverage';
 import { loadCoverage } from '../data/coverage.server';
 import type { Program } from '../types/Program';
@@ -26,26 +25,48 @@ describe('coverage rows', () => {
     expect(rows.map(({ id, label }) => [id, label])).toEqual([
       ['housing', 'building'], ['loans', 'newer'], ['old', 'full'],
     ]);
-    expect(countLabels(rows)).toEqual({ full: 1, partial: 0, building: 1, newer: 1 });
+    expect(countLabels(rows)).toEqual({ full: 1, partial: 0, entered: 0, building: 1, newer: 1 });
   });
 
   it('counts only the states the calculator covers and lists newer ones apart', () => {
     const heating = row(buildCoverageRows('us',
-      [program({ id: 'liheap', status: 'partial', stateImplementations: states(['MA', 'complete'], ['DC', 'complete'], ['TX', 'partial'], ['IL', 'complete']) })],
+      [program({ id: 'liheap', status: 'partial', stateImplementations: states(['MA', 'complete'], ['DC', 'complete'], ['TX', 'partial'], ['IL', 'complete'], ['OR', 'inProgress']) })],
       [program({ id: 'liheap', status: 'partial', stateImplementations: states(['MA', 'partial'], ['DC', 'partial'], ['TX', 'partial'], ['IL', 'partial'], ['OH', 'partial']) })],
     ), 'liheap');
     expect(heating.where).toBe('3 states and DC');
     expect(placeIn(heating, 'MA')?.label).toBe('full');
     expect(placeIn(heating, 'OH')?.label).toBe('newer');
+    // An unfinished state stays visible and doesn't count.
+    expect(placeIn(heating, 'OR')?.label).toBe('building');
     expect(placeIn(heating, 'NV')).toBeNull();
   });
 
   it('gives a state the more cautious label when it has two entries', () => {
     const list = [program({ id: 'school_meals', status: 'complete', stateImplementations: states(['CO', 'complete', 'First.'], ['CO', 'partial', 'Second.']) })];
     const meals = row(buildCoverageRows('us', list, list), 'school_meals');
-    expect(placeIn(meals, 'CO')).toMatchObject({ label: 'partial', note: 'First. Second.' });
+    expect(placeIn(meals, 'CO')).toMatchObject({ label: 'partial' });
     // The national rules still reach every other state.
     expect(meals.where).toBe('Every state and DC');
+  });
+
+  it('keeps a national program nationwide when one state adds its own', () => {
+    const list = [program({ id: 'head_start', status: 'partial', coverage: 'US, WA', stateImplementations: states(['WA', 'complete']) })];
+    const row = buildCoverageRows('us', list, list)[0];
+    expect(row.where).toBe('Every state and DC');
+    expect([placeIn(row, 'OH')?.label, placeIn(row, 'WA')?.label]).toEqual(['partial', 'partial']);
+  });
+
+  it('prefers what the review found to the registry’s status and notes', () => {
+    const list = [program({ id: 'maternity_allowance', status: 'complete', coverage: 'UK', registryNotes: 'See issue 12.' })];
+    const review = { maternity_allowance: { label: 'entered' as const, sentence: 'We use the amount you enter.' } };
+    const unlisted = [{ id: 'domestic_rates', name: 'Domestic rates', area: 'Taxes', where: 'Northern Ireland', label: 'entered' as const, sentence: 'You enter the bill.' }];
+    const rows = buildCoverageRows('uk', list, list, review, unlisted);
+    expect(rows.map(({ id, label, note }) => [id, label, note])).toEqual([
+      ['domestic_rates', 'entered', 'You enter the bill.'],
+      ['maternity_allowance', 'entered', 'We use the amount you enter.'],
+    ]);
+    // Without a review, the registry's own notes stay off the page.
+    expect(buildCoverageRows('uk', list, list)[0].note).toBeUndefined();
   });
 
   it('reads a full state name as a state, not a city or county', () => {
@@ -70,22 +91,28 @@ describe('coverage page', () => {
   const snapshot = {
     source: { repo: 'r', commit: 'c', fetchedAt: '2026-12-31T20:00:00Z' }, version: '2.3.0', apiVersion: '2.2.5',
     programs: [raw('snap'), raw('loans')],
-    live: { version: '2.2.5', assumptions: PAGE_CLAIMS.us, programs: [raw('snap', { notes: 'Leaves out one deduction.' })] },
+    live: { version: '2.2.5', assumptions: { gainsElasticity: 0 }, programs: [raw('snap', { notes: 'Internal note.' })] },
   };
-  beforeEach(() => { directory = mkdtempSync(join(tmpdir(), 'coverage-test-')); });
+  const review = { version: '2.2.5', date: '2026-12-31', entries: { snap: { label: 'full', sentence: 'We leave out one deduction.' } } };
+  const load = (country: 'us' | 'uk') => loadCoverage(country, directory, join(directory, 'review.json'));
+  beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), 'coverage-test-'));
+    writeFileSync(join(directory, 'review.json'), JSON.stringify({ us: review, uk: review }));
+  });
   afterEach(() => rmSync(directory, { recursive: true }));
 
   it('puts the whole list and its source in the server’s HTML', () => {
     save('us', snapshot);
-    const html = renderToStaticMarkup(<CoverageView country="us" coverage={loadCoverage('us', directory)} />);
-    for (const text of ['SNAP', 'LOANS', 'Leaves out one deduction.', 'policyengine-us 2.2.5', 'December 31, 2026']) {
+    const html = renderToStaticMarkup(<CoverageView country="us" coverage={load('us')} />);
+    for (const text of ['SNAP', 'LOANS', 'We leave out one deduction.', 'policyengine-us 2.2.5', 'December 31, 2026']) {
       expect(html).toContain(text);
     }
+    expect(html).not.toContain('Internal note.');
   });
 
   it('narrows the list by name', () => {
     save('us', snapshot);
-    render(<CoverageView country="us" coverage={loadCoverage('us', directory)} />);
+    render(<CoverageView country="us" coverage={load('us')} />);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'loan' } });
     expect(screen.getByText('LOANS')).toBeVisible();
     expect(screen.getByText('SNAP')).not.toBeVisible();
@@ -97,15 +124,20 @@ describe('coverage page', () => {
     save('uk', { ...snapshot, live: undefined });
     writeFileSync(join(directory, 'datasets.json'), JSON.stringify({ live: { version: '1' }, latest: { version: '2' } }));
     expect(docsDataProblems(directory)).toEqual(['uk: no program list for the release the calculator runs']);
-    expect(() => loadCoverage('uk', directory)).toThrow('lacks the calculator');
+    expect(() => load('uk')).toThrow('lacks the calculator');
   });
 
-  it('stops the build when a default that the Assumptions page states changes', () => {
-    save('us', { ...snapshot, live: { ...snapshot.live, assumptions: { ...PAGE_CLAIMS.us, 'gov/simulation/capital_gains_responses/elasticity': -0.8 } } });
-    save('uk', { ...snapshot, live: { ...snapshot.live, assumptions: PAGE_CLAIMS.uk } });
-    writeFileSync(join(directory, 'datasets.json'), JSON.stringify({ live: { version: '1' }, latest: { version: '2' } }));
-    expect(docsDataProblems(directory)).toEqual([
-      'us: the Assumptions page states gov/simulation/capital_gains_responses/elasticity is 0, and the release has -0.8',
-    ]);
+  it('searches only the chosen state’s program names', () => {
+    const own = [{ state: 'CA', status: 'complete', name: 'CalWORKs' }, { state: 'OH', status: 'complete', name: 'Ohio Works First' }];
+    const programs = [raw('tanf', { state_implementations: own }), raw('federal_income_tax')];
+    save('us', { ...snapshot, programs, live: { ...snapshot.live, programs } });
+    render(<CoverageView country="us" coverage={load('us')} />);
+    const search = (value: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
+    search('calworks');
+    expect(screen.getByText('TANF')).toBeVisible();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'OH' } });
+    expect(screen.getByText('TANF')).not.toBeVisible();
+    search('eitc');
+    expect(screen.getByText('FEDERAL_INCOME_TAX')).toBeVisible();
   });
 });

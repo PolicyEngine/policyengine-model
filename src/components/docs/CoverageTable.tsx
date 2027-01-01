@@ -9,8 +9,9 @@ import { colors, spacing } from '../../designTokens';
 export const LABEL_TEXT: Record<CoverageLabel, string> = {
   full: 'Full',
   partial: 'Partial',
+  entered: 'You enter it',
   building: 'Being built',
-  newer: 'Newer release',
+  newer: 'Newer code',
 };
 
 /** The order readers meet the national entries in. */
@@ -19,6 +20,7 @@ const AREAS = ['Taxes', 'Benefits', 'Healthcare', 'Housing', 'Education', 'Energ
 const LABEL_STYLE: Record<CoverageLabel, React.CSSProperties> = {
   full: { background: colors.primary[600], borderColor: colors.primary[600] },
   partial: { background: `linear-gradient(90deg, ${colors.primary[600]} 50%, transparent 50%)`, borderColor: colors.primary[600] },
+  entered: { background: colors.gray[300], borderColor: colors.gray[400] },
   building: { background: 'transparent', borderColor: colors.gray[400] },
   newer: { background: 'transparent', borderColor: colors.gray[400], borderStyle: 'dashed' },
 };
@@ -44,11 +46,11 @@ function PlaceDetail({ row, state }: { row: CoverageRow; state: string }) {
     if (!place || (!place.name && !place.note)) return null;
     return <p style={{ margin: `0 0 ${spacing.sm}` }}><strong>{STATE_NAMES[state]}:</strong> {[place.name, place.note].filter(Boolean).join('. ')}</p>;
   }
-  const groups = (['full', 'partial', 'building', 'newer'] as const)
+  const groups = (['full', 'partial', 'entered', 'building', 'newer'] as const)
     .map(label => ({ label, codes: row.places!.filter(place => place.label === label).map(place => place.code) }))
     .filter(group => group.codes.length);
   if (groups.length === 1 && groups[0].codes.length === ALL_STATES.length) return null;
-  const notes = row.places.filter(place => place.note && place.label === 'partial');
+  const notes = row.places.filter(place => place.note);
   return (
     <>
       {groups.map(group => (
@@ -72,6 +74,7 @@ function Row({ row, state, hidden }: { row: CoverageRow; state: string; hidden: 
     <span className="doc-coverage-row">
       <span>
         <span className="doc-coverage-name" style={{ fontWeight: 600, color: colors.gray[900] }}>{row.name}</span>
+        {row.ended && <span style={{ fontSize: '14px', color: colors.gray[600] }}> (ended {row.ended.slice(0, 4)})</span>}
         {row.fullName !== row.name && <span style={{ display: 'block', fontSize: '14px', color: colors.gray[500] }}>{row.fullName}</span>}
       </span>
       <span className="where" style={{ fontSize: '14px', color: colors.gray[600] }}>
@@ -106,10 +109,11 @@ export default function CoverageTable({ rows, country }: { rows: CoverageRow[]; 
   const [query, setQuery] = useState('');
   const [state, setState] = useState('');
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // With a state chosen, only that state's own program names count.
   const text = useMemo(() => new Map(rows.map(row => [row.id, [
-    row.name, row.fullName, row.area, row.where, row.id.replace(/_/g, ' '),
-    ...(row.places ?? []).flatMap(place => [place.name ?? '']),
-  ].join(' ').toLowerCase()])), [rows]);
+    row.name, row.fullName, row.area, row.where, row.also, row.id.replace(/_/g, ' '),
+    ...(row.places ?? []).filter(place => !state || place.code === state).map(place => `${STATE_NAMES[place.code] ?? ''} ${place.name ?? ''}`),
+  ].join(' ').toLowerCase()])), [rows, state]);
   const visible = (row: CoverageRow) =>
     words.every(word => text.get(row.id)!.includes(word)) && (!state || placeIn(row, state) !== null);
 

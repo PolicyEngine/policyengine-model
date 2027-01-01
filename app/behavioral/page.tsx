@@ -25,8 +25,8 @@ export default async function BehavioralRoute({
   );
 
   if (!parsed.compareMode) {
-    const { liveVersion, readAt } = loadCoverage(country);
-    return <AssumptionsView country={country} release={liveVersion} readAt={readAt} />;
+    const { liveVersion, readAt, assumptions } = loadCoverage(country);
+    return <AssumptionsView country={country} release={liveVersion} readAt={readAt} defaults={assumptions} />;
   }
 
   const data = loadComparisonData();

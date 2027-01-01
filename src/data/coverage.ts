@@ -12,7 +12,22 @@ import {
  * Coverage as a reader needs it: what the calculator on policyengine.org
  * covers today, with what a newer release adds marked as such.
  */
-export type CoverageLabel = 'full' | 'partial' | 'building' | 'newer';
+export type CoverageLabel = 'full' | 'partial' | 'entered' | 'building' | 'newer';
+
+/** What somebody found who read one entry's code in the release the calculator runs. */
+export interface Reviewed {
+  label: Exclude<CoverageLabel, 'newer'>;
+  sentence: string;
+  /** The official name, where the registry's own is wrong. */
+  name?: string;
+  /** The last day the program took new people, for one that has ended. */
+  ended?: string;
+  states?: Record<string, { label?: Exclude<CoverageLabel, 'newer'>; note?: string }>;
+}
+export type Review = Record<string, Reviewed>;
+
+/** Something the release counts that its own registry leaves out. */
+export interface Unlisted extends Reviewed { id: string; name: string; area: string; where: string }
 
 export interface PlaceCoverage {
   code: string;
@@ -29,7 +44,11 @@ export interface CoverageRow {
   scope: 'national' | 'region' | 'local';
   where: string;
   label: CoverageLabel;
+  /** What we calculate and what is missing, in a reader's words. */
   note?: string;
+  /** Other words a reader may search for. */
+  also?: string;
+  ended?: string;
   /** US only: the states the entry reaches, each with its own label. */
   places?: PlaceCoverage[];
 }
@@ -42,7 +61,7 @@ const LABEL: Record<CoverageStatus, CoverageLabel> = {
 };
 
 /** Most cautious first: a state with one partial entry reads partial. */
-const CAUTION: CoverageLabel[] = ['building', 'partial', 'full', 'newer'];
+const CAUTION: CoverageLabel[] = ['building', 'entered', 'partial', 'full', 'newer'];
 const cautious = (a: CoverageLabel, b: CoverageLabel) =>
   CAUTION.indexOf(a) <= CAUTION.indexOf(b) ? a : b;
 
@@ -55,32 +74,49 @@ function stateCode(program: Program): string | null {
   return CODE_BY_NAME.get(coverage) ?? null;
 }
 
-function statePlaces(program: Program): Map<string, PlaceCoverage> | null {
+/** Familiar names of credits that sit inside a broader entry. */
+const ALSO: Record<string, string> = {
+  federal_income_tax: 'Child Tax Credit CTC Earned Income Tax Credit EITC standard deduction capital gains tax',
+  income_tax: 'personal allowance dividend tax savings tax',
+};
+
+/** A label a reader can rely on today. */
+const inUse = (label: CoverageLabel) => label === 'full' || label === 'partial' || label === 'entered';
+
+/** The registry gives Head Start as "US, WA": nationwide, with Washington's own extras. */
+const isNationwide = (program: Program) =>
+  UNIVERSAL_STATE_PROGRAMS.has(program.id) || /^US,/.test(program.coverage ?? '');
+
+function statePlaces(program: Program, review?: Reviewed): Map<string, PlaceCoverage> | null {
   const own = program.stateImplementations ?? [];
-  const everywhere = program.hasStateVariation || UNIVERSAL_STATE_PROGRAMS.has(program.id);
+  const everywhere = program.hasStateVariation || isNationwide(program);
+  const label = review?.label ?? LABEL[program.status];
   // A list of states limits the entry to them, unless national rules apply too.
   if (!own.length && !everywhere) return null;
   const places = new Map<string, PlaceCoverage>();
-  if (UNIVERSAL_STATE_PROGRAMS.has(program.id) || !own.length) {
-    for (const code of ALL_STATES) places.set(code, { code, label: LABEL[program.status] });
+  const extras = /^US,/.test(program.coverage ?? '');
+  if (isNationwide(program) || !own.length) {
+    for (const code of ALL_STATES) places.set(code, { code, label });
   }
   const seen = new Set<string>();
   for (const entry of own) {
-    const label = LABEL[entry.status];
+    const own = review?.states?.[entry.state]?.label ?? LABEL[entry.status];
     const before = seen.has(entry.state) ? places.get(entry.state) : undefined;
+    const names = [entry.name, entry.fullName].filter((name, i, all) => name && all.indexOf(name) === i).join(', ');
     seen.add(entry.state);
     places.set(entry.state, {
       code: entry.state,
-      label: before ? cautious(before.label, label) : label,
-      name: [before?.name, entry.name].filter(Boolean).join('; ') || undefined,
-      note: [before?.note, entry.notes].filter(Boolean).join(' ') || undefined,
+      // A state's extra program doesn't complete the national rules there.
+      label: cautious(extras ? label : before?.label ?? own, own),
+      name: [before?.name, names].filter(Boolean).join('; ') || undefined,
+      note: review?.states?.[entry.state]?.note,
     });
   }
   return places;
 }
 
 function whereText(places: PlaceCoverage[]): string {
-  const now = places.filter(place => place.label !== 'newer');
+  const now = places.filter(place => inUse(place.label));
   if (now.length === ALL_STATES.length) return 'Every state and DC';
   if (now.length === 0) return 'Not in the calculator yet';
   if (now.length <= 3) return now.map(place => STATE_NAMES[place.code] ?? place.code).join(', ');
@@ -89,16 +125,24 @@ function whereText(places: PlaceCoverage[]): string {
   return states === now.length ? `${states} states` : `${states} states and DC`;
 }
 
-function usRow(program: Program, live: Program | undefined): CoverageRow {
+/** What every row says, from the review where it covers this entry. */
+function describe(program: Program, live: Program | undefined, review: Reviewed | undefined) {
   const current = live ?? program;
-  const base = {
+  return {
     id: program.id,
-    name: current.name,
-    fullName: current.fullName,
+    name: review?.name ?? current.name,
+    fullName: review?.name ?? current.fullName,
     area: current.category ?? 'Other',
-    label: live ? LABEL[live.status] : ('newer' as const),
-    note: current.registryNotes,
+    label: live ? review?.label ?? LABEL[live.status] : ('newer' as const),
+    note: live ? review?.sentence : undefined,
+    also: ALSO[program.id],
+    ended: live ? review?.ended : undefined,
   };
+}
+
+function usRow(program: Program, live: Program | undefined, review?: Reviewed): CoverageRow {
+  const current = live ?? program;
+  const base = describe(program, live, review);
   const state = stateCode(current);
   if (state) {
     return {
@@ -118,7 +162,7 @@ function usRow(program: Program, live: Program | undefined): CoverageRow {
       places: code ? [{ code, label: base.label }] : undefined,
     };
   }
-  const today = live ? statePlaces(live) : null;
+  const today = live ? statePlaces(live, review) : null;
   const latest = statePlaces(program);
   if (!today && !latest) return { ...base, scope: 'national', where: live ? 'Nationwide' : 'Not in the calculator yet' };
   const places = new Map(today ?? []);
@@ -151,39 +195,35 @@ function groupUnemployment(rows: CoverageRow[]): CoverageRow[] {
     scope: 'national',
     where: whereText(sorted),
     label: now.length ? now.map(place => place.label).reduce(cautious) : 'newer',
-    note: 'Each state sets its own rules, so each has its own entry.',
+    note: 'We work out the weekly benefit in these states if you enter the worker’s past wages. Our national estimates use the unemployment benefits that people report.',
     places: sorted,
   };
   return [...rows.filter(row => !mine.includes(row)), grouped];
 }
 
-function ukRow(program: Program, live: Program | undefined): CoverageRow {
-  const current = live ?? program;
-  const where = current.coverage ?? 'UK';
-  return {
-    id: program.id,
-    name: current.name,
-    fullName: current.fullName,
-    area: current.category ?? 'Other',
-    scope: where === 'UK' ? 'national' : 'region',
-    where,
-    label: live ? LABEL[live.status] : 'newer',
-    note: current.registryNotes,
-  };
+function ukRow(program: Program, live: Program | undefined, review?: Reviewed): CoverageRow {
+  const where = (live ?? program).coverage ?? 'UK';
+  return { ...describe(program, live, review), scope: where === 'UK' ? 'national' : 'region', where };
 }
 
-export function buildCoverageRows(country: Country, live: Program[], latest: Program[]): CoverageRow[] {
+export function buildCoverageRows(country: Country, live: Program[], latest: Program[], review: Review = {}, unlisted: Unlisted[] = []): CoverageRow[] {
   const liveById = new Map(live.map(program => [program.id, program]));
   const latestById = new Map(latest.map(program => [program.id, program]));
   const ids = [...new Set([...liveById.keys(), ...latestById.keys()])];
   const toRow = country === 'us' ? usRow : ukRow;
-  const rows = ids.map(id => toRow(latestById.get(id) ?? liveById.get(id)!, liveById.get(id)));
-  const grouped = country === 'us' ? groupUnemployment(rows) : rows;
+  const rows = ids.map(id => toRow(latestById.get(id) ?? liveById.get(id)!, liveById.get(id), review[id]));
+  const extra = unlisted.filter(item => !liveById.has(item.id)).map((item): CoverageRow => ({
+    id: item.id, name: item.name, fullName: item.name, area: item.area, where: item.where,
+    scope: item.where === 'UK' ? 'national' : 'region', label: item.label, note: item.sentence, ended: item.ended,
+  }));
+  const known = new Set(extra.map(row => row.id));
+  const all = [...rows.filter(row => !known.has(row.id)), ...extra];
+  const grouped = country === 'us' ? groupUnemployment(all) : all;
   return grouped.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function countLabels(rows: CoverageRow[]): Record<CoverageLabel, number> {
-  const counts: Record<CoverageLabel, number> = { full: 0, partial: 0, building: 0, newer: 0 };
+  const counts: Record<CoverageLabel, number> = { full: 0, partial: 0, entered: 0, building: 0, newer: 0 };
   for (const row of rows) counts[row.label]++;
   return counts;
 }

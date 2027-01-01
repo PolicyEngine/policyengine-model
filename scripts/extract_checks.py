@@ -23,22 +23,23 @@ EVENTS = [
     "spring_budget_2023", "autumn_statement_2023", "spring_budget_2024",
     "autumn_budget_2024", "spring_statement_2025", "autumn_budget_2025",
 ]
+TWO_CHILD_LIMIT = "ab2025__uc_child_element_remove_two_child_limit"
 OUT = Path(__file__).parent.parent / "data" / "checks.json"
 
-# Each CBO option in plain words. A new option without a name stops the script.
+# Each CBO alternative in plain words. The script stops if one is missing or new.
 CBO_NAMES = {
-    "option 16: Eliminate Subsidies": "End federal subsidies for certain school and child care meals",
-    "option 37: Raise tax rates on ordinary income in all": "Raise every income tax rate by 2 points",
-    "option 37: Raise tax rates on ordinary income in the four": "Raise the top four income tax rates by 2 points",
-    "option 37: Raise tax rates on ordinary income in the two": "Raise the top two income tax rates by 2 points",
-    "option 38: Impose a surtax of 2 percentage points on AGI above $20,000": "2% surtax on income above $20,000 ($40,000 for couples)",
-    "option 38: Impose a surtax of 2 percentage points on AGI above $100,000": "2% surtax on income above $100,000 ($200,000 for couples)",
-    "option 38: Impose a surtax of 2 percentage points on AGI above $300,000": "2% surtax on income above $300,000 ($600,000 for couples)",
+    "option 16: Eliminate Subsidies": "End certain school, child care and adult care meal subsidies",
+    "option 37: Raise tax rates on ordinary income in all": "Raise all seven tax rates on ordinary income by 2 points",
+    "option 37: Raise tax rates on ordinary income in the four": "Raise the top four tax rates on ordinary income by 2 points",
+    "option 37: Raise tax rates on ordinary income in the two": "Raise the top two tax rates on ordinary income by 2 points",
+    "option 38: Impose a surtax of 2 percentage points on AGI above $20,000": "2% surtax on adjusted gross income above $20,000 ($40,000 on joint returns)",
+    "option 38: Impose a surtax of 2 percentage points on AGI above $100,000": "2% surtax on adjusted gross income above $100,000 ($200,000 on joint returns)",
+    "option 38: Impose a surtax of 2 percentage points on AGI above $300,000": "2% surtax on adjusted gross income above $300,000 ($600,000 on joint returns)",
     "option 39: Eliminate head-of-household": "End head-of-household filing status",
     "option 40: Eliminate itemized deductions": "End itemized deductions",
-    "option 42: Eliminate the AOTC": "End the two federal education tax credits",
-    "option 42: Phase out": "End the education credits and the student loan interest deduction",
-    "option 45: ": "Raise tax rates on long-term gains and dividends by 2 points",
+    "option 42: Eliminate the AOTC": "End both federal education tax credits",
+    "option 42: Phase out": "End both education credits and phase out the student loan interest deduction",
+    "option 45: ": "Raise tax rates on long-term capital gains and qualified dividends by 2 points",
     "option 48: Impose a payroll tax of 2 percent on all earnings": "2% payroll tax on all earnings",
     "option 49: Do not provide": "Tax all earnings for Social Security, without raising benefits",
 }
@@ -51,7 +52,7 @@ def raw(repo, commit, path):
 
 
 def taxsim():
-    years = []
+    years, metas = [], []
     for year in range(2021, 2026):
         summary = json.loads(
             raw("policyengine-taxsim", TAXSIM, f"dashboard/public/data/{year}/summary_{year}.json")
@@ -62,14 +63,22 @@ def taxsim():
                 "households": summary["totalRecords"],
                 "federal": summary["federalMatchPct"],
                 "state": summary["stateMatchPct"],
+                "stateWithinOnePercent": summary["stateMatchPctRel"],
                 "stateWithoutRebates": summary["stateMatchPctRelNet"],
             }
         )
-        meta = summary["metadata"]
+        metas.append(summary["metadata"])
+    [model] = {meta["policyengineUsVersion"] for meta in metas}
+    by_state = sorted(
+        ({"state": row["state"], "share": row["statePct"]} for row in summary["stateBreakdown"]),
+        key=lambda row: row["share"],
+    )
     return {
         "years": years,
-        "model": meta["policyengineUsVersion"],
-        "computed": meta["generatedAt"][:10],
+        "lowestStates": by_state[:3],
+        "statesAbove95": sum(row["share"] >= 95 for row in by_state),
+        "model": model,
+        "computed": max(meta["generatedAt"] for meta in metas)[:10],
         "commit": TAXSIM,
     }
 
@@ -80,26 +89,31 @@ def in_pe_sign(row):
 
 
 def cbo(rows):
-    options = []
-    models, dates = set(), set()
+    options, used, models, dates, data = [], set(), set(), set(), set()
     for row in rows:
         if row["url"] != "https://www.cbo.gov/publication/62259" or "2027-2036" not in row["source_column"]:
             continue
         latest = row["latest"]
         if latest["status"] != "constructed":
             continue
-        name = next(label for key, label in CBO_NAMES.items() if key in row["name"])
+        key, name = next(item for item in CBO_NAMES.items() if item[0] in row["name"])
+        assert key not in used, f"two rows match {key}"
+        used.add(key)
         ours, theirs = latest["value"], in_pe_sign(row)
         options.append({"name": name, "ours": -ours, "cbo": -theirs, "gap": ours / theirs - 1})
         models.add(latest["engine_version"])
         dates.add(latest["computed_at"][:10])
-    assert len(models) == 1 and len(options) == len({o["name"] for o in options})
+        data.add(latest["data_bundle"])
+    assert used == set(CBO_NAMES), f"no row for {set(CBO_NAMES) - used}"
+    [model], [dataset] = models, data
     gaps = [abs(option["gap"]) for option in options]
     return {
         "options": sorted(options, key=lambda option: abs(option["gap"])),
         "median": statistics.median(gaps),
         "within25": sum(gap <= 0.25 for gap in gaps),
-        "model": models.pop(),
+        "numberedOptions": len({key.split(":")[0] for key in used}),
+        "model": model,
+        "dataset": dataset,
         "computed": max(dates),
         "commit": SCORECARD,
     }
@@ -116,19 +130,25 @@ def two_child_limit(rows):
             and row["metric"] == "poverty_count_change"
             and "FYE 2030" in row["source_column"]
             and conditions.get("housing_costs")
+            and conditions["measure_key"] == TWO_CHILD_LIMIT
+            and conditions["poverty_line"] == "relative"
         ):
             group = row["source_column"].split(", ")[1].split(":")[0]
+            assert (group, conditions["housing_costs"]) not in found, f"two rows for {group}"
             found[(group, conditions["housing_costs"])] = {
                 "ours": -latest["value"],
                 "dwp": -in_pe_sign(row),
                 "model": latest["engine_version"],
                 "computed": latest["computed_at"][:10],
             }
-    return {f"{group}_{costs}": value for (group, costs), value in found.items()}
+    shown = {f"{group}_{costs}": value for (group, costs), value in found.items()}
+    return {key: shown[key] for key in ("children_ahc", "individuals_ahc", "children_bhc")}
 
 
 def obr():
-    bins, measures, computed = {}, set(), set()
+    receipt = json.loads(raw("policyengine-scorecard", SCORECARD, f"{REPLAY}/REPLAY_RECEIPT.json"))
+    model = receipt["variant_id"].split("_uk")[1].split("_")[0]
+    bins, measures, computed, part_only = {}, set(), set(), 0
     for event in EVENTS:
         for row in csv.DictReader(io.StringIO(raw("policyengine-scorecard", SCORECARD, f"{REPLAY}/{event}/COMPARISON.csv"))):
             measures.add((event, row["measure_key"]))
@@ -136,14 +156,17 @@ def obr():
                 continue
             computed.add((event, row["measure_key"]))
             bins[row["ratio_bin"]] = bins.get(row["ratio_bin"], 0) + 1
+            part_only += row["classification"] == "partial" and row["ratio_bin"] != "both_zero"
     amounts = sum(bins.values()) - bins.get("both_zero", 0)
     return {
         "measures": len(measures),
-        "computed": len(computed),
+        "measuresEstimated": len(computed),
+        "bothZero": bins.get("both_zero", 0),
         "amounts": amounts,
+        "amountsPartOnly": part_only,
         "close": bins["same_sign_ratio_0.8_to_1.25"],
         "bins": bins,
-        "model": "2.151.0",
+        "model": model,
         "commit": SCORECARD,
     }
 

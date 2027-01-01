@@ -13,8 +13,8 @@ export const DOC_PAGES = {
   coverage: {
     path: '/rules/coverage',
     title: 'What we cover',
-    us: 'Every US tax and benefit program PolicyEngine calculates, by state, with what is missing.',
-    uk: 'Every UK tax and benefit PolicyEngine calculates, by nation, with what is missing.',
+    us: 'The US taxes and benefit programs PolicyEngine covers, by state, with what is missing.',
+    uk: 'The UK taxes and benefits PolicyEngine covers, by nation, with what is missing.',
   },
   data: {
     path: '/data/pipeline',
