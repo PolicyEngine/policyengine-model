@@ -88,3 +88,44 @@ describe('Labour supply responses', () => {
     expect(screen.queryByText('Labour supply elasticities')).toBeNull();
   });
 });
+
+describe('UK pay changes', () => {
+  it('explains employer NI incidence and the residual split', () => {
+    const { container } = render(<BehavioralResponses country="uk" />);
+    expect(container).toHaveTextContent(/employer National Insurance \(NI\).*employees receive 100%.*same year/i);
+    expect(container).toHaveTextContent(/consumers and capital each bear 50% of any remaining cost change/i);
+  });
+
+  it('distinguishes NI earnings, returned cash and the pay reduction for all workers', () => {
+    const { container } = render(<BehavioralResponses country="uk" />);
+    expect(container).toHaveTextContent(/6 April 2029.*£2,000.*pension salary sacrifice/);
+    expect(container).toHaveTextContent(/excess counts only towards Class 1 NI earnings/i);
+    expect(container).toHaveTextContent(/returned cash pay defaults to £0 unless supplied/i);
+    expect(container).toHaveTextContent(/reduces pay by 0\.16%.*including those who sacrifice no salary/i);
+  });
+
+  it('explains how the optional OBR response affects later calculations', () => {
+    const { container } = render(<BehavioralResponses country="uk" />);
+    expect(container).toHaveTextContent(/OBR calculation updates employment income for subsequent calculations in the simulation/);
+  });
+
+  it('links to the pinned UK formulas and parameters', () => {
+    const { container } = render(<BehavioralResponses country="uk" />);
+    const root = 'https://github.com/PolicyEngine/policyengine-uk/blob/3.11.1/policyengine_uk/';
+    for (const file of [
+      'employment_income.py', 'employer_ni_fixed_employer_cost_change.py',
+      'employee_incidence.yaml', 'consumer_incidence.yaml', 'capital_incidence.yaml',
+      'salary_sacrifice_pension_cap.yaml', 'salary_sacrifice_pension_ni_excess.py',
+      'salary_sacrifice_returned_to_income.py', 'salary_sacrifice_broad_base_haircut.py',
+      'salary_sacrifice_broad_base_haircut_rate.yaml', 'labour_supply.py',
+    ]) {
+      expect(container.querySelector(`a[href^="${root}"][href$="/${file}"]`), file).toBeInTheDocument();
+    }
+  });
+
+  it('keeps UK pay mechanisms and sources off the US page', () => {
+    const { container } = render(<BehavioralResponses country="us" />);
+    expect(container).not.toHaveTextContent(/National Insurance|salary sacrifice|Class 1 NI|OBR|£2,000|0\.16%/i);
+    expect(container.querySelector('a[href*="policyengine-uk"]')).toBeNull();
+  });
+});
