@@ -287,15 +287,16 @@ function UkLabourSupply() {
       </h3>
       <div className="tw:text-sm tw:text-[#5A5A5A] tw:leading-[1.6] tw:max-w-[720px] tw:mb-6">
         <p className="tw:mb-3">
-          By default, when employer National Insurance (NI) changes, employees receive 100% of the pay adjustment
-          needed to keep employer costs constant that same year. Consumers and capital each bear
-          50% of any remaining cost change.
+          By default, when a reform changes employer National Insurance (NI), employees receive 100% of the pay
+          adjustment needed to keep employer costs constant that same year. Consumers and capital each bear
+          50% of any remaining cost change. With the default 100%, nothing remains.
         </p>
         <p>
           From 6 April 2029, a £2,000 annual cap limits NI relief on pension salary sacrifice.
           The excess counts only towards Class 1 NI earnings. Returned cash pay defaults to £0 unless supplied
           explicitly. While the cap applies, the model separately reduces pay by 0.16% of earnings before
-          labour supply responses for everyone, including those who sacrifice no salary.
+          labour supply responses for every employee, including those who sacrifice no salary. This applies under
+          current law too, without any reform.
         </p>
         <details className="tw:mt-3">
           <summary className="tw:cursor-pointer">UK model sources</summary>
