@@ -127,6 +127,11 @@ describe('coverage page', () => {
     expect(() => load('uk')).toThrow('lacks the calculator');
   });
 
+  it('names a city’s state once', () => {
+    const city = program({ id: 'denver_tax', status: 'complete', agency: 'Local' as Program['agency'], coverage: 'Denver, CO' });
+    expect(buildCoverageRows('us', [city], [city])[0].where).toBe('Denver, Colorado');
+  });
+
   it('searches only the chosen state’s program names', () => {
     const own = [{ state: 'CA', status: 'complete', name: 'CalWORKs' }, { state: 'OH', status: 'complete', name: 'Ohio Works First' }];
     const programs = [raw('tanf', { state_implementations: own }), raw('federal_income_tax')];

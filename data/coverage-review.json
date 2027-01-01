@@ -1,1 +1,913 @@
-{"us":{"version":"2.2.5","date":"2026-12-31","entries":{}},"uk":{"version":"3.0.1","date":"2026-12-31","entries":{}}}
+{
+  "us": {
+    "version": "2.2.5",
+    "date": "2026-12-31",
+    "entries": {
+      "ssi_state_supplement": {
+        "label": "calculated",
+        "sentence": "We calculate the extra payments that 26 states and DC add to SSI. We leave out some living arrangements, and we don’t add Illinois’s payment to household income.",
+        "name": "State supplements to SSI",
+        "states": {
+          "AL": {
+            "note": "We cover home care, foster care and nursing care."
+          },
+          "CA": {
+            "note": "Our payment amounts lag the latest ones."
+          },
+          "CT": {
+            "note": "We leave out shelter costs in boarding homes."
+          },
+          "CO": {
+            "note": "We cover blind and disabled people under 60. The Old Age Pension has its own entry."
+          },
+          "DC": {
+            "note": "We cover adult foster care homes and Medicaid facilities."
+          },
+          "DE": {
+            "note": "We cover adults in certified residential care homes."
+          },
+          "FL": {
+            "note": "We leave out allowances for dependents who live elsewhere."
+          },
+          "GA": {
+            "note": "We cover nursing homes and institutional hospice care."
+          },
+          "HI": {
+            "note": "We cover community care homes, residential care and Medicaid institutions."
+          },
+          "IA": {
+            "label": "building"
+          },
+          "ID": {
+            "note": "We leave out the allowances for restaurant meals and service animals."
+          },
+          "IL": {
+            "note": "We calculate the payment and don’t add it to household income."
+          },
+          "KS": {
+            "note": "We cover adults on Medicaid in an institution."
+          },
+          "KY": {
+            "note": "We can overstate the payment, because we don’t subtract federal SSI from it."
+          },
+          "LA": {
+            "note": "We cover the personal needs supplement."
+          },
+          "MA": {
+            "note": "Some of our amounts for blind people and residential care lag the latest ones."
+          },
+          "MD": {
+            "note": "We use SSI’s income rules as an approximation."
+          },
+          "ME": {
+            "note": "We leave out people who qualify for the state payment and not for SSI because of their citizenship."
+          },
+          "MN": {
+            "note": "You say whether you qualify for housing assistance."
+          },
+          "MO": {
+            "note": "Our maximum payment for blind people lags the latest one."
+          },
+          "NE": {
+            "note": "We leave out some income from spouses and veterans’ care benefits."
+          },
+          "NM": {
+            "note": "We don’t check whether a care facility is licensed."
+          },
+          "SC": {
+            "note": "We leave out the asset and citizenship tests."
+          },
+          "TX": {
+            "note": "We cover people in Medicaid institutions."
+          },
+          "WA": {
+            "note": "We leave out special rules for some longtime recipients and foster children."
+          }
+        }
+      },
+      "social_security": {
+        "label": "entered",
+        "sentence": "We use the retirement, disability, survivor and dependent benefits you enter. We don’t work them out from your earnings history.",
+        "name": "Social Security benefits"
+      },
+      "medicare": {
+        "label": "calculated",
+        "sentence": "We check whether you qualify by age or disability, and calculate Part A and Part B premiums. We leave out people who qualify early because of ALS or kidney failure. We don’t add the value of coverage to household income."
+      },
+      "section_8": {
+        "label": "calculated",
+        "sentence": "We estimate the value of a voucher from your rent, income and local rent limits. We assume that everyone who qualifies gets one, with no waiting list.",
+        "name": "Housing Choice Vouchers (Section 8)",
+        "where": "US"
+      },
+      "lifeline": {
+        "label": "calculated",
+        "sentence": "We estimate the discount on a phone or internet bill. We leave out the lower discount for phone service alone. We don’t add it to household income.",
+        "name": "Lifeline"
+      },
+      "acp": {
+        "label": "calculated",
+        "sentence": "We estimate the discount on an internet bill. We count a full year for 2024, when payments stopped in May.",
+        "name": "Affordable Connectivity Program",
+        "ended": "2024"
+      },
+      "pell_grant": {
+        "label": "calculated",
+        "sentence": "We estimate the grant from college costs and family finances. From 2024, we can overstate it where college costs more than the largest grant, and we leave out the cut for part-time students. We don’t add it to household income.",
+        "name": "Pell Grant"
+      },
+      "education_tax_credits": {
+        "label": "calculated",
+        "sentence": "We calculate both credits from tuition and income. We leave out the rule that stops some students under 24 getting part of the credit as a refund.",
+        "name": "American Opportunity and Lifetime Learning tax credits"
+      },
+      "clean_vehicle_credits": {
+        "label": "calculated",
+        "sentence": "We calculate the credits for new and used vehicles you say qualify. They ended for vehicles bought after September 30, 2025, and we count the whole of 2025.",
+        "name": "Clean vehicle tax credits",
+        "ended": "2025"
+      },
+      "residential_clean_energy_credit": {
+        "label": "calculated",
+        "sentence": "We calculate the credit on what you spent through December 31, 2025. We leave out unused credit from earlier years.",
+        "name": "Residential Clean Energy Credit",
+        "ended": "2025"
+      },
+      "ira_tax_credits": {
+        "label": "calculated",
+        "sentence": "We calculate the credit for home improvements through December 31, 2025. We can understate it for a heat pump installed in the same year as other work.",
+        "name": "Energy Efficient Home Improvement Credit",
+        "ended": "2025"
+      },
+      "doe_high_efficiency_rebate": {
+        "label": "calculated",
+        "sentence": "We estimate rebates for appliances, wiring and insulation from the costs and income level you enter. We don’t check whether your state offers them.",
+        "name": "Home Electrification and Appliance Rebates"
+      },
+      "doe_efficiency_rebate": {
+        "label": "calculated",
+        "sentence": "We estimate rebates for whole-home upgrades from the costs, energy savings and income level you enter. We don’t check whether your state offers them.",
+        "name": "Home Efficiency Rebates (HOMES)"
+      },
+      "co_oap": {
+        "label": "calculated",
+        "sentence": "We estimate the pension for residents aged 60 and older from assets, income and federal benefits. We can overstate it for people aged 60 to 64 with earnings.",
+        "name": "Colorado Old Age Pension"
+      },
+      "co_chp": {
+        "label": "calculated",
+        "sentence": "We estimate what the program saves on the medical bills you enter, after copays. We don’t check whether you qualify, or apply the yearly limit on what families pay. We don’t add it to household income.",
+        "name": "Colorado Child Health Plan Plus"
+      },
+      "co_omnisalud": {
+        "label": "calculated",
+        "sentence": "We estimate help with premiums from the price of a silver plan. We can miss undocumented adults who qualify, and leave out the limit on places. We don’t add it to household income.",
+        "name": "Colorado OmniSalud"
+      },
+      "vt_premium_assistance": {
+        "label": "calculated",
+        "sentence": "From 2026, we estimate the help from income and a benchmark plan’s price, for a full year. We don’t add it to household income.",
+        "name": "Vermont Premium Assistance"
+      },
+      "wa_cascade_care_savings": {
+        "label": "calculated",
+        "sentence": "From 2026, we estimate the savings from income and a benchmark plan’s price, for a full year. We leave out some people who qualify without federal help. We don’t add it to household income.",
+        "name": "Washington Cascade Care Savings"
+      },
+      "ez_save": {
+        "label": "calculated",
+        "sentence": "We estimate the electricity discount, up to $8.17 a month. We leave out the water and sewer discounts, and don’t check that the Los Angeles Department of Water and Power supplies you.",
+        "name": "Los Angeles EZ-SAVE"
+      },
+      "la_infant_supplement": {
+        "label": "calculated",
+        "sentence": "We estimate the supplement for young people in foster care who have children. We cover only Los Angeles County, although California pays it statewide.",
+        "name": "California Infant Supplement"
+      },
+      "la_expectant_parent": {
+        "label": "calculated",
+        "sentence": "We count $900 a month from the sixth to the ninth month of pregnancy for young people in foster care. The county now makes a single payment of $2,796.",
+        "name": "California Expectant Parent Payment"
+      },
+      "la_general_relief": {
+        "label": "calculated",
+        "sentence": "We estimate monthly aid from income, assets, household and housing assistance. We leave out the work program and its nine-month limit. We don’t add it to household income."
+      },
+      "ca_marin_general_relief": {
+        "label": "calculated",
+        "sentence": "We estimate monthly aid from income, assets and marital status. We leave out the usual limit of six months a year. We don’t add it to household income."
+      },
+      "ca_oc_general_relief": {
+        "label": "calculated",
+        "sentence": "We estimate monthly aid from income, household and shared housing. We use one cut for shared housing, where the county uses three. We don’t add it to household income."
+      },
+      "ca_riv_general_relief": {
+        "label": "calculated",
+        "sentence": "We estimate aid for housing, food, personal needs and transportation. We leave out people who meet the work rule by looking for a job. We don’t add it to household income."
+      },
+      "ca_riv_liheap": {
+        "label": "calculated",
+        "sentence": "We check whether your income falls under the county’s limit. We don’t estimate the payment.",
+        "name": "Riverside County heating and cooling aid (LIHEAP)"
+      },
+      "share": {
+        "label": "calculated",
+        "sentence": "We estimate help with electricity, water, trash and emergencies from income and bills. We don’t check that Riverside Public Utilities supplies you, and our electricity and trash discounts lag the latest ones. We don’t add it to household income.",
+        "name": "Riverside Public Utilities SHARE"
+      },
+      "ca_sbd_general_relief": {
+        "label": "calculated",
+        "sentence": "We estimate monthly aid from household size, income and assets. We leave out the 90-day limit for people who can work, and repayment. We don’t add it to household income."
+      },
+      "ca_ala_general_assistance": {
+        "label": "calculated",
+        "sentence": "We estimate monthly aid from income, property and the number of adults. We count all wages, so we can understate aid for people who work. We don’t apply the time limit for people who can work. We don’t add it to household income."
+      },
+      "ca_smc_general_assistance": {
+        "label": "calculated",
+        "sentence": "We estimate monthly aid from income, assets and living arrangements. We don’t check the 15-day residency rule or the work rules. We don’t add it to household income."
+      },
+      "ca_scc_general_assistance": {
+        "label": "calculated",
+        "sentence": "We estimate monthly aid from income, property and living arrangements. We don’t check whether you work full time. We don’t add it to household income."
+      },
+      "ca_cc_general_assistance": {
+        "label": "calculated",
+        "sentence": "We estimate monthly aid from income, property and the number of adults. We don’t apply the time limit for people who can work. We don’t add it to household income."
+      },
+      "ca_sf_caap": {
+        "label": "calculated",
+        "sentence": "We estimate the payments from income and household. We leave out some families, people who qualify through Medi-Cal, and people waiting for SSI. We don’t add it to household income.",
+        "name": "San Francisco County Adult Assistance Programs"
+      },
+      "co_premium_assistance": {
+        "label": "calculated",
+        "sentence": "We estimate a full year of help with premiums for 2026 and 2027, from one benchmark price for the family. We use the 2026 amounts in both years. We don’t add it to household income.",
+        "name": "Colorado Premium Assistance"
+      },
+      "ct_covered_connecticut": {
+        "label": "calculated",
+        "sentence": "From 2026, we estimate what the state pays of a benchmark plan’s premium after federal help. We leave out help with copays, dental care and rides to appointments. We don’t add it to household income.",
+        "name": "Covered Connecticut"
+      },
+      "nm_premium_assistance": {
+        "label": "calculated",
+        "sentence": "For 2026 and 2027, we estimate help with premiums from your income and a benchmark plan’s price, so we can overstate it for a cheaper plan. We leave out the extra help for Native Americans. We don’t add it to household income.",
+        "name": "New Mexico Premium Assistance"
+      },
+      "dc_power": {
+        "label": "calculated",
+        "sentence": "We estimate monthly cash aid from family size and income. We leave out parents who qualify because of domestic violence, college or job training. We don’t add it to household income.",
+        "name": "DC POWER (Program on Work, Employment, and Responsibility)"
+      },
+      "dc_gac": {
+        "label": "calculated",
+        "sentence": "We estimate monthly cash aid for children who live with unrelated caregivers. We count the caregiver’s savings, which the program leaves out. We don’t add it to household income.",
+        "name": "DC General Assistance for Children"
+      },
+      "md_premium_assistance": {
+        "label": "calculated",
+        "sentence": "We estimate help with premiums for 2026 and 2027. We apply one young adult discount to the whole family, and leave out the limits on people who enroll midyear. We don’t add it to household income.",
+        "name": "Maryland Premium Assistance"
+      },
+      "ca_premium_subsidy": {
+        "label": "calculated",
+        "sentence": "We estimate help with premiums for 2026 and 2027 from your income and a benchmark plan’s price, so we can overstate it for a cheaper plan. We don’t add it to household income.",
+        "name": "California Premium Subsidy"
+      },
+      "ca_cvrp": {
+        "label": "calculated",
+        "sentence": "California stopped taking applications in November 2023. We check income and add the increased rebate for people on lower incomes to the base rebate you enter.",
+        "name": "California Clean Vehicle Rebate Project",
+        "ended": "2023"
+      },
+      "ca_capi": {
+        "label": "calculated",
+        "sentence": "We estimate cash aid for older, blind or disabled immigrants who can’t get SSI. We leave out a sponsor’s income, and don’t count the applicant’s own income in every case.",
+        "name": "California CAPI (Cash Assistance Program for Immigrants)"
+      },
+      "care": {
+        "label": "calculated",
+        "sentence": "We check income and other benefits, and estimate the discount at 32.5% of your electric bill. We leave out the natural gas discount and differences between utilities.",
+        "name": "California CARE (Alternate Rates for Energy)"
+      },
+      "fera": {
+        "label": "calculated",
+        "sentence": "We calculate the 18% electricity discount for households of three or more whose income is too high for CARE. Households of one or two can also qualify, and we leave them out.",
+        "name": "California FERA (Family Electric Rate Assistance)"
+      },
+      "il_fpp": {
+        "label": "calculated",
+        "sentence": "We check whether you qualify for ongoing family planning coverage, using yearly income. We don’t put a value on it."
+      },
+      "il_ibccp": {
+        "label": "calculated",
+        "sentence": "We check age, sex, immigration status and insurance. We don’t check for a diagnosis, and we don’t put a value on the coverage.",
+        "name": "Illinois Health Benefits for Persons with Breast or Cervical Cancer"
+      },
+      "il_hbwd": {
+        "label": "calculated",
+        "sentence": "We check whether workers with disabilities qualify for Medicaid, and estimate the monthly premium. We count only cash and vehicles as assets. We don’t add it to household income.",
+        "name": "Illinois Health Benefits for Workers with Disabilities"
+      },
+      "ms_wd": {
+        "label": "calculated",
+        "sentence": "We check whether workers with disabilities qualify for Medicaid, and estimate the monthly premium. We leave out some assets, such as a second property. We don’t add it to household income.",
+        "name": "Mississippi Medicaid for Working Disabled people"
+      },
+      "il_ihwap": {
+        "label": "calculated",
+        "sentence": "We check whether you qualify from your income and other benefits. We don’t put a value on the work.",
+        "name": "Illinois Home Weatherization Assistance Program"
+      },
+      "il_scretd": {
+        "label": "calculated",
+        "sentence": "We estimate how much property tax an older homeowner could defer as a loan, from age, income and the yearly limit. We don’t check how long you have owned the home or how much equity you have. We don’t add it to household income.",
+        "name": "Illinois Senior Citizens Real Estate Tax Deferral"
+      },
+      "il_ipass_assist": {
+        "label": "calculated",
+        "sentence": "We check whether Illinois residents qualify from their income or other benefits. We don’t estimate toll savings.",
+        "name": "Illinois I-PASS Assist"
+      },
+      "il_bap": {
+        "label": "calculated",
+        "sentence": "We check whether older and disabled residents qualify for free transit rides and a license plate discount, using this year’s income. We don’t estimate the savings.",
+        "name": "Illinois Benefit Access Program",
+        "where": "Illinois"
+      },
+      "il_cta_benefit": {
+        "label": "calculated",
+        "sentence": "We estimate savings from free and reduced fares as the price of a monthly pass. We apply it to everyone in Illinois, so look at it only if you live where the CTA runs. We don’t add it to household income.",
+        "name": "Chicago Transit Authority reduced fares and free rides"
+      },
+      "ne_aabd": {
+        "label": "calculated",
+        "sentence": "We estimate the state’s monthly supplement for people who get SSI, from their living arrangements and housing costs. We leave out people who qualify without SSI.",
+        "name": "Nebraska Aid to the Aged, Blind, or Disabled"
+      },
+      "mbta_reduced_fare": {
+        "label": "calculated",
+        "sentence": "We check whether riders aged 18 to 64 qualify through another benefit program. We don’t estimate the savings.",
+        "name": "MBTA Income-Eligible Reduced Fares"
+      },
+      "ma_eaedc": {
+        "label": "calculated",
+        "sentence": "We estimate monthly cash aid from income, household size, living arrangements and disability. We leave out some people in state rehabilitation programs.",
+        "name": "Massachusetts Emergency Aid to the Elderly, Disabled, and Children"
+      },
+      "ma_connector_care": {
+        "label": "calculated",
+        "sentence": "From 2026, we estimate help with premiums from income, family size and federal tax credits, for a full year on a benchmark plan. We leave out savings on copays. We don’t add it to household income.",
+        "name": "Massachusetts ConnectorCare"
+      },
+      "nj_njhps": {
+        "label": "calculated",
+        "sentence": "From 2026, we estimate the savings from income and the number of people covered, for a full year. We cap them at a benchmark plan’s price, so yours can differ. We don’t add it to household income.",
+        "name": "New Jersey Health Plan Savings"
+      },
+      "ny_drive_clean_rebate": {
+        "label": "calculated",
+        "sentence": "You say that your purchase qualifies, and we calculate the rebate from the car’s price and electric range. We don’t treat leases separately. We don’t add it to household income.",
+        "name": "New York Drive Clean Rebate"
+      },
+      "tx_fpp_benefit": {
+        "label": "calculated",
+        "sentence": "We check age and income, and count the program’s average spending per person. We don’t check whether Medicaid would cover you. We don’t add it to household income.",
+        "name": "Texas Family Planning Program"
+      },
+      "tx_dart_benefit": {
+        "label": "calculated",
+        "sentence": "We estimate savings from free and discounted fares as a year of monthly passes. We apply it to everyone in Texas, so look at it only if you live where DART runs. We don’t add it to household income.",
+        "name": "Dallas Area Rapid Transit reduced fares"
+      },
+      "tx_harris_rides_subsidy": {
+        "label": "calculated",
+        "sentence": "We estimate the subsidy at 60% of the transportation costs you enter, for residents who are 65 or older or have a disability. We don’t add it to household income.",
+        "name": "Harris County RIDES"
+      },
+      "chapter_7_bankruptcy": {
+        "label": "building",
+        "sentence": "We don’t yet check whether you qualify or estimate how much debt a court could erase.",
+        "name": "Chapter 7 bankruptcy"
+      },
+      "md_local_income_tax": {
+        "label": "calculated",
+        "sentence": "We calculate county and Baltimore City income tax, less local credits. Our rates for a few counties lag their latest changes.",
+        "name": "Maryland county and Baltimore City income taxes",
+        "where": "Maryland"
+      },
+      "nyc_income_tax": {
+        "label": "calculated",
+        "sentence": "We calculate the city’s tax on residents and most of its credits. You enter the unincorporated business tax credit. We don’t adjust for living in the city for part of a year.",
+        "name": "New York City income tax"
+      },
+      "philadelphia_wage_tax": {
+        "label": "calculated",
+        "sentence": "We apply the city’s rates to the taxable wages you enter for each worker. We use one rate for the whole year, although rates change each July.",
+        "name": "Philadelphia Wage Tax"
+      },
+      "kansas_city_earnings_tax": {
+        "label": "calculated",
+        "sentence": "We charge 1% of the taxable earnings you enter. You work out which earnings the city taxes.",
+        "name": "Kansas City earnings tax"
+      },
+      "st_louis_earnings_tax": {
+        "label": "calculated",
+        "sentence": "We charge 1% of the taxable earnings you enter, less any credit you enter. You work out which earnings the city taxes.",
+        "name": "St. Louis earnings tax"
+      },
+      "in_county_income_tax": {
+        "label": "calculated",
+        "sentence": "We estimate the tax from the county where you live and your Indiana income. We leave out people who live outside the state, and some rates lag the latest changes. We don’t subtract it from household income.",
+        "name": "Indiana county income taxes"
+      },
+      "multnomah_pfa": {
+        "label": "calculated",
+        "sentence": "We calculate the tax on county residents from their Oregon taxable income. We leave out people who work in the county and live elsewhere. We don’t subtract it from household income.",
+        "name": "Multnomah County Preschool for All tax"
+      },
+      "co_denver_occupational_privilege_tax": {
+        "label": "calculated",
+        "sentence": "We charge $5.75 for each taxable month you enter. You work out which months count: those with at least $500 in pay for work in Denver.",
+        "name": "Denver occupational privilege tax"
+      },
+      "co_glendale_occupational_privilege_tax": {
+        "label": "calculated",
+        "sentence": "We charge $5 for each taxable month you enter. You work out which months count.",
+        "name": "Glendale occupational privilege tax"
+      },
+      "co_greenwood_village_occupational_privilege_tax": {
+        "label": "calculated",
+        "sentence": "We charge $2 for each taxable month you enter. You work out which months count: those with at least $250 in pay for work in Greenwood Village.",
+        "name": "Greenwood Village occupational privilege tax"
+      },
+      "co_sheridan_occupational_privilege_tax": {
+        "label": "calculated",
+        "sentence": "We charge $3 for each taxable month you enter. You work out which months count.",
+        "name": "Sheridan occupational privilege tax"
+      },
+      "ky_jefferson_occupational_tax": {
+        "label": "calculated",
+        "sentence": "We charge county residents 2.2% of wages and self-employment income. We assume they work in the county, and leave out people who work there and live elsewhere.",
+        "name": "Louisville and Jefferson County occupational tax"
+      },
+      "ky_fayette_occupational_tax": {
+        "label": "calculated",
+        "sentence": "We charge county residents 2.25% of wages and self-employment income. We assume they work in the county, and leave out the separate school tax.",
+        "name": "Lexington and Fayette County occupational tax"
+      },
+      "yonkers_income_tax": {
+        "label": "calculated",
+        "sentence": "We calculate the surcharge on residents’ state tax, or 0.5% of the Yonkers earnings that a nonresident enters. We leave out the nonresident exclusion and workers who live outside New York State.",
+        "name": "Yonkers income taxes"
+      },
+      "wilmington_earned_income_tax": {
+        "label": "calculated",
+        "sentence": "We charge residents 1.25% of wages and self-employment income. Other Delaware residents enter their Wilmington earnings. We leave out workers who live outside Delaware.",
+        "name": "Wilmington earned income tax"
+      },
+      "sf_wftc": {
+        "label": "calculated",
+        "sentence": "San Francisco stopped taking applications in April 2025. We count $250 for residents who pass an earned income credit test, in any year.",
+        "name": "San Francisco Working Families Credit",
+        "ended": "2025"
+      },
+      "montgomery_county_eitc": {
+        "label": "calculated",
+        "sentence": "We calculate the county’s supplement as 56% of Maryland’s refundable Earned Income Tax Credit. We leave out families who file with an Individual Taxpayer Identification Number.",
+        "name": "Montgomery County Working Families Income Supplement"
+      }
+    }
+  },
+  "uk": {
+    "version": "3.0.1",
+    "date": "2026-12-31",
+    "entries": {
+      "lifetime_isa": {
+        "label": "calculated",
+        "sentence": "We calculate the government bonus and the charge for taking money out early. We apply changes to that charge from the start of the next tax year."
+      },
+      "isa_cash_interest_charge": {
+        "label": "calculated",
+        "sentence": "The government cancelled this charge before it started. Our calculator still applies it from April 2027 to interest you enter on cash held in these ISAs.",
+        "name": "Charge on cash interest in non-cash ISAs"
+      },
+      "isa_subscription_limits": {
+        "label": "calculated",
+        "sentence": "We show how far your payments into cash, stocks and shares and Lifetime ISAs go over the yearly limit. We leave out innovative finance and Junior ISAs."
+      },
+      "income_tax": {
+        "label": "calculated",
+        "sentence": "We calculate Income Tax on earnings, pensions, rent, savings and dividends, and on company cars and fuel. We leave out other taxable perks, such as private medical insurance.",
+        "name": "Income Tax"
+      },
+      "national_insurance": {
+        "label": "calculated",
+        "sentence": "We calculate National Insurance on pay and self-employed profits, and what employers pay. We add pay from different jobs together, and you enter any voluntary contributions."
+      },
+      "capital_gains_tax": {
+        "label": "calculated",
+        "sentence": "We calculate tax on the gains you enter, given your income and the yearly exemption. We don’t track losses from earlier years or how much Business Asset Disposal Relief you have used.",
+        "name": "Capital Gains Tax"
+      },
+      "child_benefit": {
+        "label": "calculated",
+        "sentence": "We calculate Child Benefit for each child and the High Income Child Benefit Charge. We count whole years, so we can overstate it in the year a child leaves education."
+      },
+      "stamp_duty_land_tax": {
+        "label": "calculated",
+        "sentence": "We calculate tax on purchases and estimate it on leases. We use where you live to choose the tax, so a purchase across a border can be wrong. We leave out the surcharge for buyers from overseas."
+      },
+      "vat": {
+        "label": "calculated",
+        "sentence": "We estimate VAT from what a household spends, using average shares for each VAT rate. We don’t work out the VAT on each purchase.",
+        "name": "VAT"
+      },
+      "fuel_duty": {
+        "label": "calculated",
+        "sentence": "We estimate petrol and diesel duty from what a household spends and average pump prices.",
+        "name": "Fuel Duty"
+      },
+      "alcohol_duty": {
+        "label": "calculated",
+        "sentence": "From 2024-25, we calculate duty from how much of each type of drink a household buys and how strong it is. We leave out the relief for small producers.",
+        "name": "Alcohol Duty"
+      },
+      "tobacco_duty": {
+        "label": "calculated",
+        "sentence": "From 2024-25, we calculate duty from how much tobacco a household buys, using an average pack price unless you enter one.",
+        "name": "Tobacco Duty"
+      },
+      "vehicle_excise_duty": {
+        "label": "calculated",
+        "sentence": "From 2024-25, we calculate vehicle tax for one car per person from its age, fuel, emissions and price. We leave out extra cars, vans and motorcycles.",
+        "name": "Vehicle tax (Vehicle Excise Duty)"
+      },
+      "gambling_duty": {
+        "label": "calculated",
+        "sentence": "From 2024-25, we estimate a household’s share of gambling duties from its losses and lottery spending. We use one average rate for casinos."
+      },
+      "student_loans": {
+        "label": "calculated",
+        "sentence": "We calculate yearly repayments on one loan from your income. We don’t combine an undergraduate and a postgraduate loan."
+      },
+      "tax_free_childcare": {
+        "label": "calculated",
+        "sentence": "We estimate the government’s top-up from your earnings and childcare costs. We apply its limit across the year instead of each three months, so we can overstate it when costs are uneven."
+      },
+      "pensions_allowance": {
+        "label": "calculated",
+        "sentence": "We calculate the yearly limit on tax-free pension saving and the tax above it. We estimate unused allowance from earlier years, and leave out the lower limit for people who have started to draw a pension flexibly.",
+        "name": "Pension annual allowance"
+      },
+      "business_rates": {
+        "label": "calculated",
+        "sentence": "We estimate each household’s share of business rates from its investments and pension wealth. We don’t calculate the bill for a business property.",
+        "name": "Business rates"
+      },
+      "minimum_wage": {
+        "label": "calculated",
+        "sentence": "We calculate the hourly minimum for your age, or for an apprentice. We don’t raise your pay to meet it.",
+        "name": "National Minimum Wage and National Living Wage"
+      },
+      "universal_credit": {
+        "label": "calculated",
+        "sentence": "We calculate Universal Credit from your income, savings, family, rent and childcare costs. We leave out the cut for spare bedrooms in social housing, and most deductions unless you enter them."
+      },
+      "pension_credit": {
+        "label": "calculated",
+        "sentence": "We calculate Guarantee Credit and Savings Credit. We leave out the extra help with housing costs such as ground rent and service charges."
+      },
+      "state_pension": {
+        "label": "entered",
+        "sentence": "We start from the State Pension you enter and raise it as pension rates rise. We don’t work out your pension from your National Insurance record."
+      },
+      "housing_benefit": {
+        "label": "calculated",
+        "sentence": "We calculate Housing Benefit from your rent, income, savings and household. We leave out the cut for spare bedrooms in social housing, and we can continue some working-age awards after they close in 2026."
+      },
+      "income_support": {
+        "label": "calculated",
+        "sentence": "We calculate payments up to March 2026, when Income Support ended, for people who already received it. We leave out some groups who could claim.",
+        "ended": "2026"
+      },
+      "jsa": {
+        "label": "entered",
+        "sentence": "We use the amount you enter. For income-based awards, which ended in 2026, we check working hours and savings and can reduce it.",
+        "name": "Jobseeker’s Allowance (JSA)"
+      },
+      "esa": {
+        "label": "entered",
+        "sentence": "We use the amount you enter. For income-related awards, which closed in 2026, we adjust it for work and savings.",
+        "name": "Employment and Support Allowance (ESA)"
+      },
+      "attendance_allowance": {
+        "label": "entered",
+        "sentence": "You enter whether you get the higher or lower rate, and we add the payment. We don’t assess care needs.",
+        "where": "England, Wales and Northern Ireland"
+      },
+      "carers_allowance": {
+        "label": "calculated",
+        "sentence": "We calculate Carer’s Allowance from your age, caring hours, earnings and other benefits. We don’t check whether you study full time, and we assume the person you care for qualifies unless you say otherwise.",
+        "where": "England, Wales and Northern Ireland"
+      },
+      "dla": {
+        "label": "entered",
+        "sentence": "You enter the care and mobility rates you get, and we add the payment. We don’t assess needs.",
+        "name": "Disability Living Allowance (DLA)",
+        "where": "England, Wales and Northern Ireland"
+      },
+      "pip": {
+        "label": "entered",
+        "sentence": "You enter your assessment points or the rates you get, and we add the payment. We don’t assess needs.",
+        "name": "Personal Independence Payment (PIP)",
+        "where": "England, Wales and Northern Ireland"
+      },
+      "benefit_cap": {
+        "label": "calculated",
+        "sentence": "We calculate how much the cap takes off Universal Credit or Housing Benefit. We leave out the grace period after you stop work or your earnings fall."
+      },
+      "tax_credits": {
+        "label": "calculated",
+        "sentence": "We estimate awards up to April 2025, when tax credits ended, for people who report a claim. We leave out the comparison with the previous year’s income.",
+        "name": "Tax credits (Working Tax Credit and Child Tax Credit)",
+        "ended": "2025"
+      },
+      "sda": {
+        "label": "entered",
+        "sentence": "Severe Disablement Allowance closed to new claims in 2001. If you enter an award, we count the highest rate.",
+        "name": "Severe Disablement Allowance"
+      },
+      "winter_fuel_payment": {
+        "label": "calculated",
+        "sentence": "We calculate the payment from your age, household and benefits, and the tax that takes it back from people on higher incomes. We leave out the rules for care homes, long hospital stays and prison."
+      },
+      "ssmg": {
+        "label": "entered",
+        "sentence": "If you say you receive the grant, we count £500. We don’t check whether you qualify.",
+        "where": "England, Wales and Northern Ireland"
+      },
+      "maternity_allowance": {
+        "label": "entered",
+        "sentence": "We use the amount you enter."
+      },
+      "universal_childcare_entitlement": {
+        "label": "calculated",
+        "sentence": "We value 15 hours a week of free childcare in term time at national average funding rates, so your own saving can differ.",
+        "name": "Free childcare for all 3- and 4-year-olds (15 hours)"
+      },
+      "extended_childcare_entitlement": {
+        "label": "calculated",
+        "sentence": "We estimate the value of up to 30 free hours a week, less any other free hours. We test earnings over the year, and leave out some foster families.",
+        "name": "Free childcare for working parents"
+      },
+      "targeted_childcare_entitlement": {
+        "label": "calculated",
+        "sentence": "We estimate free hours from a family’s benefits and earnings. We leave out children who qualify because they are in care or have a disability.",
+        "name": "Free childcare for 2-year-olds in families on benefits"
+      },
+      "wales_childcare_offer": {
+        "label": "calculated",
+        "sentence": "We estimate the childcare part of the offer for three- and four-year-olds. We assume a full year and ten hours a week of nursery education everywhere.",
+        "name": "Childcare Offer for Wales"
+      },
+      "childcare_grant": {
+        "label": "calculated",
+        "sentence": "We estimate up to 85% of the childcare costs a full-time student enters. We leave out the gradual cut as income rises, so we can overstate it."
+      },
+      "parents_learning_allowance": {
+        "label": "calculated",
+        "sentence": "We count the maximum for student parents whose income is under the cut-off. We leave out the gradual cut as income rises, so we can overstate it."
+      },
+      "adult_dependants_grant": {
+        "label": "calculated",
+        "sentence": "We count the maximum for students who support another adult and have income under the cut-off. We leave out the gradual cut as income rises, so we can overstate it."
+      },
+      "travel_grant": {
+        "label": "calculated",
+        "sentence": "We estimate the grant from the travel costs you enter and your household’s income. You say whether your placement qualifies."
+      },
+      "disabled_students_allowance": {
+        "label": "calculated",
+        "sentence": "We apply the yearly limit to the study costs you enter. We don’t assess needs."
+      },
+      "bursary_fund_16_to_19": {
+        "label": "calculated",
+        "sentence": "We estimate bursaries of up to £1,200 for students in vulnerable groups, from the study costs you enter. We leave out the bursaries that schools and colleges award at their discretion."
+      },
+      "tv_licence": {
+        "label": "calculated",
+        "sentence": "We calculate the colour licence fee and the discounts for blind people and pensioners on Pension Credit. We assume that a household without a TV doesn’t need a licence.",
+        "name": "TV licence"
+      },
+      "council_tax": {
+        "label": "entered",
+        "sentence": "You enter your yearly bill, after discounts and before Council Tax Reduction. We don’t work it out from your council and band."
+      },
+      "council_tax_reduction": {
+        "label": "calculated",
+        "sentence": "We calculate it in Scotland and Wales, for pensioners in England, and for working-age people in five English councils: Kingston upon Thames, Merton, Newham, Oxford and Westminster. Elsewhere in England, we use the amount you enter."
+      },
+      "cost_of_living_support": {
+        "label": "calculated",
+        "sentence": "We estimate the payments for 2022-23 and 2023-24. We look at benefits over the whole year instead of on each qualifying date.",
+        "name": "Cost of Living Payments",
+        "ended": "2024"
+      },
+      "energy_bills_rebate": {
+        "label": "calculated",
+        "sentence": "We estimate the 2022-23 council tax rebates, the electricity discount and Northern Ireland’s Alternative Fuel Payment. We leave out the Alternative Fuel Payment in Great Britain.",
+        "name": "Energy bill support, 2022-23",
+        "ended": "2023"
+      },
+      "household_energy_payment": {
+        "label": "calculated",
+        "sentence": "We estimate the £100 payment for homes in council tax bands A to D, and for Welsh homes in any band that get Council Tax Reduction.",
+        "name": "Household Energy Payment"
+      },
+      "energy_price_guarantee": {
+        "label": "calculated",
+        "sentence": "We estimate what the guarantee saved from a household’s energy spending and typical prices. For Northern Ireland, you enter how much energy you used.",
+        "ended": "2024"
+      },
+      "warm_home_discount": {
+        "label": "calculated",
+        "sentence": "For the winters from 2025-26, we estimate the £150 discount from your benefits. We don’t check your supplier or whose name is on the bill.",
+        "name": "Warm Home Discount"
+      },
+      "scottish_income_tax": {
+        "label": "calculated",
+        "sentence": "We apply Scotland’s rates to wages, pensions and rent, and UK rates to savings and dividends.",
+        "name": "Scottish Income Tax"
+      },
+      "lbtt": {
+        "label": "calculated",
+        "sentence": "We calculate tax on purchases, with first-time buyer relief and the supplement for additional homes. We assume the property is in the country where you live.",
+        "name": "Land and Buildings Transaction Tax (LBTT)"
+      },
+      "scottish_child_payment": {
+        "label": "calculated",
+        "sentence": "We calculate the payment for each child under 16 in a family on a qualifying benefit. We count whole years, so the year a child turns 16 can be wrong."
+      },
+      "pawhp": {
+        "label": "calculated",
+        "sentence": "We calculate the payment from your age, benefits and who lives with you. We leave out the rules for care homes, long hospital stays and prison."
+      },
+      "adult_disability_payment": {
+        "label": "entered",
+        "sentence": "You enter the daily living and mobility rates you get, and we add a year’s payment. We don’t assess needs."
+      },
+      "child_disability_payment": {
+        "label": "entered",
+        "sentence": "You enter the care and mobility rates your child gets, and we add a year’s payment. We don’t assess needs."
+      },
+      "best_start_grant": {
+        "label": "calculated",
+        "sentence": "From 2024-25, we estimate the pregnancy and baby, early learning and school age payments from your benefits and children’s ages. We don’t check earlier awards."
+      },
+      "best_start_foods": {
+        "label": "calculated",
+        "sentence": "From 2024-25, we estimate the payments during pregnancy and for children under three. We assume your circumstances stay the same all year."
+      },
+      "child_winter_heating_payment": {
+        "label": "calculated",
+        "sentence": "We estimate the payment from a child’s age and disability award for the year."
+      },
+      "winter_heating_payment": {
+        "label": "calculated",
+        "sentence": "We estimate the payment from your benefits, work and family over the year."
+      }
+    },
+    "unlisted": [
+      {
+        "id": "expected_ltt",
+        "name": "Land Transaction Tax",
+        "area": "Taxes",
+        "where": "Wales",
+        "label": "calculated",
+        "sentence": "We calculate Welsh tax on main homes, additional homes and commercial property. We assume the property is in the country where you live."
+      },
+      {
+        "id": "high_value_council_tax_surcharge",
+        "name": "High Value Council Tax Surcharge",
+        "area": "Taxes",
+        "where": "England",
+        "label": "calculated",
+        "sentence": "From April 2028, we estimate the surcharge on a main home worth £2 million or more. We leave out second homes and homes you let."
+      },
+      {
+        "id": "domestic_rates",
+        "name": "Domestic rates",
+        "area": "Taxes",
+        "where": "Northern Ireland",
+        "label": "entered",
+        "sentence": "You enter your yearly rates bill. We don’t work it out from the value of your home."
+      },
+      {
+        "id": "afcs",
+        "name": "Armed Forces Compensation Scheme and War Disablement Pension",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "We use the amount you enter."
+      },
+      {
+        "id": "bsp",
+        "name": "Bereavement Support Payment",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "We use the amount you enter, with any one-off payment included."
+      },
+      {
+        "id": "war_widows_pension",
+        "name": "War Widow’s or Widower’s Pension",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "We use the amount you enter."
+      },
+      {
+        "id": "widowed_parents_allowance",
+        "name": "Widowed Parent’s Allowance",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "We use the amount you enter."
+      },
+      {
+        "id": "iidb",
+        "name": "Industrial Injuries Disablement Benefit",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "We use the amount you enter."
+      },
+      {
+        "id": "incapacity_benefit",
+        "name": "Incapacity Benefit",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "Incapacity Benefit closed to new claims in 2008. We use the amount you enter."
+      },
+      {
+        "id": "statutory_sick_pay",
+        "name": "Statutory Sick Pay",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "We use the yearly amount you enter, before tax and apart from your other pay."
+      },
+      {
+        "id": "statutory_maternity_pay",
+        "name": "Statutory Maternity Pay",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "We use the yearly amount you enter, before tax and apart from your other pay."
+      },
+      {
+        "id": "statutory_paternity_pay",
+        "name": "Statutory Paternity Pay",
+        "area": "Benefits",
+        "where": "UK",
+        "label": "entered",
+        "sentence": "We use the yearly amount you enter, before tax and apart from your other pay."
+      },
+      {
+        "id": "care_to_learn",
+        "name": "Care to Learn",
+        "area": "Benefits",
+        "where": "England",
+        "label": "calculated",
+        "sentence": "We estimate help with childcare for young parents in education, with a higher limit in London. We leave out travel costs."
+      },
+      {
+        "id": "healthy_start_vouchers_in_income",
+        "name": "NHS Healthy Start",
+        "area": "Benefits",
+        "where": "England, Wales and Northern Ireland",
+        "label": "entered",
+        "sentence": "We use the amount you enter."
+      },
+      {
+        "id": "carer_support_payment",
+        "name": "Carer Support Payment",
+        "area": "Benefits",
+        "where": "Scotland",
+        "label": "calculated",
+        "sentence": "From 2025, we calculate the payment from your age, caring hours, earnings and other benefits. We assume the person you care for qualifies unless you say otherwise."
+      },
+      {
+        "id": "scottish_carer_supplement",
+        "name": "Scottish Carer Supplement",
+        "area": "Benefits",
+        "where": "Scotland",
+        "label": "calculated",
+        "sentence": "We estimate the supplement from a year’s Carer Support Payment."
+      }
+    ]
+  }
+}

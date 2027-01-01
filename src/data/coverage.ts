@@ -20,8 +20,10 @@ export interface Reviewed {
   sentence: string;
   /** The official name, where the registry's own is wrong. */
   name?: string;
-  /** The last day the program took new people, for one that has ended. */
+  /** The year the program stopped paying or taking applications, for one that has ended. */
   ended?: string;
+  /** Where the release calculates it, where the registry's own place is wrong. */
+  where?: string;
   states?: Record<string, { label?: Exclude<CoverageLabel, 'newer'>; note?: string }>;
 }
 export type Review = Record<string, Reviewed>;
@@ -119,7 +121,7 @@ function statePlaces(program: Program, review?: Reviewed): Map<string, PlaceCove
 function whereText(places: PlaceCoverage[]): string {
   const now = places.filter(place => inUse(place.label));
   if (now.length === ALL_STATES.length) return 'Every state and DC';
-  if (now.length === 0) return 'Not in the calculator yet';
+  if (now.length === 0) return places.length === ALL_STATES.length ? 'Every state and DC' : places.map(place => STATE_NAMES[place.code] ?? place.code).join(', ');
   if (now.length <= 3) return now.map(place => STATE_NAMES[place.code] ?? place.code).join(', ');
   // DC counts as a place here, not as a state.
   const states = now.filter(place => place.code !== 'DC').length;
@@ -142,7 +144,7 @@ function describe(program: Program, live: Program | undefined, review: Reviewed 
 }
 
 function usRow(program: Program, live: Program | undefined, review?: Reviewed): CoverageRow {
-  const current = live ?? program;
+  const current = { ...(live ?? program), ...(review?.where && { coverage: review.where }) };
   const base = describe(program, live, review);
   const state = stateCode(current);
   if (state) {
@@ -155,17 +157,19 @@ function usRow(program: Program, live: Program | undefined, review?: Reviewed): 
   }
   if (getJurisdiction(current) === 'local') {
     const code = localCoverageState(current.coverage);
+    // "Denver, CO" already names its state, so spell it out once.
+    const place = code ? current.coverage!.replace(new RegExp(`, ${code}$`), '') : current.coverage;
     return {
       ...base,
       scope: 'local',
-      where: [current.coverage, code && !current.coverage?.includes(STATE_NAMES[code]) ? STATE_NAMES[code] : null]
+      where: [place, code && !place?.includes(STATE_NAMES[code]) ? STATE_NAMES[code] : null]
         .filter(Boolean).join(', '),
       places: code ? [{ code, label: base.label }] : undefined,
     };
   }
   const today = live ? statePlaces(live, review) : null;
   const latest = statePlaces(program);
-  if (!today && !latest) return { ...base, scope: 'national', where: live ? 'Nationwide' : 'Not in the calculator yet' };
+  if (!today && !latest) return { ...base, scope: 'national', where: 'Nationwide' };
   const places = new Map(today ?? []);
   for (const [code, place] of latest ?? []) {
     if (!places.has(code)) places.set(code, { ...place, label: 'newer' });
@@ -196,14 +200,14 @@ function groupUnemployment(rows: CoverageRow[]): CoverageRow[] {
     scope: 'national',
     where: whereText(sorted),
     label: now.length ? now.map(place => place.label).reduce(best) : 'newer',
-    note: 'We work out the weekly benefit in these states if you enter the worker’s past wages. Our national estimates use the unemployment benefits that people report.',
+    note: 'We estimate the weekly benefit in these states from the past wages you enter. We don’t check why you left your job. Household income counts only the unemployment benefits you enter.',
     places: sorted,
   };
   return [...rows.filter(row => !mine.includes(row)), grouped];
 }
 
 function ukRow(program: Program, live: Program | undefined, review?: Reviewed): CoverageRow {
-  const where = (live ?? program).coverage ?? 'UK';
+  const where = review?.where ?? (live ?? program).coverage ?? 'UK';
   return { ...describe(program, live, review), scope: where === 'UK' ? 'national' : 'region', where };
 }
 

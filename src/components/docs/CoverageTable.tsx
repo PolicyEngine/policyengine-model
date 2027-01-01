@@ -127,14 +127,15 @@ export default function CoverageTable({ rows, country }: { rows: CoverageRow[]; 
     words.every(word => text.get(row.id)!.includes(word)) && (!state || placeIn(row, state) !== null);
 
   const byPlace = (scope: CoverageRow['scope']) => rows
-    .filter(row => row.scope === scope)
+    .filter(row => row.scope === scope && row.label !== 'newer')
     .sort((a, b) => a.where.localeCompare(b.where) || a.name.localeCompare(b.name));
-  const national = rows.filter(row => row.scope === 'national');
+  const national = rows.filter(row => row.scope === 'national' && row.label !== 'newer');
   const areas = [...AREAS, ...new Set(national.map(row => row.area).filter(area => !AREAS.includes(area)))];
   const groups = [
     ...areas.map(area => ({ title: area, rows: national.filter(row => row.area === area) })),
     { title: country === 'us' ? 'In one state' : 'In some nations only', rows: byPlace('region') },
     { title: 'In one city or county', rows: byPlace('local') },
+    { title: 'Only in our newest code', rows: rows.filter(row => row.label === 'newer') },
   ].filter(group => group.rows.length);
   const shown = rows.filter(visible).length;
 
