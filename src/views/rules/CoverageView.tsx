@@ -9,6 +9,7 @@ const ISSUES = (country: Country) => `https://github.com/PolicyEngine/policyengi
 export default function CoverageView({ country, coverage }: { country: Country; coverage: Coverage }) {
   const counts = countLabels(coverage.rows);
   const uk = country === 'uk';
+  const inApp = coverage.rows.filter(row => row.label === 'entered' && !row.packageOnly).length;
   return (
     <DocPage
       title="What we cover"
@@ -16,7 +17,7 @@ export default function CoverageView({ country, coverage }: { country: Country; 
         <p>
           Our calculator works out {counts.calculated} UK taxes, benefits and related programmes, including Income Tax,
           National Insurance, Universal Credit, Child Benefit and Scottish Income Tax.
-          {counts.entered > 0 && ` For ${counts.entered} more, such as Council Tax and Statutory Maternity Pay, we start from what you enter.`} Each
+          {counts.entered > 0 && ` For ${counts.entered} more, we start from the amount you enter. Our app takes ${inApp} of them, including Council Tax and Statutory Maternity Pay, and our Python package takes them all.`} Each
           entry says what we leave out.
         </p>
       ) : (
