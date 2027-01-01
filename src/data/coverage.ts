@@ -204,7 +204,7 @@ function groupUnemployment(rows: CoverageRow[]): CoverageRow[] {
     scope: 'national',
     where: whereText(sorted),
     label: now.length ? now.map(place => place.label).reduce(best) : 'newer',
-    note: 'We estimate the weekly benefit in these states from the past wages you enter. We don’t check why you left your job. Household income counts only the unemployment benefits you enter.',
+    note: 'We estimate the weekly benefit in these states from the past wages you enter, and in New Jersey and Pennsylvania the weeks you worked. We don’t check why you left your job. Household income counts only the unemployment benefits you enter.',
     places: sorted,
   };
   return [...rows.filter(row => !mine.includes(row)), grouped];

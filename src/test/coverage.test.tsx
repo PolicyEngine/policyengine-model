@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { docsDataProblems } from '../../scripts/check-docs-data.js';
 import { buildCoverageRows, countLabels, placeIn } from '../data/coverage';
 import { loadCoverage } from '../data/coverage.server';
+import { ALL_STATES } from '../data/programStatus';
 import type { Program } from '../types/Program';
 import CoverageView from '../views/rules/CoverageView';
 
@@ -137,6 +138,16 @@ describe('coverage page', () => {
   it('names a city’s state once', () => {
     const city = program({ id: 'denver_tax', status: 'complete', agency: 'Local' as Program['agency'], coverage: 'Denver, CO' });
     expect(buildCoverageRows('us', [city], [city])[0].where).toBe('Denver, Colorado');
+  });
+
+  it('never opens an empty list of states', () => {
+    const own = ALL_STATES.map(state => ({ state, status: 'complete', name: state === 'CA' ? 'CalWORKs' : undefined }));
+    const programs = [raw('tanf', { state_implementations: own })];
+    save('us', { ...snapshot, programs, live: { ...snapshot.live, programs } });
+    const { container } = render(<CoverageView country="us" coverage={load('us')} />);
+    const panels = [...container.querySelectorAll('.doc-states')];
+    expect(panels).toHaveLength(1);
+    expect(panels[0]).toHaveTextContent('California: CalWORKs');
   });
 
   it('searches only the chosen state’s program names', () => {

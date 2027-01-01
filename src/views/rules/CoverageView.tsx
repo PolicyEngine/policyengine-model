@@ -39,7 +39,7 @@ export default function CoverageView({ country, coverage }: { country: Country; 
           rows={[
             [<Label key="l" label="calculated" />, 'We work it out from the household’s circumstances. Where we leave out a rule or estimate part of it, the entry says so.'],
             ...(counts.entered ? [[<Label key="l" label="entered" />, 'You enter the amount or the rate you get, and we use it. For national estimates, we use what survey households report.']] : []),
-            ['Not counted in household income', 'We work it out on its own, and leave it out of the household income we show.'],
+            ['Not counted in household income', 'We leave this amount out of the household income we show.'],
             ...(counts.building ? [[<Label key="l" label="building" />, 'We’ve started and it isn’t ready to use.']] : []),
             ...(counts.newer ? [[<Label key="l" label="newer" />, 'Our newest code covers it, and the calculator on this site doesn’t run that code yet.']] : []),
           ]}

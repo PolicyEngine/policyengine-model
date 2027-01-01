@@ -47,11 +47,12 @@ function PlaceDetail({ row, state }: { row: CoverageRow; state: string }) {
   const groups = (['calculated', 'entered', 'building', 'newer'] as const)
     .map(label => ({ label, codes: row.places!.filter(place => place.label === label).map(place => place.code) }))
     .filter(group => group.codes.length);
-  if (groups.length === 1 && groups[0].codes.length === ALL_STATES.length) return null;
-  const notes = row.places.filter(place => place.note);
+  // When every state shares the row’s own label, only the names and notes add anything.
+  const uniform = groups.length === 1 && groups[0].codes.length === ALL_STATES.length;
+  const notes = row.places.filter(place => place.note || (uniform && place.name));
   return (
     <>
-      {groups.map(group => (
+      {!uniform && groups.map(group => (
         <p key={group.label} style={{ margin: `0 0 ${spacing.sm}` }}>
           <strong>{LABEL_TEXT[group.label]}:</strong>{' '}
           {group.codes.length === ALL_STATES.length ? 'every state and DC' : list(group.codes)}
@@ -59,7 +60,11 @@ function PlaceDetail({ row, state }: { row: CoverageRow; state: string }) {
       ))}
       {notes.length > 0 && (
         <ul style={{ margin: `${spacing.sm} 0 0`, paddingLeft: '20px', listStyle: 'disc' }}>
-          {notes.map(place => <li key={place.code}><strong>{STATE_NAMES[place.code]}:</strong> {place.note}</li>)}
+          {notes.map(place => (
+            <li key={place.code}>
+              <strong>{STATE_NAMES[place.code]}:</strong> {[uniform && place.name, place.note].filter(Boolean).join('. ')}
+            </li>
+          ))}
         </ul>
       )}
     </>

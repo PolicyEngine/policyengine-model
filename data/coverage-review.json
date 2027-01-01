@@ -5,7 +5,7 @@
     "entries": {
       "federal_income_tax": {
         "label": "calculated",
-        "sentence": "We calculate the tax from your income, filing status, deductions and credits. You enter any credit for foreign taxes. The Premium Tax Credit has its own entry.",
+        "sentence": "We calculate the tax from your income, filing status, deductions and credits. You enter any credit for foreign taxes. We leave out the Premium Tax Credit, which has its own entry.",
         "name": "Federal income tax"
       },
       "state_income_tax": {
@@ -20,7 +20,7 @@
       },
       "snap": {
         "label": "calculated",
-        "sentence": "We calculate monthly benefits from household size, income, expenses and each state’s rules. We don’t track the three months that some adults can get benefits without meeting the work rules.",
+        "sentence": "We calculate monthly benefits from household size, income, expenses and each state’s rules. We stop benefits at once for adults who don’t meet the work rules, although some can get three months first.",
         "name": "SNAP (food stamps)"
       },
       "wic": {
@@ -40,7 +40,7 @@
       },
       "csfp": {
         "label": "calculated",
-        "sentence": "We check age and income for people aged 60 and older, and count the program’s average cost per person. We check local availability only in Illinois, Kansas and Massachusetts.",
+        "sentence": "We check age and income for people aged 60 and older, and count the program’s average cost per person. We check whether the program serves your county only in Illinois, Kansas and Massachusetts.",
         "name": "Commodity Supplemental Food Program"
       },
       "fdpir": {
@@ -51,7 +51,7 @@
       },
       "medicaid": {
         "label": "calculated",
-        "sentence": "We check who qualifies under each state’s rules, and estimate the value of coverage from state spending. We leave out children and pregnant people who qualify through high medical bills.",
+        "sentence": "We check who qualifies under each state’s rules, and estimate the value of coverage from state spending. We count high medical bills only for people who are older, blind or disabled, so we can miss some children and pregnant people.",
         "outsideIncome": true,
         "name": "Medicaid"
       },
@@ -63,13 +63,13 @@
       },
       "aca_subsidies": {
         "label": "calculated",
-        "sentence": "We estimate the tax credit from your income, household and the local benchmark premium. We don’t work out what you owe or get back at tax time.",
+        "sentence": "We estimate the tax credit from your income, household and the local benchmark premium. We don’t cap it at the price of the plan you choose, or work out what you owe or get back at tax time.",
         "outsideIncome": true,
         "name": "Premium Tax Credit for marketplace health insurance"
       },
       "tanf": {
         "label": "calculated",
-        "sentence": "We calculate cash aid under every state’s rules for income, assets and family. We don’t track how long a family has received it, so we leave out time limits.",
+        "sentence": "We estimate cash aid in every state and DC from income and family. We leave out time limits, and some states’ rules about assets, earnings and work.",
         "name": "TANF (cash assistance)",
         "states": {
           "AK": {
@@ -149,7 +149,7 @@
             "note": "We don’t add the subsidy to household income."
           },
           "MO": {
-            "note": "We leave out care while a parent looks for work."
+            "note": "We leave out families who need care only because a parent is looking for work."
           },
           "NE": {
             "note": "Before October 2025, we don’t use the state’s provider rates."
@@ -232,7 +232,7 @@
       },
       "ssi": {
         "label": "calculated",
-        "sentence": "We calculate monthly federal payments from age or disability, income, living arrangements and savings. We leave out savings that belong to a parent, or to a spouse who doesn’t get SSI.",
+        "sentence": "We calculate monthly federal payments from age or disability, income, living arrangements and savings. We leave out a parent’s savings. We count a spouse’s only when both of you are 65 or older, blind or disabled.",
         "name": "SSI (Supplemental Security Income)"
       },
       "ssi_state_supplement": {
@@ -250,7 +250,7 @@
             "note": "We leave out shelter costs in boarding homes."
           },
           "CO": {
-            "note": "We cover blind and disabled people under 60. The Old Age Pension has its own entry."
+            "note": "We cover people under 60 who are blind or disabled. The Old Age Pension has its own entry."
           },
           "DC": {
             "note": "We cover adult foster care homes and Medicaid facilities."
@@ -304,7 +304,7 @@
             "note": "We leave out some income from spouses and veterans’ care benefits."
           },
           "NM": {
-            "note": "We don’t check whether a care facility is licensed."
+            "note": "You say whether you live in a licensed residential care home."
           },
           "SC": {
             "note": "We leave out the asset and citizenship tests."
@@ -329,13 +329,13 @@
       },
       "section_8": {
         "label": "calculated",
-        "sentence": "We estimate the value of a voucher from your rent, income and local rent limits. We assume that everyone who qualifies gets one, with no waiting list.",
+        "sentence": "We estimate the value of a voucher from your rent, income and local rent limits. We assume that everyone who qualifies gets one, with no waiting list. We include an allowance for utilities only in parts of California, Kansas and Texas.",
         "name": "Housing Choice Vouchers (Section 8)",
         "where": "US"
       },
       "lifeline": {
         "label": "calculated",
-        "sentence": "We estimate the discount on a phone or internet bill. We leave out the lower discount for phone service alone.",
+        "sentence": "We estimate the discount on a phone or internet bill. We use the internet discount for phone service alone too, so we can overstate it.",
         "outsideIncome": true,
         "name": "Lifeline"
       },
@@ -353,12 +353,12 @@
       },
       "education_tax_credits": {
         "label": "calculated",
-        "sentence": "We calculate both credits from tuition and income. We leave out the rule that stops some students under 24 getting part of the credit as a refund.",
+        "sentence": "We calculate both credits from tuition and income. We can overstate the American Opportunity refund, because we leave out the rule that stops some students under 24 getting it.",
         "name": "American Opportunity and Lifetime Learning tax credits"
       },
       "clean_vehicle_credits": {
         "label": "calculated",
-        "sentence": "We calculate the credits for new and used vehicles you say qualify. They ended for vehicles bought after September 30, 2025, and we count the whole of 2025.",
+        "sentence": "We calculate the credits for new and used vehicles you say qualify, and test your income in that year only, not the year before. They ended for vehicles bought after September 30, 2025, and we count the whole of 2025.",
         "name": "Clean vehicle tax credits",
         "ended": "2025"
       },
@@ -391,7 +391,7 @@
       },
       "co_chp": {
         "label": "calculated",
-        "sentence": "We estimate what the program saves on the medical bills you enter, after copays. We don’t check whether you qualify, or apply the yearly limit on what families pay.",
+        "sentence": "We estimate what the program saves on the medical bills you enter, after copays. We check who qualifies separately, so we can show savings for people who don’t. We leave out the yearly limit on what families pay.",
         "outsideIncome": true,
         "name": "Colorado Child Health Plan Plus"
       },
@@ -409,7 +409,7 @@
       },
       "wa_cascade_care_savings": {
         "label": "calculated",
-        "sentence": "From 2026, we estimate the savings from income and a benchmark plan’s price, for a full year. We leave out some people who qualify without federal help.",
+        "sentence": "From 2026, we estimate the savings from income and a benchmark plan’s price, for a full year. We use the 2026 amounts in later years too, and leave out some people who qualify without federal help.",
         "outsideIncome": true,
         "name": "Washington Cascade Care Savings"
       },
@@ -420,7 +420,7 @@
       },
       "la_infant_supplement": {
         "label": "calculated",
-        "sentence": "We estimate the supplement for young people in foster care who have children. We cover only Los Angeles County, although California pays it statewide.",
+        "sentence": "We estimate the supplement for young people in foster care who have children. We cover only Los Angeles County, although California pays it statewide. We count every child in the home, so we can overstate it.",
         "name": "California Infant Supplement"
       },
       "la_expectant_parent": {
@@ -486,7 +486,7 @@
       },
       "ca_sf_caap": {
         "label": "calculated",
-        "sentence": "We estimate the payments from income and household. We leave out some families, people who qualify through Medi-Cal, and people waiting for SSI.",
+        "sentence": "We estimate the payments from income and household. We leave out some families, and the higher payments for people who qualify through Medi-Cal or are waiting for SSI.",
         "outsideIncome": true,
         "name": "San Francisco County Adult Assistance Programs"
       },
@@ -534,7 +534,7 @@
       },
       "ca_cvrp": {
         "label": "calculated",
-        "sentence": "California stopped taking applications in November 2023. We check income and add the increased rebate for people on lower incomes to the base rebate you enter.",
+        "sentence": "California stopped taking applications in November 2023. We check income and add the increased rebate for people on lower incomes to the base rebate you enter, in any year.",
         "name": "California Clean Vehicle Rebate Project",
         "ended": "2023"
       },
@@ -550,7 +550,7 @@
       },
       "fera": {
         "label": "calculated",
-        "sentence": "We calculate the 18% electricity discount for households of three or more whose income is too high for CARE. Households of one or two can also qualify, and we leave them out.",
+        "sentence": "We calculate the 18% electricity discount for households of three or more with income up to 250% of the federal poverty guidelines that don’t qualify for CARE. Households of one or two can also qualify, and we leave them out.",
         "name": "California FERA (Family Electric Rate Assistance)"
       },
       "il_fpp": {
@@ -564,7 +564,7 @@
       },
       "il_hbwd": {
         "label": "calculated",
-        "sentence": "We check whether workers with disabilities qualify for Medicaid, and estimate the monthly premium. We count only cash and vehicles as assets.",
+        "sentence": "We check whether workers with disabilities qualify for Medicaid, and estimate the monthly premium. We count bank accounts, stocks, bonds and vehicles, and leave out other assets.",
         "outsideIncome": true,
         "name": "Illinois Health Benefits for Workers with Disabilities"
       },
@@ -598,7 +598,7 @@
       },
       "il_cta_benefit": {
         "label": "calculated",
-        "sentence": "We estimate savings from free and reduced fares as the price of a monthly pass. We apply it to everyone in Illinois, so look at it only if you live where the CTA runs.",
+        "sentence": "We value free rides at the price of a monthly pass, and reduced fares at the saving on one. We check riders anywhere in Illinois, so look at it only if you live where the CTA runs.",
         "outsideIncome": true,
         "name": "Chicago Transit Authority reduced fares and free rides"
       },
@@ -625,7 +625,7 @@
       },
       "nj_njhps": {
         "label": "calculated",
-        "sentence": "From 2026, we estimate the savings from income and the number of people covered, for a full year. We cap them at a benchmark plan’s price, so yours can differ.",
+        "sentence": "From 2026, we estimate the savings from income and the number of people covered, for a full year. We cap them at what the federal tax credit leaves of a benchmark plan’s price, so yours can differ.",
         "outsideIncome": true,
         "name": "New Jersey Health Plan Savings"
       },
@@ -643,13 +643,13 @@
       },
       "tx_dart_benefit": {
         "label": "calculated",
-        "sentence": "We estimate savings from free and discounted fares as a year of monthly passes. We apply it to everyone in Texas, so look at it only if you live where DART runs.",
+        "sentence": "We value free rides at a year of monthly passes, and discounted fares at the saving on them. We check riders anywhere in Texas, so look at it only if you live where DART runs.",
         "outsideIncome": true,
         "name": "Dallas Area Rapid Transit reduced fares"
       },
       "tx_harris_rides_subsidy": {
         "label": "calculated",
-        "sentence": "We estimate the subsidy at 60% of the transportation costs you enter, for residents who are 65 or older or have a disability.",
+        "sentence": "We estimate the subsidy at 60% of the transportation costs you enter, for residents who are 65 or older or have a disability. We don’t check whether you have another way to travel.",
         "outsideIncome": true,
         "name": "Harris County RIDES"
       },
@@ -671,7 +671,7 @@
       },
       "philadelphia_wage_tax": {
         "label": "calculated",
-        "sentence": "We apply the city’s rates to the taxable wages you enter for each worker. We use one rate for the whole year, although rates change each July.",
+        "sentence": "We apply the city’s rates to the taxable wages you enter for each worker. We use one rate for the whole year, although rates change each July, and our latest rates are from July 2025.",
         "name": "Philadelphia Wage Tax"
       },
       "kansas_city_earnings_tax": {
@@ -692,7 +692,7 @@
       },
       "multnomah_pfa": {
         "label": "calculated",
-        "sentence": "We calculate the tax on county residents from their Oregon taxable income. We leave out people who work in the county and live elsewhere.",
+        "sentence": "We calculate the tax on county residents from their Oregon taxable income. We leave out people who work in the county and live elsewhere, and raise the rates in 2027, a year before the county does.",
         "outsideIncome": true,
         "name": "Multnomah County Preschool for All tax"
       },
@@ -738,7 +738,7 @@
       },
       "sf_wftc": {
         "label": "calculated",
-        "sentence": "San Francisco stopped taking applications in April 2025. We count $250 for residents who pass an earned income credit test, in any year.",
+        "sentence": "San Francisco stopped taking applications in April 2025. We count $250 for residents who pass an earned income credit test, in any year from 2022, whether or not they have children.",
         "name": "San Francisco Working Families Credit",
         "ended": "2025"
       },
