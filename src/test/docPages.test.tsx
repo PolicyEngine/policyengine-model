@@ -29,17 +29,13 @@ describe('worked families', () => {
 describe('checks and limits', () => {
   const checks = loadChecks();
 
-  it('states the figures that the comparisons hold', () => {
-    const page = text(<ChecksView country="us" checks={checks} />);
-    const gaps = checks.us.cbo.options.map(option => Math.abs(option.gap)).sort((a, b) => a - b);
-    const middle = (gaps[gaps.length / 2 - 1] + gaps[gaps.length / 2]) / 2;
-    expect(checks.us.cbo.median).toBeCloseTo(middle, 10);
-    expect(checks.us.cbo.within25).toBe(gaps.filter(gap => gap <= 0.25).length);
-    expect(page).toContain(`by a median of ${Math.round(middle * 100)}%`);
-    for (const option of checks.us.cbo.options) {
-      expect(option.gap).toBeCloseTo(option.ours / option.cbo - 1, 10);
-      expect(page).toContain(option.name);
-    }
+  it('shows the TAXSIM figures and points to the scorecard for reforms', () => {
+    const markup = renderToStaticMarkup(<ChecksView country="us" checks={checks} />);
+    const last = checks.us.taxsim.years[checks.us.taxsim.years.length - 1];
+    expect(markup).toContain(`${last.federal.toFixed(1)}%`);
+    expect(markup).toContain('href="https://www.policyengine.org/scorecard"');
+    expect(markup).not.toContain('median');
+    expect(text(<ChecksView country="us" checks={checks} />)).toContain('figures in our scorecard are estimates too');
   });
 
   it('shows the UK comparisons with their dates and versions', () => {

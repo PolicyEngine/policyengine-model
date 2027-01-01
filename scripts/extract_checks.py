@@ -9,7 +9,6 @@ page has one source. To refresh, move the pins and run it again.
 import csv
 import io
 import json
-import statistics
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -25,24 +24,6 @@ EVENTS = [
 ]
 TWO_CHILD_LIMIT = "ab2025__uc_child_element_remove_two_child_limit"
 OUT = Path(__file__).parent.parent / "data" / "checks.json"
-
-# Each CBO alternative in plain words. The script stops if one is missing or new.
-CBO_NAMES = {
-    "option 16: Eliminate Subsidies": "End certain school, child care and adult care meal subsidies",
-    "option 37: Raise tax rates on ordinary income in all": "Raise all seven tax rates on ordinary income by 2 points",
-    "option 37: Raise tax rates on ordinary income in the four": "Raise the top four tax rates on ordinary income by 2 points",
-    "option 37: Raise tax rates on ordinary income in the two": "Raise the top two tax rates on ordinary income by 2 points",
-    "option 38: Impose a surtax of 2 percentage points on AGI above $20,000": "2% surtax on adjusted gross income above $20,000 ($40,000 on joint returns)",
-    "option 38: Impose a surtax of 2 percentage points on AGI above $100,000": "2% surtax on adjusted gross income above $100,000 ($200,000 on joint returns)",
-    "option 38: Impose a surtax of 2 percentage points on AGI above $300,000": "2% surtax on adjusted gross income above $300,000 ($600,000 on joint returns)",
-    "option 39: Eliminate head-of-household": "End head-of-household filing status",
-    "option 40: Eliminate itemized deductions": "End itemized deductions",
-    "option 42: Eliminate the AOTC": "End both federal education tax credits",
-    "option 42: Phase out": "End both education credits and phase out the student loan interest deduction",
-    "option 45: ": "Raise tax rates on long-term capital gains and qualified dividends by 2 points",
-    "option 48: Impose a payroll tax of 2 percent on all earnings": "2% payroll tax on all earnings",
-    "option 49: Do not provide": "Tax all earnings for Social Security, without raising benefits",
-}
 
 
 def raw(repo, commit, path):
@@ -86,37 +67,6 @@ def taxsim():
 def in_pe_sign(row):
     value = row.get("external_value_pe_sign")
     return row["external_value"] if value is None else value
-
-
-def cbo(rows):
-    options, used, models, dates, data = [], set(), set(), set(), set()
-    for row in rows:
-        if row["url"] != "https://www.cbo.gov/publication/62259" or "2027-2036" not in row["source_column"]:
-            continue
-        latest = row["latest"]
-        if latest["status"] != "constructed":
-            continue
-        key, name = next(item for item in CBO_NAMES.items() if item[0] in row["name"])
-        assert key not in used, f"two rows match {key}"
-        used.add(key)
-        ours, theirs = latest["value"], in_pe_sign(row)
-        options.append({"name": name, "ours": -ours, "cbo": -theirs, "gap": ours / theirs - 1})
-        models.add(latest["engine_version"])
-        dates.add(latest["computed_at"][:10])
-        data.add(latest["data_bundle"])
-    assert used == set(CBO_NAMES), f"no row for {set(CBO_NAMES) - used}"
-    [model], [dataset] = models, data
-    gaps = [abs(option["gap"]) for option in options]
-    return {
-        "options": sorted(options, key=lambda option: abs(option["gap"])),
-        "median": statistics.median(gaps),
-        "within25": sum(gap <= 0.25 for gap in gaps),
-        "numberedOptions": len({key.split(":")[0] for key in used}),
-        "model": model,
-        "dataset": dataset,
-        "computed": max(dates),
-        "commit": SCORECARD,
-    }
 
 
 def two_child_limit(rows):
@@ -174,7 +124,7 @@ def obr():
 def main():
     rows = json.loads(raw("policyengine-scorecard", SCORECARD, "app/public/data/populations.json"))["rows"]
     checks = {
-        "us": {"taxsim": taxsim(), "cbo": cbo(rows)},
+        "us": {"taxsim": taxsim()},
         "uk": {"twoChildLimit": two_child_limit(rows), "obr": obr()},
     }
     OUT.write_text(json.dumps(checks, indent=2) + "\n")

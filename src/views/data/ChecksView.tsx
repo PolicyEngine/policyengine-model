@@ -4,11 +4,7 @@ import type { Country } from '../../hooks/useCountry';
 import { DocLink, DocPage, DocSection, DocSource, DocTable, readableDate } from '../../components/docs/Doc';
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
-const signedPercent = (share: number) => `${share > 0 ? '+' : '−'}${Math.abs(Math.round(share * 100))}%`;
-const billions = (value: number) => `$${Math.round(value / 1e9).toLocaleString('en-US')}bn`;
 const thousands = (value: number) => (Math.round(value / 10_000) * 10_000).toLocaleString('en-GB');
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-const spelled = (count: number) => WORDS[count] ?? String(count);
 
 const SPI_URL = '/uk/research/uk-spi-validation';
 const DWP_URL = 'https://www.gov.uk/government/publications/poverty-impacts-of-social-security-changes-at-budget-2025/removing-the-two-child-limit-on-universal-credit-impact-on-low-income-poverty-levels-in-the-united-kingdom';
@@ -18,7 +14,7 @@ function Limits({ uk }: { uk: boolean }) {
     <DocSection id="limits" title="What these checks can’t tell you">
       <ul>
         <li>
-          <strong>What a new policy will cost.</strong> {uk ? 'The OBR and DWP figures' : 'CBO’s figures'} above are
+          <strong>What a new policy will cost.</strong> {uk ? 'The OBR and DWP figures above' : 'The figures in our scorecard'} are
           estimates too, built from other data and assumptions.
         </li>
         <li>
@@ -39,19 +35,18 @@ function Limits({ uk }: { uk: boolean }) {
 }
 
 function UsChecks({ checks }: { checks: Checks['us'] }) {
-  const { taxsim, cbo } = checks;
+  const { taxsim } = checks;
   const first = taxsim.years[0];
   const last = taxsim.years[taxsim.years.length - 1];
   const lowest = taxsim.lowestStates.map(({ state, share }) => `${STATE_NAMES[state]} (${percent(share)})`);
-  const gap = Math.round(cbo.median * 100);
   return (
     <DocPage
       title="Checks and limits"
       answer={(
         <p>
           For {last.year}, our federal income tax came within $15 of another calculator’s for {percent(last.federal)} of
-          sample families. State results vary more. Across {cbo.options.length} tax and benefit changes that the
-          Congressional Budget Office (CBO) has costed, our estimate differed from CBO’s by a median of {gap}%, counting gaps in either direction.
+          sample families. State results vary more. Our estimates of what a policy change costs can differ widely from
+          official ones.
         </p>
       )}
     >
@@ -86,53 +81,24 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
         </p>
       </DocSection>
 
-      <DocSection id="cbo" title="What reforms cost">
+      <DocSection id="reforms" title="What reforms cost">
         <p>
-          In December 2026 CBO published <DocLink href="https://www.cbo.gov/publication/62259">options for reducing the
-          deficit</DocLink>. We estimated {cbo.options.length} versions of {spelled(cbo.numberedOptions).toLowerCase()} of them
-          over ten years, 2027 to 2036. {spelled(cbo.within25)} of our estimates came within 25% of CBO’s.
+          Our <DocLink href="https://www.policyengine.org/scorecard">scorecard</DocLink> compares our estimates of tax
+          and benefit changes with those of the Congressional Budget Office (CBO) and other models and agencies. Some
+          are close, and others are far apart.
         </p>
-        <DocTable
-          caption="Ten-year savings, our estimate and CBO’s"
-          columns={[
-            { label: 'Change' },
-            { label: 'We estimate', numeric: true },
-            { label: 'CBO estimates', numeric: true },
-            { label: 'Difference', numeric: true },
-          ]}
-          rows={cbo.options.map(option => [option.name, billions(option.ours), billions(option.cbo), signedPercent(option.gap)])}
-        />
-        <p style={{ marginTop: '16px' }}>Several differences in method affect these gaps:</p>
-        <ul>
-          <li>
-            <strong>People’s responses.</strong> We held earnings and capital gains fixed. CBO’s figures let people
-            change when they sell investments and how they report income.
-          </li>
-          <li>
-            <strong>College tuition.</strong> Our data records little of it, so we count few of the families who claim
-            education credits.
-          </li>
-          <li>
-            <strong>School meals.</strong> We assumed that every school-age child eats breakfast and lunch at school
-            every day, and left out meals in child care and adult care. Our total also leaves out 2027, because the change starts with
-            that autumn’s school year.
-          </li>
-          <li>
-            <strong>Timing.</strong> We approximated how much of each year’s tax the government collects in that year.
-          </li>
-        </ul>
         <p>
-          Our <DocLink href="https://www.policyengine.org/scorecard">scorecard</DocLink> compares many more of our
-          estimates with those of other models and agencies.
+          A standard PolicyEngine estimate holds people’s earnings and capital gains fixed. CBO’s figures let people
+          change when they sell investments and how they report income. Our{' '}
+          <DocLink href="/us/model/behavioral">assumptions page</DocLink> explains what you can change.
         </p>
       </DocSection>
 
       <Limits uk={false} />
 
       <DocSource>
-        We ran the TAXSIM comparison on {readableDate(taxsim.computed, 'us')} with policyengine-us {taxsim.model}, and the
-        CBO comparison on {readableDate(cbo.computed, 'us')} with policyengine-us {cbo.model}. For families whose
-        income is zero or negative, “within 1% of income” means within $15. We worked out the CBO percentages before rounding.
+        We ran the TAXSIM comparison on {readableDate(taxsim.computed, 'us')} with policyengine-us {taxsim.model}. For families whose
+        income is zero or negative, “within 1% of income” means within $15.
       </DocSource>
     </DocPage>
   );

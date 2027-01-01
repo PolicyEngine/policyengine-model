@@ -12,14 +12,6 @@ export interface Checks {
       lowestStates: { state: string; share: number }[];
       statesAbove95: number;
     };
-    cbo: {
-      model: string;
-      computed: string;
-      median: number;
-      within25: number;
-      numberedOptions: number;
-      options: { name: string; ours: number; cbo: number; gap: number }[];
-    };
   };
   uk: {
     twoChildLimit: Record<'children_ahc' | 'individuals_ahc' | 'children_bhc', { ours: number; dwp: number; model: string; computed: string }>;
