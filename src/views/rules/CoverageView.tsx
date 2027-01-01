@@ -15,15 +15,15 @@ export default function CoverageView({ country, coverage }: { country: Country; 
       answer={uk ? (
         <p>
           Our calculator works out {counts.calculated} UK taxes, benefits and related programmes, including Income Tax,
-          National Insurance, Universal Credit, the State Pension and Scotland’s own income tax and benefits.
-          {counts.entered > 0 && ` For ${counts.entered} more, such as Council Tax, we use the amount you enter.`} Each
+          National Insurance, Universal Credit, Child Benefit and Scottish Income Tax.
+          {counts.entered > 0 && ` For ${counts.entered} more, such as the State Pension and Council Tax, we start from what you enter.`} Each
           entry says what we leave out.
         </p>
       ) : (
         <p>
           Our calculator works out {counts.calculated} US taxes and programs, including federal and state income taxes,
           payroll taxes, SNAP, Medicaid and TANF for every state and DC.
-          {counts.entered > 0 && ` For ${counts.entered} more, we use the amount you enter.`} Each entry says what we leave
+          {counts.entered > 0 && ` For ${counts.entered} more, including Social Security benefits, we use the amount you enter.`} Each entry says what we leave
           out.
         </p>
       )}
@@ -38,7 +38,8 @@ export default function CoverageView({ country, coverage }: { country: Country; 
           columns={[{ label: 'Label', width: '150px' }, { label: 'Meaning' }]}
           rows={[
             [<Label key="l" label="calculated" />, 'We work it out from the household’s circumstances. Where we leave out a rule or estimate part of it, the entry says so.'],
-            ...(counts.entered ? [[<Label key="l" label="entered" />, 'We don’t work it out. We use the amount you enter, or the amount survey households report.']] : []),
+            ...(counts.entered ? [[<Label key="l" label="entered" />, 'You enter the amount or the rate you get, and we use it. For national estimates, we use what survey households report.']] : []),
+            ['Not counted in household income', 'We work it out on its own, and leave it out of the household income we show.'],
             ...(counts.building ? [[<Label key="l" label="building" />, 'We’ve started and it isn’t ready to use.']] : []),
             ...(counts.newer ? [[<Label key="l" label="newer" />, 'Our newest code covers it, and the calculator on this site doesn’t run that code yet.']] : []),
           ]}

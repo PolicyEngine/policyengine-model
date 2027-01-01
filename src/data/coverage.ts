@@ -24,6 +24,8 @@ export interface Reviewed {
   ended?: string;
   /** Where the release calculates it, where the registry's own place is wrong. */
   where?: string;
+  /** We work out an amount, and household income leaves it out. */
+  outsideIncome?: boolean;
   states?: Record<string, { label?: Exclude<CoverageLabel, 'newer'>; note?: string }>;
 }
 export type Review = Record<string, Reviewed>;
@@ -51,6 +53,7 @@ export interface CoverageRow {
   /** Other words a reader may search for. */
   also?: string;
   ended?: string;
+  outsideIncome?: boolean;
   /** US only: the states the entry reaches, each with its own label. */
   places?: PlaceCoverage[];
 }
@@ -140,6 +143,7 @@ function describe(program: Program, live: Program | undefined, review: Reviewed 
     note: live ? review?.sentence : undefined,
     also: ALSO[program.id],
     ended: live ? review?.ended : undefined,
+    outsideIncome: live ? review?.outsideIncome : undefined,
   };
 }
 
@@ -219,7 +223,7 @@ export function buildCoverageRows(country: Country, live: Program[], latest: Pro
   const rows = ids.map(id => toRow(latestById.get(id) ?? liveById.get(id)!, liveById.get(id), review[id]));
   const extra = unlisted.filter(item => !liveById.has(item.id)).map((item): CoverageRow => ({
     id: item.id, name: item.name, fullName: item.name, area: item.area, where: item.where,
-    scope: item.where === 'UK' ? 'national' : 'region', label: item.label, note: item.sentence, ended: item.ended,
+    scope: item.where === 'UK' ? 'national' : 'region', label: item.label, note: item.sentence, ended: item.ended, outsideIncome: item.outsideIncome,
   }));
   const known = new Set(extra.map(row => row.id));
   const all = [...rows.filter(row => !known.has(row.id)), ...extra];

@@ -127,6 +127,13 @@ describe('coverage page', () => {
     expect(() => load('uk')).toThrow('lacks the calculator');
   });
 
+  it('says when household income leaves an entry out', () => {
+    const plan = program({ id: 'plan', status: 'complete' });
+    const review = { plan: { label: 'calculated' as const, sentence: 'We estimate it.', outsideIncome: true } };
+    expect(buildCoverageRows('us', [plan], [plan], review)[0].outsideIncome).toBe(true);
+    expect(buildCoverageRows('us', [], [plan], review)[0].outsideIncome).toBeUndefined();
+  });
+
   it('names a city’s state once', () => {
     const city = program({ id: 'denver_tax', status: 'complete', agency: 'Local' as Program['agency'], coverage: 'Denver, CO' });
     expect(buildCoverageRows('us', [city], [city])[0].where).toBe('Denver, Colorado');

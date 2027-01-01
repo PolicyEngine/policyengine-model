@@ -5,7 +5,7 @@
     "entries": {
       "federal_income_tax": {
         "label": "calculated",
-        "sentence": "We calculate the tax from your income, filing status, deductions and credits. You enter any credit for foreign taxes. The credit for health insurance premiums has its own entry.",
+        "sentence": "We calculate the tax from your income, filing status, deductions and credits. You enter any credit for foreign taxes. The Premium Tax Credit has its own entry.",
         "name": "Federal income tax"
       },
       "state_income_tax": {
@@ -45,22 +45,26 @@
       },
       "fdpir": {
         "label": "entered",
-        "sentence": "You enter the value of the food your household gets. We don’t add it to household income.",
+        "sentence": "You enter the value of the food your household gets.",
+        "outsideIncome": true,
         "name": "Food Distribution Program on Indian Reservations"
       },
       "medicaid": {
         "label": "calculated",
-        "sentence": "We check who qualifies under each state’s rules, and estimate the value of coverage from state spending. We leave out children and pregnant people who qualify through high medical bills. We don’t add it to household income.",
+        "sentence": "We check who qualifies under each state’s rules, and estimate the value of coverage from state spending. We leave out children and pregnant people who qualify through high medical bills.",
+        "outsideIncome": true,
         "name": "Medicaid"
       },
       "chip": {
         "label": "calculated",
-        "sentence": "We check who qualifies under each state’s rules, and estimate the value of coverage from state spending. We don’t track children who stay covered after income rises. We don’t add it to household income.",
+        "sentence": "We check who qualifies under each state’s rules, and estimate the value of coverage from state spending. We don’t track children who stay covered after income rises.",
+        "outsideIncome": true,
         "name": "CHIP (Children’s Health Insurance Program)"
       },
       "aca_subsidies": {
         "label": "calculated",
-        "sentence": "We estimate the tax credit from your income, household and the local benchmark premium. We don’t work out what you owe or get back at tax time. We don’t add it to household income.",
+        "sentence": "We estimate the tax credit from your income, household and the local benchmark premium. We don’t work out what you owe or get back at tax time.",
+        "outsideIncome": true,
         "name": "Premium Tax Credit for marketplace health insurance"
       },
       "tanf": {
@@ -208,12 +212,14 @@
       },
       "head_start": {
         "label": "calculated",
-        "sentence": "We check who qualifies for Head Start and Early Head Start, and count average state spending per place. We can’t tell whether a place is available. We don’t add it to household income.",
+        "sentence": "We check who qualifies for Head Start and Early Head Start, and count average state spending per place. We can’t tell whether a place is available.",
+        "outsideIncome": true,
         "name": "Head Start and Early Head Start"
       },
       "liheap": {
         "label": "calculated",
-        "sentence": "We estimate help with energy bills in DC, Illinois, Massachusetts and Texas. We don’t add it to household income.",
+        "sentence": "We estimate help with energy bills in DC, Illinois, Massachusetts and Texas.",
+        "outsideIncome": true,
         "name": "LIHEAP (heating and cooling aid)",
         "states": {
           "OR": {
@@ -318,7 +324,8 @@
       },
       "medicare": {
         "label": "calculated",
-        "sentence": "We check whether you qualify by age or disability, and calculate Part A and Part B premiums. We leave out people who qualify early because of ALS or kidney failure. We don’t add the value of coverage to household income."
+        "sentence": "We check whether you qualify by age or disability, and calculate Part A and Part B premiums. We leave out people who qualify early because of ALS or kidney failure.",
+        "outsideIncome": true
       },
       "section_8": {
         "label": "calculated",
@@ -328,7 +335,8 @@
       },
       "lifeline": {
         "label": "calculated",
-        "sentence": "We estimate the discount on a phone or internet bill. We leave out the lower discount for phone service alone. We don’t add it to household income.",
+        "sentence": "We estimate the discount on a phone or internet bill. We leave out the lower discount for phone service alone.",
+        "outsideIncome": true,
         "name": "Lifeline"
       },
       "acp": {
@@ -339,7 +347,8 @@
       },
       "pell_grant": {
         "label": "calculated",
-        "sentence": "We estimate the grant from college costs and family finances. From 2024, we can overstate it where college costs more than the largest grant, and we leave out the cut for part-time students. We don’t add it to household income.",
+        "sentence": "We estimate the grant from college costs and family finances. From 2024, we can overstate it where college costs more than the largest grant, and we leave out the cut for part-time students.",
+        "outsideIncome": true,
         "name": "Pell Grant"
       },
       "education_tax_credits": {
@@ -382,22 +391,26 @@
       },
       "co_chp": {
         "label": "calculated",
-        "sentence": "We estimate what the program saves on the medical bills you enter, after copays. We don’t check whether you qualify, or apply the yearly limit on what families pay. We don’t add it to household income.",
+        "sentence": "We estimate what the program saves on the medical bills you enter, after copays. We don’t check whether you qualify, or apply the yearly limit on what families pay.",
+        "outsideIncome": true,
         "name": "Colorado Child Health Plan Plus"
       },
       "co_omnisalud": {
         "label": "calculated",
-        "sentence": "We estimate help with premiums from the price of a silver plan. We can miss undocumented adults who qualify, and leave out the limit on places. We don’t add it to household income.",
+        "sentence": "We estimate help with premiums from the price of a silver plan. We can miss undocumented adults who qualify, and leave out the limit on places.",
+        "outsideIncome": true,
         "name": "Colorado OmniSalud"
       },
       "vt_premium_assistance": {
         "label": "calculated",
-        "sentence": "From 2026, we estimate the help from income and a benchmark plan’s price, for a full year. We don’t add it to household income.",
+        "sentence": "From 2026, we estimate the help from income and a benchmark plan’s price, for a full year.",
+        "outsideIncome": true,
         "name": "Vermont Premium Assistance"
       },
       "wa_cascade_care_savings": {
         "label": "calculated",
-        "sentence": "From 2026, we estimate the savings from income and a benchmark plan’s price, for a full year. We leave out some people who qualify without federal help. We don’t add it to household income.",
+        "sentence": "From 2026, we estimate the savings from income and a benchmark plan’s price, for a full year. We leave out some people who qualify without federal help.",
+        "outsideIncome": true,
         "name": "Washington Cascade Care Savings"
       },
       "ez_save": {
@@ -417,19 +430,23 @@
       },
       "la_general_relief": {
         "label": "calculated",
-        "sentence": "We estimate monthly aid from income, assets, household and housing assistance. We leave out the work program and its nine-month limit. We don’t add it to household income."
+        "sentence": "We estimate monthly aid from income, assets, household and housing assistance. We leave out the work program and its nine-month limit.",
+        "outsideIncome": true
       },
       "ca_marin_general_relief": {
         "label": "calculated",
-        "sentence": "We estimate monthly aid from income, assets and marital status. We leave out the usual limit of six months a year. We don’t add it to household income."
+        "sentence": "We estimate monthly aid from income, assets and marital status. We leave out the usual limit of six months a year.",
+        "outsideIncome": true
       },
       "ca_oc_general_relief": {
         "label": "calculated",
-        "sentence": "We estimate monthly aid from income, household and shared housing. We use one cut for shared housing, where the county uses three. We don’t add it to household income."
+        "sentence": "We estimate monthly aid from income, household and shared housing. We use one cut for shared housing, where the county uses three.",
+        "outsideIncome": true
       },
       "ca_riv_general_relief": {
         "label": "calculated",
-        "sentence": "We estimate aid for housing, food, personal needs and transportation. We leave out people who meet the work rule by looking for a job. We don’t add it to household income."
+        "sentence": "We estimate aid for housing, food, personal needs and transportation. We leave out people who meet the work rule by looking for a job.",
+        "outsideIncome": true
       },
       "ca_riv_liheap": {
         "label": "calculated",
@@ -438,67 +455,81 @@
       },
       "share": {
         "label": "calculated",
-        "sentence": "We estimate help with electricity, water, trash and emergencies from income and bills. We don’t check that Riverside Public Utilities supplies you, and our electricity and trash discounts lag the latest ones. We don’t add it to household income.",
+        "sentence": "We estimate help with electricity, water, trash and emergencies from income and bills. We don’t check that Riverside Public Utilities supplies you, and our electricity and trash discounts lag the latest ones.",
+        "outsideIncome": true,
         "name": "Riverside Public Utilities SHARE"
       },
       "ca_sbd_general_relief": {
         "label": "calculated",
-        "sentence": "We estimate monthly aid from household size, income and assets. We leave out the 90-day limit for people who can work, and repayment. We don’t add it to household income."
+        "sentence": "We estimate monthly aid from household size, income and assets. We leave out the 90-day limit for people who can work, and repayment.",
+        "outsideIncome": true
       },
       "ca_ala_general_assistance": {
         "label": "calculated",
-        "sentence": "We estimate monthly aid from income, property and the number of adults. We count all wages, so we can understate aid for people who work. We don’t apply the time limit for people who can work. We don’t add it to household income."
+        "sentence": "We estimate monthly aid from income, property and the number of adults. We count all wages, so we can understate aid for people who work. We don’t apply the time limit for people who can work.",
+        "outsideIncome": true
       },
       "ca_smc_general_assistance": {
         "label": "calculated",
-        "sentence": "We estimate monthly aid from income, assets and living arrangements. We don’t check the 15-day residency rule or the work rules. We don’t add it to household income."
+        "sentence": "We estimate monthly aid from income, assets and living arrangements. We don’t check the 15-day residency rule or the work rules.",
+        "outsideIncome": true
       },
       "ca_scc_general_assistance": {
         "label": "calculated",
-        "sentence": "We estimate monthly aid from income, property and living arrangements. We don’t check whether you work full time. We don’t add it to household income."
+        "sentence": "We estimate monthly aid from income, property and living arrangements. We don’t check whether you work full time.",
+        "outsideIncome": true
       },
       "ca_cc_general_assistance": {
         "label": "calculated",
-        "sentence": "We estimate monthly aid from income, property and the number of adults. We don’t apply the time limit for people who can work. We don’t add it to household income."
+        "sentence": "We estimate monthly aid from income, property and the number of adults. We don’t apply the time limit for people who can work.",
+        "outsideIncome": true
       },
       "ca_sf_caap": {
         "label": "calculated",
-        "sentence": "We estimate the payments from income and household. We leave out some families, people who qualify through Medi-Cal, and people waiting for SSI. We don’t add it to household income.",
+        "sentence": "We estimate the payments from income and household. We leave out some families, people who qualify through Medi-Cal, and people waiting for SSI.",
+        "outsideIncome": true,
         "name": "San Francisco County Adult Assistance Programs"
       },
       "co_premium_assistance": {
         "label": "calculated",
-        "sentence": "We estimate a full year of help with premiums for 2026 and 2027, from one benchmark price for the family. We use the 2026 amounts in both years. We don’t add it to household income.",
+        "sentence": "We estimate a full year of help with premiums for 2026 and 2027, from one benchmark price for the family. We use the 2026 amounts in both years.",
+        "outsideIncome": true,
         "name": "Colorado Premium Assistance"
       },
       "ct_covered_connecticut": {
         "label": "calculated",
-        "sentence": "From 2026, we estimate what the state pays of a benchmark plan’s premium after federal help. We leave out help with copays, dental care and rides to appointments. We don’t add it to household income.",
+        "sentence": "From 2026, we estimate what the state pays of a benchmark plan’s premium after federal help. We leave out help with copays, dental care and rides to appointments.",
+        "outsideIncome": true,
         "name": "Covered Connecticut"
       },
       "nm_premium_assistance": {
         "label": "calculated",
-        "sentence": "For 2026 and 2027, we estimate help with premiums from your income and a benchmark plan’s price, so we can overstate it for a cheaper plan. We leave out the extra help for Native Americans. We don’t add it to household income.",
+        "sentence": "For 2026 and 2027, we estimate help with premiums from your income and a benchmark plan’s price, so we can overstate it for a cheaper plan. We leave out the extra help for Native Americans.",
+        "outsideIncome": true,
         "name": "New Mexico Premium Assistance"
       },
       "dc_power": {
         "label": "calculated",
-        "sentence": "We estimate monthly cash aid from family size and income. We leave out parents who qualify because of domestic violence, college or job training. We don’t add it to household income.",
+        "sentence": "We estimate monthly cash aid from family size and income. We leave out parents who qualify because of domestic violence, college or job training.",
+        "outsideIncome": true,
         "name": "DC POWER (Program on Work, Employment, and Responsibility)"
       },
       "dc_gac": {
         "label": "calculated",
-        "sentence": "We estimate monthly cash aid for children who live with unrelated caregivers. We count the caregiver’s savings, which the program leaves out. We don’t add it to household income.",
+        "sentence": "We estimate monthly cash aid for children who live with unrelated caregivers. We count the caregiver’s savings, which the program leaves out.",
+        "outsideIncome": true,
         "name": "DC General Assistance for Children"
       },
       "md_premium_assistance": {
         "label": "calculated",
-        "sentence": "We estimate help with premiums for 2026 and 2027. We apply one young adult discount to the whole family, and leave out the limits on people who enroll midyear. We don’t add it to household income.",
+        "sentence": "We estimate help with premiums for 2026 and 2027. We apply one young adult discount to the whole family, and leave out the limits on people who enroll midyear.",
+        "outsideIncome": true,
         "name": "Maryland Premium Assistance"
       },
       "ca_premium_subsidy": {
         "label": "calculated",
-        "sentence": "We estimate help with premiums for 2026 and 2027 from your income and a benchmark plan’s price, so we can overstate it for a cheaper plan. We don’t add it to household income.",
+        "sentence": "We estimate help with premiums for 2026 and 2027 from your income and a benchmark plan’s price, so we can overstate it for a cheaper plan.",
+        "outsideIncome": true,
         "name": "California Premium Subsidy"
       },
       "ca_cvrp": {
@@ -509,7 +540,7 @@
       },
       "ca_capi": {
         "label": "calculated",
-        "sentence": "We estimate cash aid for older, blind or disabled immigrants who can’t get SSI. We leave out a sponsor’s income, and don’t count the applicant’s own income in every case.",
+        "sentence": "We estimate cash aid for older, blind or disabled immigrants who can’t get SSI. We leave out a sponsor’s income, and can miss the applicant’s own.",
         "name": "California CAPI (Cash Assistance Program for Immigrants)"
       },
       "care": {
@@ -533,12 +564,14 @@
       },
       "il_hbwd": {
         "label": "calculated",
-        "sentence": "We check whether workers with disabilities qualify for Medicaid, and estimate the monthly premium. We count only cash and vehicles as assets. We don’t add it to household income.",
+        "sentence": "We check whether workers with disabilities qualify for Medicaid, and estimate the monthly premium. We count only cash and vehicles as assets.",
+        "outsideIncome": true,
         "name": "Illinois Health Benefits for Workers with Disabilities"
       },
       "ms_wd": {
         "label": "calculated",
-        "sentence": "We check whether workers with disabilities qualify for Medicaid, and estimate the monthly premium. We leave out some assets, such as a second property. We don’t add it to household income.",
+        "sentence": "We check whether workers with disabilities qualify for Medicaid, and estimate the monthly premium. We leave out some assets, such as a second property.",
+        "outsideIncome": true,
         "name": "Mississippi Medicaid for Working Disabled people"
       },
       "il_ihwap": {
@@ -548,7 +581,8 @@
       },
       "il_scretd": {
         "label": "calculated",
-        "sentence": "We estimate how much property tax an older homeowner could defer as a loan, from age, income and the yearly limit. We don’t check how long you have owned the home or how much equity you have. We don’t add it to household income.",
+        "sentence": "We estimate how much property tax an older homeowner could defer as a loan, from age, income and the yearly limit. We don’t check how long you have owned the home or how much equity you have.",
+        "outsideIncome": true,
         "name": "Illinois Senior Citizens Real Estate Tax Deferral"
       },
       "il_ipass_assist": {
@@ -564,7 +598,8 @@
       },
       "il_cta_benefit": {
         "label": "calculated",
-        "sentence": "We estimate savings from free and reduced fares as the price of a monthly pass. We apply it to everyone in Illinois, so look at it only if you live where the CTA runs. We don’t add it to household income.",
+        "sentence": "We estimate savings from free and reduced fares as the price of a monthly pass. We apply it to everyone in Illinois, so look at it only if you live where the CTA runs.",
+        "outsideIncome": true,
         "name": "Chicago Transit Authority reduced fares and free rides"
       },
       "ne_aabd": {
@@ -584,32 +619,38 @@
       },
       "ma_connector_care": {
         "label": "calculated",
-        "sentence": "From 2026, we estimate help with premiums from income, family size and federal tax credits, for a full year on a benchmark plan. We leave out savings on copays. We don’t add it to household income.",
+        "sentence": "From 2026, we estimate help with premiums from income, family size and federal tax credits, for a full year on a benchmark plan. We leave out savings on copays.",
+        "outsideIncome": true,
         "name": "Massachusetts ConnectorCare"
       },
       "nj_njhps": {
         "label": "calculated",
-        "sentence": "From 2026, we estimate the savings from income and the number of people covered, for a full year. We cap them at a benchmark plan’s price, so yours can differ. We don’t add it to household income.",
+        "sentence": "From 2026, we estimate the savings from income and the number of people covered, for a full year. We cap them at a benchmark plan’s price, so yours can differ.",
+        "outsideIncome": true,
         "name": "New Jersey Health Plan Savings"
       },
       "ny_drive_clean_rebate": {
         "label": "calculated",
-        "sentence": "You say that your purchase qualifies, and we calculate the rebate from the car’s price and electric range. We don’t treat leases separately. We don’t add it to household income.",
+        "sentence": "You say that your purchase qualifies, and we calculate the rebate from the car’s price and electric range. We don’t treat leases separately.",
+        "outsideIncome": true,
         "name": "New York Drive Clean Rebate"
       },
       "tx_fpp_benefit": {
         "label": "calculated",
-        "sentence": "We check age and income, and count the program’s average spending per person. We don’t check whether Medicaid would cover you. We don’t add it to household income.",
+        "sentence": "We check age and income, and count the program’s average spending per person. We don’t check whether Medicaid would cover you.",
+        "outsideIncome": true,
         "name": "Texas Family Planning Program"
       },
       "tx_dart_benefit": {
         "label": "calculated",
-        "sentence": "We estimate savings from free and discounted fares as a year of monthly passes. We apply it to everyone in Texas, so look at it only if you live where DART runs. We don’t add it to household income.",
+        "sentence": "We estimate savings from free and discounted fares as a year of monthly passes. We apply it to everyone in Texas, so look at it only if you live where DART runs.",
+        "outsideIncome": true,
         "name": "Dallas Area Rapid Transit reduced fares"
       },
       "tx_harris_rides_subsidy": {
         "label": "calculated",
-        "sentence": "We estimate the subsidy at 60% of the transportation costs you enter, for residents who are 65 or older or have a disability. We don’t add it to household income.",
+        "sentence": "We estimate the subsidy at 60% of the transportation costs you enter, for residents who are 65 or older or have a disability.",
+        "outsideIncome": true,
         "name": "Harris County RIDES"
       },
       "chapter_7_bankruptcy": {
@@ -645,12 +686,14 @@
       },
       "in_county_income_tax": {
         "label": "calculated",
-        "sentence": "We estimate the tax from the county where you live and your Indiana income. We leave out people who live outside the state, and some rates lag the latest changes. We don’t subtract it from household income.",
+        "sentence": "We estimate the tax from the county where you live and your Indiana income. We leave out people who live outside the state, and some rates lag the latest changes.",
+        "outsideIncome": true,
         "name": "Indiana county income taxes"
       },
       "multnomah_pfa": {
         "label": "calculated",
-        "sentence": "We calculate the tax on county residents from their Oregon taxable income. We leave out people who work in the county and live elsewhere. We don’t subtract it from household income.",
+        "sentence": "We calculate the tax on county residents from their Oregon taxable income. We leave out people who work in the county and live elsewhere.",
+        "outsideIncome": true,
         "name": "Multnomah County Preschool for All tax"
       },
       "co_denver_occupational_privilege_tax": {
@@ -712,7 +755,8 @@
     "entries": {
       "lifetime_isa": {
         "label": "calculated",
-        "sentence": "We calculate the government bonus and the charge for taking money out early. We apply changes to that charge from the start of the next tax year."
+        "sentence": "We calculate the government bonus and the charge for taking money out early. We apply changes to that charge from the start of the next tax year.",
+        "outsideIncome": true
       },
       "isa_cash_interest_charge": {
         "label": "calculated",
@@ -747,7 +791,7 @@
       },
       "vat": {
         "label": "calculated",
-        "sentence": "We estimate VAT from what a household spends, using average shares for each VAT rate. We don’t work out the VAT on each purchase.",
+        "sentence": "We estimate VAT from what a household spends, using average shares for each VAT rate. Household income counts only the change when a reform alters VAT.",
         "name": "VAT"
       },
       "fuel_duty": {
@@ -960,6 +1004,7 @@
       "warm_home_discount": {
         "label": "calculated",
         "sentence": "For the winters from 2025-26, we estimate the £150 discount from your benefits. We don’t check your supplier or whose name is on the bill.",
+        "outsideIncome": true,
         "name": "Warm Home Discount"
       },
       "scottish_income_tax": {

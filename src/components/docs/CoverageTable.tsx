@@ -69,14 +69,17 @@ function PlaceDetail({ row, state }: { row: CoverageRow; state: string }) {
 function Row({ row, state, hidden }: { row: CoverageRow; state: string; hidden: boolean }) {
   const place = state ? placeIn(row, state) : null;
   const note = row.note && (
-    <p style={{ margin: '4px 0 0', maxWidth: '720px', fontSize: '15px', lineHeight: 1.55, color: colors.gray[700] }}>{row.note}</p>
+    <p style={{ margin: '4px 0 0', maxWidth: '720px', fontSize: '15px', lineHeight: 1.55, color: colors.gray[700] }}>
+      {row.note}
+      {row.outsideIncome && <span style={{ display: 'block', fontSize: '14px', color: colors.gray[600] }}>Not counted in household income</span>}
+    </p>
   );
   const line = (
     <span className="doc-coverage-row">
       <span>
         <span className="doc-coverage-name" style={{ fontWeight: 600, color: colors.gray[900] }}>{row.name}</span>
         {row.ended && <span style={{ fontSize: '14px', color: colors.gray[600] }}> (ended {row.ended.slice(0, 4)})</span>}
-        {row.fullName !== row.name && <span style={{ display: 'block', fontSize: '14px', color: colors.gray[500] }}>{row.fullName}</span>}
+        {row.fullName.toLowerCase() !== row.name.toLowerCase() && <span style={{ display: 'block', fontSize: '14px', color: colors.gray[500] }}>{row.fullName}</span>}
       </span>
       <span className="where" style={{ fontSize: '14px', color: colors.gray[600] }}>
         {place && row.scope === 'national' ? STATE_NAMES[state] : row.where}
