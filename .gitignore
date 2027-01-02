@@ -30,6 +30,7 @@ policyengine-uk-data
 # Metadata and registry snapshots generated at build time
 public/metadata-*.json
 public/param-tree-*.json
+public/datasets.json
 public/programs-*.json
 public/variable-modules-*.json
 

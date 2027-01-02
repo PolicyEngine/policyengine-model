@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
     process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : undefined,
+  // These pages read their saved facts when they render.
+  outputFileTracingIncludes: {
+    "/rules/coverage": ["./public/programs-*.json", "./data/coverage-review.json"],
+    "/behavioral": ["./public/programs-*.json", "./data/coverage-review.json"],
+    "/data/validation": ["./data/checks.json"],
+    "/data/pipeline": ["./public/datasets.json"],
+    "/": ["./data/worked-examples.json"],
+  },
   turbopack: {
     root: process.cwd(),
   },

@@ -1,16 +1,22 @@
-import BehavioralPageClient from '../../src/views/BehavioralPageClient';
+import type { Metadata } from 'next';
+import AssumptionsView from '../../src/views/AssumptionsView';
+import { loadCoverage } from '../../src/data/coverage.server';
+import { docMetadata } from '../../src/data/docMetadata';
 import BehavioralComparison from '../../src/components/comparison/BehavioralComparison';
 import PageHeader from '../../src/components/layout/PageHeader';
 import { loadComparisonData } from '../../src/data/comparisons';
 import { detectComparePeers } from '../../src/components/comparison/detectComparePeers';
 
+type Search = Promise<{ compare?: string | string[]; country?: string | string[] }>;
+
+export function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  return docMetadata('assumptions', searchParams);
+}
+
 export default async function BehavioralRoute({
   searchParams,
 }: {
-  searchParams: Promise<{
-    compare?: string | string[];
-    country?: string | string[];
-  }>;
+  searchParams: Search;
 }) {
   const sp = await searchParams;
   const { country, host, parsed } = await detectComparePeers(
@@ -19,7 +25,8 @@ export default async function BehavioralRoute({
   );
 
   if (!parsed.compareMode) {
-    return <BehavioralPageClient country={country} />;
+    const { liveVersion, readAt, assumptions } = loadCoverage(country);
+    return <AssumptionsView country={country} release={liveVersion} readAt={readAt} defaults={assumptions} />;
   }
 
   const data = loadComparisonData();

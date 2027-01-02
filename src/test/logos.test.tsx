@@ -47,7 +47,7 @@ describe('PolicyEngine logos', () => {
   });
 
   it('renders the teal square in the sidebar', () => {
-    render(<Sidebar country="uk" />);
+    render(<Sidebar />);
     expect(screen.getByAltText('PolicyEngine')).toHaveAttribute('src', logos.tealSquare);
   });
 

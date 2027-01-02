@@ -1,0 +1,210 @@
+{
+  "us": {
+    "today": {
+      "pay": 30000,
+      "lines": [
+        {
+          "name": "Pay",
+          "amount": 30000.0
+        },
+        {
+          "name": "Earned Income Tax Credit",
+          "amount": 6029.23
+        },
+        {
+          "name": "Child Tax Credit, paid as a refund",
+          "amount": 3400.0
+        },
+        {
+          "name": "SNAP",
+          "amount": 3042.0
+        },
+        {
+          "name": "Free school meals",
+          "amount": 2239.2
+        },
+        {
+          "name": "Social Security and Medicare taxes",
+          "amount": -2295.0
+        }
+      ],
+      "net": 42415.43
+    },
+    "raise": {
+      "pay": 31000,
+      "lines": [
+        {
+          "name": "Pay",
+          "amount": 31000.0
+        },
+        {
+          "name": "Earned Income Tax Credit",
+          "amount": 5818.63
+        },
+        {
+          "name": "Child Tax Credit, paid as a refund",
+          "amount": 3400.0
+        },
+        {
+          "name": "SNAP",
+          "amount": 2802.0
+        },
+        {
+          "name": "Free school meals",
+          "amount": 2239.2
+        },
+        {
+          "name": "Social Security and Medicare taxes",
+          "amount": -2371.5
+        }
+      ],
+      "net": 42888.33
+    },
+    "reform": {
+      "pay": 30000,
+      "lines": [
+        {
+          "name": "Pay",
+          "amount": 30000.0
+        },
+        {
+          "name": "Earned Income Tax Credit",
+          "amount": 6029.23
+        },
+        {
+          "name": "Child Tax Credit, paid as a refund",
+          "amount": 3815.0
+        },
+        {
+          "name": "SNAP",
+          "amount": 3042.0
+        },
+        {
+          "name": "Free school meals",
+          "amount": 2239.2
+        },
+        {
+          "name": "Social Security and Medicare taxes",
+          "amount": -2295.0
+        }
+      ],
+      "net": 42830.43
+    },
+    "year": 2026,
+    "computed": "2026-12-31",
+    "versions": {
+      "policyengine": "6.31.6",
+      "policyengine-us": "2.230.2"
+    }
+  },
+  "uk": {
+    "today": {
+      "pay": 25000,
+      "lines": [
+        {
+          "name": "Pay",
+          "amount": 25000.0
+        },
+        {
+          "name": "Universal Credit",
+          "amount": 12975.78
+        },
+        {
+          "name": "Child Benefit",
+          "amount": 2337.4
+        },
+        {
+          "name": "Household Energy Payment",
+          "amount": 100.0
+        },
+        {
+          "name": "Income Tax",
+          "amount": -2486.0
+        },
+        {
+          "name": "National Insurance",
+          "amount": -994.4
+        },
+        {
+          "name": "TV licence",
+          "amount": -180.0
+        }
+      ],
+      "net": 36752.78
+    },
+    "raise": {
+      "pay": 26000,
+      "lines": [
+        {
+          "name": "Pay",
+          "amount": 26000.0
+        },
+        {
+          "name": "Universal Credit",
+          "amount": 12579.78
+        },
+        {
+          "name": "Child Benefit",
+          "amount": 2337.4
+        },
+        {
+          "name": "Household Energy Payment",
+          "amount": 100.0
+        },
+        {
+          "name": "Income Tax",
+          "amount": -2686.0
+        },
+        {
+          "name": "National Insurance",
+          "amount": -1074.4
+        },
+        {
+          "name": "TV licence",
+          "amount": -180.0
+        }
+      ],
+      "net": 37076.78
+    },
+    "reform": {
+      "pay": 25000,
+      "lines": [
+        {
+          "name": "Pay",
+          "amount": 25000.0
+        },
+        {
+          "name": "Universal Credit",
+          "amount": 13795.56
+        },
+        {
+          "name": "Child Benefit",
+          "amount": 2337.4
+        },
+        {
+          "name": "Household Energy Payment",
+          "amount": 100.0
+        },
+        {
+          "name": "Income Tax",
+          "amount": -2486.0
+        },
+        {
+          "name": "National Insurance",
+          "amount": -994.4
+        },
+        {
+          "name": "TV licence",
+          "amount": -180.0
+        }
+      ],
+      "net": 37572.56
+    },
+    "year": 2026,
+    "computed": "2026-12-31",
+    "versions": {
+      "policyengine": "6.31.6",
+      "policyengine-uk": "3.11.1"
+    }
+  }
+}

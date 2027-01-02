@@ -11,6 +11,8 @@ import {
   readPackageVersion,
   resolveRepository,
 } from '../../scripts/fetch-metadata.js';
+import { PAGE_DEFAULTS } from '../../scripts/page-defaults.js';
+import { largestValue } from '../../scripts/released-files.js';
 import { variableArchive } from './fixtures/variableArchive';
 
 const commit = 'a'.repeat(40);
@@ -80,6 +82,51 @@ function dashboardAnswer(result: unknown) {
   return { status: 'ok', message: null, result };
 }
 
+function tarEntry(name: string, text: string, type: string) {
+  const header = Buffer.alloc(512);
+  header.write(name.slice(0, 100), 0);
+  header.write(Buffer.byteLength(text).toString(8).padStart(11, '0'), 124);
+  header.write(type, 156);
+  const body = Buffer.alloc(Math.ceil(Buffer.byteLength(text) / 512) * 512);
+  body.write(text);
+  return Buffer.concat([header, body]);
+}
+
+/** A source release: long paths sit in a PAX record before their file. */
+function sourcePackage(files: Record<string, string>) {
+  const entries = Object.entries(files).flatMap(([name, text]) => {
+    if (name.length <= 100) return [tarEntry(name, text, '0')];
+    const rest = ` path=${name}\n`;
+    const length = rest.length + String(rest.length + 3).length;
+    return [tarEntry('PaxHeader', `${length}${rest}`, 'x'), tarEntry(name, text, '0')];
+  });
+  return gzipSync(Buffer.concat([...entries, Buffer.alloc(1024)]));
+}
+
+/** The defaults the Assumptions page describes, as the release's parameter files, each set to 1. */
+function defaultFiles(country: 'us' | 'uk', root: string) {
+  return Object.fromEntries(Object.values(PAGE_DEFAULTS[country]).map(path => [
+    `${root}/policyengine_${country}/parameters/${path}.yaml`, `values:\n  2020-01-01: 1\n`,
+  ]));
+}
+
+/** The released package on PyPI that the calculator runs. */
+function pypiRoutes(country: 'us' | 'uk', version: string, text = registry) {
+  const url = `https://files.pythonhosted.org/policyengine_${country}-${version}.tar.gz`;
+  return {
+    [`https://pypi.org/pypi/policyengine-${country}/${version}/json`]: {
+      urls: [
+        { packagetype: 'bdist_wheel', url: 'https://files.pythonhosted.org/other.whl' },
+        { packagetype: 'sdist', url, upload_time_iso_8601: '2026-09-01T10:00:00Z' },
+      ],
+    },
+    [url]: new Response(sourcePackage({
+      [`policyengine_${country}-${version}/policyengine_${country}/programs.yaml`]: text,
+      ...defaultFiles(country, `policyengine_${country}-${version}`),
+    })),
+  };
+}
+
 function metadataRoutes(country: 'us' | 'uk') {
   const repo = `PolicyEngine/policyengine-${country}`;
   const rawRoot = `https://raw.githubusercontent.com/${repo}/${commit}`;
@@ -120,6 +167,21 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe('released parameter values', () => {
+  const read = (node: unknown) => largestValue('x', node, new Date('2026-12-31'));
+
+  it('reads both parameter file shapes and skips values no longer in force', () => {
+    expect(read({ values: { '2020-01-01': 5, '2026-01-01': 0.4 } })).toBe(0.4);
+    expect(read({ '2020-01-01': { value: 2 }, metadata: { unit: 9 }, description: 'x' })).toBe(2);
+  });
+
+  it('notices a later change and a value set on one branch', () => {
+    expect(read({ values: { '2020-01-01': 0, '2027-01-01': -1 } })).toBe(-1);
+    expect(read({ all: { values: { '2020-01-01': 0 } }, age_threshold: { values: { '2020-01-01': 65 } }, by_decile: { 1: { values: { '2020-01-01': 0.3 } } } })).toBe(0.3);
+    expect(() => read({ metadata: {} })).toThrow('no readable value');
+  });
+});
+
 describe('registry snapshot fetch script', () => {
   it('resolves each repository default branch and pins its commit', async () => {
     const fetchImpl = mockFetch({
@@ -134,6 +196,27 @@ describe('registry snapshot fetch script', () => {
       repo: 'PolicyEngine/policyengine-uk', branch: 'release/current', commit,
     });
     expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+
+  it('reads the default branch from git when the GitHub API refuses', async () => {
+    const packet = (body: string) => (Buffer.byteLength(body) + 4).toString(16).padStart(4, '0') + body;
+    const advertise = (head: string, service = '# service=git-upload-pack\n') => `${packet(service)}0000${packet(head)}`;
+    const head = `${commit} HEAD\0multi_ack symref=HEAD:refs/heads/main filter\n`;
+    const respond = (body: string) => vi.fn<typeof fetch>(async input => (
+      String(input).startsWith('https://api.github.com/') ? new Response('', { status: 403 }) : new Response(body)
+    ));
+    for (const valid of [
+      advertise(head),
+      advertise(head.replace('multi_ack symref=HEAD:refs/heads/main', 'symref=HEAD:refs/heads/main multi_ack')),
+      advertise(head, '# service=git-upload-pack'),
+    ]) {
+      await expect(resolveRepository('us', respond(valid))).resolves.toEqual(source);
+    }
+    await expect(resolveRepository('us', respond(advertise(head.slice(1))))).rejects.toThrow('default branch');
+    const accented = `${commit} HEAD\0symref=HEAD:refs/heads/données`;
+    await expect(resolveRepository('us', respond(advertise(accented) + packet(`${commit} refs/heads/other\n`))))
+      .resolves.toEqual({ ...source, branch: 'données' });
+    await expect(resolveRepository('us', respond('no refs'))).rejects.toThrow(/HTTP 403; .*default branch/);
   });
 
   it('preserves raw program fields and reads only the package version', () => {
@@ -195,6 +278,7 @@ version = "3"`;
       [`${rawRoot}/policyengine_us/programs.yaml`]: registry,
       [`${rawRoot}/pyproject.toml`]: '[project]\nversion = "1.823.4"',
       [dashboardMetadataUrl('us')]: dashboardAnswer({ version: '1.764.6' }),
+      ...pypiRoutes('us', '1.764.6', 'programs:\n  - id: snap\n    name: SNAP\n    status: complete\n'),
     });
 
     await expect(fetchRegistrySnapshot('us', source, {
@@ -202,8 +286,14 @@ version = "3"`;
     })).resolves.toEqual({
       source: { ...source, fetchedAt: '2026-09-08T12:00:00.000Z' },
       version: '1.823.4', apiVersion: '1.764.6', programs: parseProgramsYaml(registry),
+      live: {
+        version: '1.764.6',
+        releasedAt: '2026-09-01T10:00:00Z',
+        assumptions: { incomeElasticity: 1, substitutionElasticity: 1, gainsElasticity: 1 },
+        programs: [{ id: 'snap', name: 'SNAP', status: 'complete' }],
+      },
     });
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
   });
 
   it('names itself in the User-Agent of its dashboard API read and keeps the client\'s Accept header', async () => {
@@ -285,7 +375,10 @@ version = "3"`;
 
   it('writes only the UK module map without contacting the Public API', async () => {
     const outputDir = outputDirectory();
-    const fetchImpl = mockFetch({ ...metadataRoutes('us'), ...ukReleaseRoutes() });
+    const fetchImpl = mockFetch({
+      ...metadataRoutes('us'), ...ukReleaseRoutes(),
+      ...pypiRoutes('us', '1.764.6'), ...pypiRoutes('uk', '2.179.2'),
+    });
     await fetchMetadataFiles({ outputDir, fetchImpl, logger });
 
     const urls = requestedUrls(fetchImpl);

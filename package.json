@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "fetch-metadata": "node scripts/fetch-metadata.js",
-    "build": "node scripts/fetch-metadata.js && next build",
+    "build": "node scripts/fetch-metadata.js && node scripts/check-docs-data.js && next build",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",

@@ -11,6 +11,7 @@ import { gunzipSync } from 'node:zlib';
 import { createPolicyEngineApiClient } from '@policyengine/api-client';
 import yaml from 'js-yaml';
 import { parse } from 'smol-toml';
+import { fetchDatasets, fetchReleasedModel } from './released-files.js';
 import { extractVariableModules } from './variable-modules.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -37,11 +38,51 @@ async function request(url, fetchImpl) {
   return response;
 }
 
+/**
+ * The default branch and its HEAD from the address `git clone` reads. Vercel's
+ * builds call GitHub's API without a token and can hit its limit; this
+ * address doesn't count against it.
+ */
+async function resolveFromGitRefs(repo, fetchImpl) {
+  const response = await request(
+    `https://github.com/${repo}/info/refs?service=git-upload-pack`,
+    fetchImpl,
+  );
+  // Packet lengths count bytes. Latin-1 keeps one character per byte.
+  const refs = Buffer.from(await response.arrayBuffer()).toString('latin1');
+  // Each packet starts with its own length in four hex digits, and 0000 ends a
+  // section. HEAD comes first, then its capabilities in any order.
+  const packets = [];
+  for (let start = 0; start < refs.length && packets.length < 2;) {
+    const length = Number.parseInt(refs.slice(start, start + 4), 16);
+    if (Number.isNaN(length)) break;
+    if (length > 4) packets.push(refs.slice(start + 4, start + length));
+    start += Math.max(length, 4);
+  }
+  const [, commit, capabilities] = packets[1]?.match(/^([a-f0-9]{40}) HEAD\0([^\n]*)/) ?? [];
+  const name = capabilities?.match(/(?:^| )symref=HEAD:refs\/heads\/([^ ]+)/)?.[1];
+  if (!commit || !name) throw new Error(`${repo} did not advertise its default branch`);
+  const branch = Buffer.from(name, 'latin1').toString('utf8');
+  return { repo, branch, commit };
+}
+
 /** Resolve a repository's actual default branch, then pin all files to its HEAD. */
 export async function resolveRepository(country, fetchImpl = globalThis.fetch) {
   const name = REPO_MAP[country];
   if (!name) throw new Error(`Unsupported country: ${country}`);
   const repo = `PolicyEngine/${name}`;
+  try {
+    return await resolveFromApi(repo, fetchImpl);
+  } catch (error) {
+    try {
+      return await resolveFromGitRefs(repo, fetchImpl);
+    } catch (fallbackError) {
+      throw new Error(`${error.message}; ${fallbackError.message}`);
+    }
+  }
+}
+
+async function resolveFromApi(repo, fetchImpl) {
   const apiRoot = `https://api.github.com/repos/${repo}`;
   const info = await (await request(apiRoot, fetchImpl)).json();
   const branch = info.default_branch;
@@ -109,6 +150,17 @@ export async function fetchRegistrySnapshot(country, source, {
   } catch (error) {
     logger.warn(`  ${country}: could not read production API version — ${error.message}`);
   }
+
+  // The registry of the release the calculator runs. The coverage page lists
+  // this one and marks what the default branch has added since.
+  if (snapshot.apiVersion) {
+    try {
+      const { text, assumptions, releasedAt } = await fetchReleasedModel(country, snapshot.apiVersion, fetchImpl);
+      snapshot.live = { version: snapshot.apiVersion, releasedAt, assumptions, programs: parseProgramsYaml(text) };
+    } catch (error) {
+      logger.warn(`  ${country}: could not read the released registry — ${error.message}`);
+    }
+  }
   return snapshot;
 }
 
@@ -142,6 +194,21 @@ export async function fetchParameterYamlPaths(country, source, fetchImpl = globa
       && entry.path.endsWith('.yaml')
       && !entry.path.startsWith('calibration/'))
     .map(entry => entry.path);
+}
+
+/** The policyengine release the production API runs, and the newest one on PyPI. */
+export async function fetchDatasetSnapshot(fetchImpl = globalThis.fetch, now = () => new Date()) {
+  const metadata = await dashboardApiClient(fetchImpl).getMetadata('us', {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS),
+  });
+  const live = metadata?.policyengine_version;
+  if (typeof live !== 'string') throw new Error('production API returned no policyengine version');
+  const latest = (await (await request('https://pypi.org/pypi/policyengine/json', fetchImpl)).json()).info.version;
+  return {
+    fetchedAt: now().toISOString(),
+    live: await fetchDatasets(live, fetchImpl),
+    latest: await fetchDatasets(latest, fetchImpl),
+  };
 }
 
 /** The country package version the production API serves, read through the dashboard API. */
@@ -260,7 +327,19 @@ export async function fetchMetadataFiles({
   logger.log('Done.');
 }
 
+/** Save which household files the calculator and the newest package use. */
+export async function fetchDatasetFile({ outputDir = PUBLIC_DIR, fetchImpl = globalThis.fetch, logger = console } = {}) {
+  const path = join(outputDir, 'datasets.json');
+  rmSync(path, { force: true });
+  try {
+    writeFileSync(path, JSON.stringify(await fetchDatasetSnapshot(fetchImpl)));
+    logger.log(`  wrote ${path}`);
+  } catch (error) {
+    logger.warn(`  datasets skipped — ${error.message}`);
+  }
+}
+
 // Importing helpers in offline tests must never start network requests.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  fetchMetadataFiles().catch(error => console.warn(`Metadata refresh skipped — ${error.message}`));
+  fetchMetadataFiles().then(() => fetchDatasetFile()).catch(error => console.warn(`Metadata refresh skipped — ${error.message}`));
 }

@@ -1,55 +1,32 @@
-import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { colors, typography, spacing } from '../../designTokens';
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { logos } from '@policyengine/ui-kit/assets';
-import type { Country } from '../../hooks/useCountry';
 import {
   appPathFromPublicPath,
   usePublicBasePrefix,
 } from '../../hooks/usePublicBasePrefix';
 
-interface NavItem {
-  path: string;
-  label: string;
-  children?: NavItem[];
-}
-
-const navItems: NavItem[] = [
-  { path: '/', label: 'Overview' },
-  {
-    path: '/rules',
-    label: 'Rules',
-    children: [
-      { path: '/rules/coverage', label: 'Coverage tracker' },
-      { path: '/rules/parameters', label: 'Parameters' },
-      { path: '/rules/variables', label: 'Variables' },
-    ],
-  },
-  {
-    path: '/data',
-    label: 'Data',
-    children: [
-      { path: '/data/pipeline', label: 'Pipeline' },
-      { path: '/data/calibration', label: 'Calibration targets' },
-      { path: '/data/validation', label: 'Validation' },
-    ],
-  },
-  { path: '/behavioral', label: 'Behavioral responses' },
+/** The five pages that answer a question, then the places to look things up. */
+const pages = [
+  { path: '/', label: 'How it works' },
+  { path: '/rules/coverage', label: 'What we cover' },
+  { path: '/data/pipeline', label: 'Data' },
+  { path: '/behavioral', label: 'Assumptions' },
+  { path: '/data/validation', label: 'Checks and limits' },
+];
+const lookUps = [
+  { path: '/rules/parameters', label: 'Parameters' },
+  { path: '/rules/variables', label: 'Variables' },
+  { path: '/data/calibration', label: 'Calibration targets' },
+  { path: '/data/build', label: 'How we build the data' },
 ];
 
-function isChildActive(item: NavItem, currentPath: string): boolean {
-  if (item.path === currentPath) return true;
-  return item.children?.some((c) => c.path === currentPath) ?? false;
-}
-
 interface SidebarProps {
-  country: Country;
   onClose?: () => void;
 }
 
-export default function Sidebar({ country, onClose }: SidebarProps) {
+export default function Sidebar({ onClose }: SidebarProps) {
   const fullPath = usePathname();
   const basePrefix = usePublicBasePrefix();
   const currentPath = appPathFromPublicPath(fullPath);
@@ -60,26 +37,13 @@ export default function Sidebar({ country, onClose }: SidebarProps) {
     return search ? `${full}?${search}` : full;
   };
 
-  const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    for (const item of navItems) {
-      if (item.children?.some((c) => c.path === currentPath)) {
-        initial[item.path] = true;
-      }
-    }
-    return initial;
-  });
-
-  const behavioralLabel =
-    country === 'uk' ? 'Behavioural responses' : 'Behavioral responses';
-
-  const navLinkStyle = (active: boolean, isLeaf: boolean) => ({
+  const navLinkStyle = (active: boolean) => ({
     padding: `${spacing.sm} ${spacing['2xl']}`,
-    backgroundColor: isLeaf && active ? colors.primary[50] : 'transparent',
+    backgroundColor: active ? colors.primary[50] : 'transparent',
     color: active ? colors.primary[700] : colors.text.secondary,
     fontWeight: active ? 600 : 500,
     fontFamily: typography.fontFamily.primary,
-    borderLeft: isLeaf && active
+    borderLeft: active
       ? `3px solid ${colors.primary[500]}`
       : '3px solid transparent',
   });
@@ -105,68 +69,31 @@ export default function Sidebar({ country, onClose }: SidebarProps) {
         </span>
       </a>
 
-      {/* Nav items */}
       <div className="tw:py-4 tw:flex-1">
-        {navItems.map((item) => {
-          const isActive = isChildActive(item, currentPath);
-          const isExpanded = expanded[item.path] ?? false;
-          const label = item.path === '/behavioral' ? behavioralLabel : item.label;
-
-          if (item.children) {
-            return (
-              <div key={item.path}>
-                <button
-                  onClick={() => setExpanded((prev) => ({ ...prev, [item.path]: !prev[item.path] }))}
-                  className="tw:w-full tw:flex tw:items-center tw:justify-between tw:border-none tw:cursor-pointer tw:text-left tw:text-sm tw:transition-all tw:duration-150 tw:ease-in-out"
-                  style={navLinkStyle(isActive, false)}
+        {[{ title: null, items: pages }, { title: 'Look it up', items: lookUps }].map(({ title, items }) => (
+          <div key={title ?? 'pages'}>
+            {title && (
+              <p className="tw:text-sm tw:m-0" style={{ padding: `${spacing['2xl']} ${spacing['2xl']} ${spacing.sm} 27px`, color: colors.gray[500] }}>
+                {title}
+              </p>
+            )}
+            {items.map(item => {
+              const active = item.path === currentPath;
+              return (
+                <Link
+                  key={item.path}
+                  href={href(item.path)}
+                  onClick={onClose}
+                  aria-current={active ? 'page' : undefined}
+                  className="tw:flex tw:items-center tw:no-underline tw:text-sm tw:transition-colors tw:duration-150"
+                  style={navLinkStyle(active)}
                 >
-                  <span>{label}</span>
-                  {isExpanded ? (
-                    <IconChevronDown size={16} stroke={1.5} />
-                  ) : (
-                    <IconChevronRight size={16} stroke={1.5} />
-                  )}
-                </button>
-                {isExpanded &&
-                  item.children.map((child) => {
-                    const childActive = child.path === currentPath;
-                    return (
-                      <Link
-                        key={child.path}
-                        href={href(child.path)}
-                        onClick={onClose}
-                        className="tw:block tw:no-underline tw:text-sm tw:transition-all tw:duration-150 tw:ease-in-out"
-                        style={{
-                          padding: `${spacing.xs} ${spacing['2xl']} ${spacing.xs} ${spacing['4xl']}`,
-                          backgroundColor: childActive ? colors.primary[50] : 'transparent',
-                          color: childActive ? colors.primary[700] : colors.text.tertiary,
-                          fontWeight: childActive ? 600 : 400,
-                          fontFamily: typography.fontFamily.primary,
-                          borderLeft: childActive
-                            ? `3px solid ${colors.primary[500]}`
-                            : '3px solid transparent',
-                        }}
-                      >
-                        {child.label}
-                      </Link>
-                    );
-                  })}
-              </div>
-            );
-          }
-
-          return (
-            <Link
-              key={item.path}
-              href={href(item.path)}
-              onClick={onClose}
-              className="tw:flex tw:items-center tw:no-underline tw:text-sm tw:transition-all tw:duration-150 tw:ease-in-out"
-              style={navLinkStyle(isActive, true)}
-            >
-              {label}
-            </Link>
-          );
-        })}
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </nav>
   );

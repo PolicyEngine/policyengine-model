@@ -8,6 +8,7 @@ parameters, and rules. Its public deployment is mounted at `/us/model`.
 With dependencies installed, run:
 
 ```sh
+bun run fetch-metadata  # once, to download the data that the pages read
 bun run dev
 bun run lint
 bun run test

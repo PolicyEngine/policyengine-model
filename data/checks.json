@@ -1,0 +1,109 @@
+{
+  "us": {
+    "taxsim": {
+      "years": [
+        {
+          "year": 2021,
+          "households": 111347,
+          "federal": 97.7,
+          "state": 80.1,
+          "stateWithinOnePercent": 93.5,
+          "stateWithoutRebates": 99.3
+        },
+        {
+          "year": 2022,
+          "households": 111347,
+          "federal": 99.5,
+          "state": 80.9,
+          "stateWithinOnePercent": 93.0,
+          "stateWithoutRebates": 99.4
+        },
+        {
+          "year": 2023,
+          "households": 111347,
+          "federal": 99.5,
+          "state": 92.7,
+          "stateWithinOnePercent": 98.4,
+          "stateWithoutRebates": 99.4
+        },
+        {
+          "year": 2024,
+          "households": 111347,
+          "federal": 99.4,
+          "state": 92.7,
+          "stateWithinOnePercent": 99.1,
+          "stateWithoutRebates": 99.2
+        },
+        {
+          "year": 2025,
+          "households": 111347,
+          "federal": 98.9,
+          "state": 94.4,
+          "stateWithinOnePercent": 99.3,
+          "stateWithoutRebates": 99.3
+        }
+      ],
+      "lowestStates": [
+        {
+          "state": "VA",
+          "share": 34.6
+        },
+        {
+          "state": "HI",
+          "share": 61.5
+        },
+        {
+          "state": "AL",
+          "share": 64.7
+        }
+      ],
+      "statesAbove95": 34,
+      "model": "2.184.2",
+      "computed": "2026-12-09",
+      "commit": "1916901a2b9c"
+    }
+  },
+  "uk": {
+    "twoChildLimit": {
+      "children_ahc": {
+        "ours": 445085.27309934795,
+        "dwp": 450000.0,
+        "model": "2.132.6",
+        "computed": "2026-10-26"
+      },
+      "individuals_ahc": {
+        "ours": 648355.7204062082,
+        "dwp": 600000.0,
+        "model": "2.132.6",
+        "computed": "2026-10-26"
+      },
+      "children_bhc": {
+        "ours": 449637.7677901909,
+        "dwp": 300000.0,
+        "model": "2.132.6",
+        "computed": "2026-10-26"
+      }
+    },
+    "obr": {
+      "measures": 426,
+      "measuresEstimated": 25,
+      "bothZero": 38,
+      "amounts": 200,
+      "amountsPartOnly": 197,
+      "close": 65,
+      "bins": {
+        "same_sign_ratio_at_least_2": 39,
+        "pe_zero": 49,
+        "same_sign_ratio_0.5_to_0.8": 20,
+        "same_sign_ratio_0.8_to_1.25": 65,
+        "same_sign_ratio_1.25_to_2": 14,
+        "both_zero": 38,
+        "obr_zero": 2,
+        "opposite_sign": 3,
+        "same_sign_ratio_below_0.5": 8
+      },
+      "model": "2.151.0",
+      "commit": "249669dc6b0d"
+    }
+  }
+}

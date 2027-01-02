@@ -10,7 +10,6 @@ import {
 } from '@tabler/icons-react';
 import { logos } from '@policyengine/ui-kit/assets';
 import { colors, spacing, typography } from '@policyengine/ui-kit/legacy/tokens';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
   appPathFromPublicPath,
   publicBasePrefixFromPath,
@@ -89,25 +88,13 @@ function getNavItems(country: Country): NavItemSetup[] {
       label: 'Model',
       hasDropdown: true,
       dropdownItems: [
-        {
-          label: 'Rules',
-          href: `${base}/model/rules`,
-          children: [
-            { label: 'Coverage', href: `${base}/model/rules/coverage` },
-            { label: 'Parameters', href: `${base}/model/rules/parameters` },
-            { label: 'Variables', href: `${base}/model/rules/variables` },
-          ],
-        },
-        {
-          label: 'Data',
-          href: `${base}/model/data`,
-          children: [
-            { label: 'Pipeline', href: `${base}/model/data/pipeline` },
-            { label: 'Calibration', href: `${base}/model/data/calibration` },
-            { label: 'Validation', href: `${base}/model/data/validation` },
-          ],
-        },
-        { label: 'Behavioral responses', href: `${base}/model/behavioral` },
+        { label: 'How it works', href: `${base}/model` },
+        { label: 'What we cover', href: `${base}/model/rules/coverage` },
+        { label: 'Data', href: `${base}/model/data/pipeline` },
+        { label: 'Assumptions', href: `${base}/model/behavioral` },
+        { label: 'Checks and limits', href: `${base}/model/data/validation` },
+        { label: 'Parameters', href: `${base}/model/rules/parameters` },
+        { label: 'Variables', href: `${base}/model/rules/variables` },
       ],
     },
     { label: 'API', href: `${base}/api` },
@@ -116,7 +103,9 @@ function getNavItems(country: Country): NavItemSetup[] {
       label: 'About',
       hasDropdown: true,
       dropdownItems: [
+        { label: 'About PolicyEngine', href: `${base}/about` },
         { label: 'Team', href: `${base}/team` },
+        { label: 'Who uses PolicyEngine', href: `${base}/users` },
         { label: 'Supporters', href: `${base}/supporters` },
         { label: 'Citations', href: `${base}/citations` },
         { label: 'Events', href: `${base}/events` },
@@ -505,7 +494,6 @@ function CountrySelector({ country }: { country: Country }) {
 
 export default function PEHeader({ country }: PEHeaderProps) {
   const pathname = usePathname() || '/';
-  const isDesktop = useMediaQuery('(min-width: 1024px)', true);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
 
   // Compose the public URL (e.g. /us/model/rules/coverage) so dropdown
@@ -559,43 +547,35 @@ export default function PEHeader({ country }: PEHeaderProps) {
             />
           </a>
 
-          {isDesktop && (
-            <nav
-              style={{ display: 'flex', alignItems: 'center', gap: '24px' }}
-            >
-              {NAV_ITEMS.map((item) => (
-                <NavItem
-                  key={item.label}
-                  setup={item}
-                  active={isNavItemActive(item, publicPath)}
-                />
-              ))}
-            </nav>
-          )}
+          <nav className="tw:hidden tw:min-[1024px]:flex tw:items-center tw:gap-6">
+            {NAV_ITEMS.map((item) => (
+              <NavItem
+                key={item.label}
+                setup={item}
+                active={isNavItemActive(item, publicPath)}
+              />
+            ))}
+          </nav>
         </div>
 
         {/* Right side */}
-        {isDesktop ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: spacing.md,
+          }}
+        >
           <CountrySelector country={country} />
-        ) : (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: spacing.md,
-            }}
+          <button
+            type="button"
+            onClick={() => setMobileSheetOpen(true)}
+            className="tw:min-[1024px]:hidden tw:p-1 tw:rounded tw:bg-transparent tw:border-none tw:cursor-pointer"
+            aria-label="Toggle navigation"
           >
-            <CountrySelector country={country} />
-            <button
-              type="button"
-              onClick={() => setMobileSheetOpen(true)}
-              className="tw:p-1 tw:rounded tw:bg-transparent tw:border-none tw:cursor-pointer"
-              aria-label="Toggle navigation"
-            >
-              <IconMenu2 size={24} color={colors.text.inverse} />
-            </button>
-          </div>
-        )}
+            <IconMenu2 size={24} color={colors.text.inverse} />
+          </button>
+        </div>
       </div>
 
       {/* Mobile slide-in sheet */}
