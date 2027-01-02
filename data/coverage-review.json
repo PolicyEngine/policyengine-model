@@ -765,7 +765,8 @@
       },
       "isa_subscription_limits": {
         "label": "calculated",
-        "sentence": "We show how far your payments into cash, stocks and shares and Lifetime ISAs go over the yearly limit. We leave out innovative finance and Junior ISAs."
+        "sentence": "We show how far your payments into cash, stocks and shares and Lifetime ISAs go over the yearly limit. We leave out innovative finance and Junior ISAs.",
+        "outsideIncome": true
       },
       "income_tax": {
         "label": "calculated",
@@ -839,6 +840,7 @@
       "minimum_wage": {
         "label": "calculated",
         "sentence": "We calculate the hourly minimum for your age, or for an apprentice. We don’t raise your pay to meet it.",
+        "outsideIncome": true,
         "name": "National Minimum Wage and National Living Wage"
       },
       "universal_credit": {
@@ -948,7 +950,7 @@
       },
       "childcare_grant": {
         "label": "calculated",
-        "sentence": "We estimate up to 85% of what a full-time student pays for childcare beyond any free hours. We leave out the gradual cut as income rises, so we can overstate it."
+        "sentence": "We estimate up to 85% of what a full-time student pays for childcare beyond any free hours. We can overstate it, because we leave out the gradual cut as income rises and set the limit by the number of children, even if only one needs childcare."
       },
       "parents_learning_allowance": {
         "label": "calculated",
