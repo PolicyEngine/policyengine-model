@@ -121,8 +121,8 @@ export default function AssumptionsView({ country, release, readAt, defaults }: 
           )}
           <li>
             <strong>Partial dynamic:</strong> people also change how much they work, but that doesn’t affect wages,
-            prices or interest rates across the economy. Ours are partial dynamic when you let earnings respond to
-            taxes and benefits.
+            prices or interest rates across the economy. Ours are partial dynamic when you switch on the
+            setting that lets people work more or less after a reform.
           </li>
           <li>
             <strong>Dynamic:</strong> changes across the economy, such as in wages or interest rates, feed back into the

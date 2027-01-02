@@ -44,10 +44,12 @@ async function request(url, fetchImpl) {
  * address doesn't count against it.
  */
 async function resolveFromGitRefs(repo, fetchImpl) {
-  const refs = await (await request(
+  const response = await request(
     `https://github.com/${repo}/info/refs?service=git-upload-pack`,
     fetchImpl,
-  )).text();
+  );
+  // Packet lengths count bytes. Latin-1 keeps one character per byte.
+  const refs = Buffer.from(await response.arrayBuffer()).toString('latin1');
   // Each packet starts with its own length in four hex digits, and 0000 ends a
   // section. HEAD comes first, then its capabilities in any order.
   const packets = [];
@@ -58,8 +60,9 @@ async function resolveFromGitRefs(repo, fetchImpl) {
     start += Math.max(length, 4);
   }
   const [, commit, capabilities] = packets[1]?.match(/^([a-f0-9]{40}) HEAD\0([^\n]*)/) ?? [];
-  const branch = capabilities?.match(/(?:^| )symref=HEAD:refs\/heads\/(\S+)/)?.[1];
-  if (!commit || !branch) throw new Error(`${repo} did not advertise its default branch`);
+  const name = capabilities?.match(/(?:^| )symref=HEAD:refs\/heads\/([^ ]+)/)?.[1];
+  if (!commit || !name) throw new Error(`${repo} did not advertise its default branch`);
+  const branch = Buffer.from(name, 'latin1').toString('utf8');
   return { repo, branch, commit };
 }
 
