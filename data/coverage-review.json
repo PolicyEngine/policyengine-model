@@ -950,7 +950,7 @@
       },
       "childcare_grant": {
         "label": "calculated",
-        "sentence": "We estimate up to 85% of what a full-time student pays for childcare beyond any free hours. We can overstate it: we leave out the gradual cut as income rises, and every child who meets the age rules raises the limits, even if only one needs childcare."
+        "sentence": "We estimate up to 85% of what a full-time student pays for childcare beyond any free hours. We can overstate it: we leave out the gradual cut as income rises, and use the higher limits for two or more children of the right age, even if only one needs childcare."
       },
       "parents_learning_allowance": {
         "label": "calculated",
