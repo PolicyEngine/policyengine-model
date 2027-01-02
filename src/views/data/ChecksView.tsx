@@ -160,9 +160,14 @@ function UkChecks({ checks }: { checks: Checks['uk'] }) {
         </p>
         <p>
           One measure can change several taxes or benefits over several years, and we compared each of those amounts.
+          We set our figure for 2028, for example, beside the OBR’s for 2028–29. Ours uses that tax year’s rates, but
+          forecasts of prices and pay for the calendar year.
+        </p>
+        <p>
           Leaving out {obr.bothZero} where both figures are
-          zero, {obr.close} of our {obr.amounts} amounts were between 80% and 125% of the OBR’s. For {obr.amountsPartOnly} of
-          the {obr.amounts}, our estimate covers only part of the measure. Our{' '}
+          zero, {obr.close} of our {obr.amounts} amounts were between 80% and 125% of the OBR’s. In{' '}
+          {obr.bins.obr_zero} of the {obr.amounts}, the OBR’s figure is zero, so there is no percentage. For{' '}
+          {obr.amountsPartOnly} of the {obr.amounts}, our estimate covers only part of the measure. Our{' '}
           <DocLink href="https://www.policyengine.org/scorecard?country=uk">scorecard</DocLink> shows comparisons with
           the OBR, the Treasury and other researchers.
         </p>

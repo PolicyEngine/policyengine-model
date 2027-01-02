@@ -41,6 +41,11 @@ describe('checks and limits', () => {
   it('shows the UK comparisons with their dates and versions', () => {
     const page = text(<ChecksView country="uk" checks={checks} />);
     expect(page).toContain(`${checks.uk.obr.close} of our ${checks.uk.obr.amounts} amounts`);
+    const { amounts, bins } = checks.uk.obr;
+    const ratios = Object.entries(bins).filter(([bin]) => !['both_zero', 'obr_zero'].includes(bin));
+    expect(ratios.reduce((sum, [, count]) => sum + count, 0)).toBe(amounts - bins.obr_zero);
+    expect(page).toContain(`In ${bins.obr_zero} of the ${amounts}, the OBR’s figure is zero, so there is no percentage.`);
+    expect(page).toContain('Ours uses that tax year’s rates, but forecasts of prices and pay for the calendar year.');
     expect(page).toContain('26 October 2026');
     expect(page).toContain('2020-21');
   });
@@ -54,6 +59,7 @@ describe('assumptions and data', () => {
     expect(uk).toContain('let capital gains fall when the tax on them rises');
     expect(uk).toContain('their gains fall by 6.25%');
     expect(uk).toContain('pass the whole cost on through pay');
+    expect(uk).toContain('For one family that you enter in our app, we generally assume they claim what they qualify for.');
     expect(text(<AssumptionsView country="us" {...props} defaults={fixed} />)).toContain('hold people’s earnings and long-term capital gains fixed');
   });
 

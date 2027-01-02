@@ -58,7 +58,7 @@ function ukRows({ work, gains, passedToPay }: Responses): Row[] {
     },
     {
       topic: 'Claiming benefits',
-      standard: 'Not everyone who qualifies for a benefit claims it. We decide who does from survey answers and official figures, benefit by benefit.',
+      standard: 'Not everyone who qualifies for a benefit claims it. We decide who does from survey answers and official figures, benefit by benefit. For one family that you enter in our app, we generally assume they claim what they qualify for.',
       change: 'Not in our app, apart from the last point here. A reform changes who qualifies and how much they get, and we generally keep each family’s decision to claim. Some families turned down Child Benefit payments because the tax charge took all of it. We assume they take the payments again once the charge takes less than all of it, and you can change that share in a reform.',
     },
     { topic: 'The economy', standard: 'A reform doesn’t change growth, prices, interest rates or the number of jobs. We use the same forecast, from the Office for Budget Responsibility (OBR), with and without it.', change: 'No.' },

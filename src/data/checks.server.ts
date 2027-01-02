@@ -23,6 +23,8 @@ export interface Checks {
       amounts: number;
       amountsPartOnly: number;
       close: number;
+      /** How many amounts fall in each band of our figure over the OBR’s. obr_zero: the OBR’s figure is zero. */
+      bins: Record<'obr_zero', number> & Record<string, number>;
     };
   };
 }
