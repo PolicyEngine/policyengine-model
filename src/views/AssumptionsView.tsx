@@ -66,10 +66,11 @@ function ukRows({ work, gains, passedToPay }: Responses): Row[] {
   ];
 }
 
-/** The name for what a standard estimate includes, in the terms the page defines. */
-function standardName({ work, gains }: Responses) {
-  if (work) return 'partial dynamic';
-  return gains ? 'static, except that people sell fewer investments when the tax on their gains rises' : 'static';
+/** What a standard estimate is called, in the terms the page defines. */
+function standardName(country: string, { work, gains }: Responses) {
+  if (work) return `Our standard ${country} estimate is partial dynamic.`;
+  if (gains) return `Our standard ${country} estimate is close to static: it keeps work fixed, but lets people cash in fewer gains when the tax on them rises.`;
+  return `Our standard ${country} estimate is static.`;
 }
 
 export default function AssumptionsView({ country, release, readAt, defaults }: {
@@ -113,20 +114,25 @@ export default function AssumptionsView({ country, release, readAt, defaults }: 
           <li><strong>Static:</strong> nobody changes how much they work or when they sell investments.</li>
           {!uk && (
             <li>
-              <strong>Conventional:</strong> people change when they sell investments and how they report their income,
-              but not how much they work in total. Official US estimates usually work this way. Ours can include the
-              change in investment sales, but not the change in reporting.
+              <strong>Conventional:</strong> people change things such as when they sell investments or how they report
+              their income, but total national income stays the same. Official US estimates usually work this way. Ours
+              can include changes in capital gains, but not in how people report income.
             </li>
           )}
           <li>
-            <strong>Partial dynamic:</strong> people also change how much they work, but wage rates, prices and interest
-            rates stay the same. An estimate is partial dynamic when you let earnings respond.
+            <strong>Partial dynamic:</strong> people also change how much they work, but that doesn’t affect wages,
+            prices or interest rates across the economy. Ours are partial dynamic when you let earnings respond to
+            taxes and benefits.
           </li>
           <li>
-            <strong>Dynamic:</strong> wage rates, prices and interest rates change too. We don’t make these estimates.
+            <strong>Dynamic:</strong> changes across the economy, such as in wages or interest rates, feed back into the
+            estimate. We don’t make these estimates.
           </li>
         </ul>
-        <p>Our standard {uk ? 'UK' : 'US'} estimate is {standardName(responses)}.</p>
+        <p>
+          {standardName(uk ? 'UK' : 'US', responses)}
+          {uk && ' Employers can still pass National Insurance costs on through pay when people work the same hours.'}
+        </p>
       </DocSection>
 
       <DocSection id="years" title="Which years">

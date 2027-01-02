@@ -48,9 +48,16 @@ async function resolveFromGitRefs(repo, fetchImpl) {
     `https://github.com/${repo}/info/refs?service=git-upload-pack`,
     fetchImpl,
   )).text();
-  // The first ref after the service line: a four-digit length, the commit,
-  // HEAD, then the capabilities, which may come in any order.
-  const [, commit, capabilities] = refs.match(/\n0000[a-f0-9]{4}([a-f0-9]{40}) HEAD\0([^\n]*)/) ?? [];
+  // Each packet starts with its own length in four hex digits, and 0000 ends a
+  // section. HEAD comes first, then its capabilities in any order.
+  const packets = [];
+  for (let start = 0; start < refs.length && packets.length < 2;) {
+    const length = Number.parseInt(refs.slice(start, start + 4), 16);
+    if (Number.isNaN(length)) break;
+    if (length > 4) packets.push(refs.slice(start + 4, start + length));
+    start += Math.max(length, 4);
+  }
+  const [, commit, capabilities] = packets[1]?.match(/^([a-f0-9]{40}) HEAD\0([^\n]*)/) ?? [];
   const branch = capabilities?.match(/(?:^| )symref=HEAD:refs\/heads\/(\S+)/)?.[1];
   if (!commit || !branch) throw new Error(`${repo} did not advertise its default branch`);
   return { repo, branch, commit };

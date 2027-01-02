@@ -89,8 +89,8 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
           are close, and others are far apart.
         </p>
         <p>
-          When we estimated the options for reducing the deficit that CBO published in December 2026, we held people’s
-          earnings and capital gains fixed. CBO’s figures let people change when they sell investments and how they
+          When we estimated nine of the options for reducing the deficit that CBO published in December 2026, we held
+          people’s earnings and capital gains fixed. CBO’s figures let people change when they sell investments and how they
           report income. Our <DocLink href="/us/model/behavioral">assumptions page</DocLink> explains what you can
           change.
         </p>

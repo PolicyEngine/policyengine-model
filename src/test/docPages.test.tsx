@@ -59,7 +59,7 @@ describe('assumptions and data', () => {
 
   it.each([
     ['us', { substitutionElasticity: 0, gainsElasticity: 0 }, 'Our standard US estimate is static.'],
-    ['uk', { substitutionElasticity: 0, gainsElasticity: 1 }, 'Our standard UK estimate is static, except that people sell fewer investments'],
+    ['uk', { substitutionElasticity: 0, gainsElasticity: 1 }, 'keeps work fixed, but lets people cash in fewer gains when the tax on them rises. Employers can still pass'],
     ['us', { substitutionElasticity: 0.2, gainsElasticity: 0 }, 'Our standard US estimate is partial dynamic.'],
   ] as const)('names the standard %s estimate from its defaults %o', (country, responses, sentence) => {
     const page = text(<AssumptionsView country={country} release="9" readAt="2026-12-31T00:00:00Z" defaults={{ incomeElasticity: 0, employerNiOnPay: 1, ...responses }} />);

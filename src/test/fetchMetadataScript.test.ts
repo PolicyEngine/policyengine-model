@@ -199,15 +199,20 @@ describe('registry snapshot fetch script', () => {
   });
 
   it('reads the default branch from git when the GitHub API refuses', async () => {
-    const refs = `001e# service=git-upload-pack\n00000159${commit} HEAD\0multi_ack symref=HEAD:refs/heads/main filter\n`;
+    const packet = (body: string) => (body.length + 4).toString(16).padStart(4, '0') + body;
+    const advertise = (head: string, service = '# service=git-upload-pack\n') => `${packet(service)}0000${packet(head)}`;
+    const head = `${commit} HEAD\0multi_ack symref=HEAD:refs/heads/main filter\n`;
     const respond = (body: string) => vi.fn<typeof fetch>(async input => (
       String(input).startsWith('https://api.github.com/') ? new Response('', { status: 403 }) : new Response(body)
     ));
-    await expect(resolveRepository('us', respond(refs))).resolves.toEqual(source);
-    const symrefFirst = refs.replace('multi_ack symref=HEAD:refs/heads/main', 'symref=HEAD:refs/heads/main multi_ack');
-    await expect(resolveRepository('us', respond(symrefFirst))).resolves.toEqual(source);
-    const shortCommit = refs.replace(commit, commit.slice(1));
-    await expect(resolveRepository('us', respond(shortCommit))).rejects.toThrow('default branch');
+    for (const valid of [
+      advertise(head),
+      advertise(head.replace('multi_ack symref=HEAD:refs/heads/main', 'symref=HEAD:refs/heads/main multi_ack')),
+      advertise(head, '# service=git-upload-pack'),
+    ]) {
+      await expect(resolveRepository('us', respond(valid))).resolves.toEqual(source);
+    }
+    await expect(resolveRepository('us', respond(advertise(head.slice(1))))).rejects.toThrow('default branch');
     await expect(resolveRepository('us', respond('no refs'))).rejects.toThrow(/HTTP 403; .*default branch/);
   });
 
