@@ -14,8 +14,9 @@ function Limits({ uk }: { uk: boolean }) {
     <DocSection id="limits" title="What these checks can’t tell you">
       <ul>
         <li>
-          <strong>What a new policy will cost.</strong> {uk ? 'The OBR and DWP figures above' : 'The figures in our scorecard'} are
-          estimates too, built from other data and assumptions.
+          <strong>What a new policy will cost.</strong> {uk
+            ? 'The OBR and DWP figures above are estimates too, built from other data and assumptions.'
+            : 'Other agencies’ estimates of what a policy will cost depend on their data and assumptions, too.'}
         </li>
         <li>
           <strong>Whether we have a family’s benefits right.</strong> The household checks above cover income tax. We
@@ -83,14 +84,15 @@ function UsChecks({ checks }: { checks: Checks['us'] }) {
 
       <DocSection id="reforms" title="What reforms cost">
         <p>
-          Our <DocLink href="https://www.policyengine.org/scorecard">scorecard</DocLink> compares our estimates of tax
+          Our <DocLink href="https://www.policyengine.org/scorecard?view=validation">scorecard</DocLink> compares our estimates of tax
           and benefit changes with those of the Congressional Budget Office (CBO) and other models and agencies. Some
           are close, and others are far apart.
         </p>
         <p>
-          A standard PolicyEngine estimate holds people’s earnings and capital gains fixed. CBO’s figures let people
-          change when they sell investments and how they report income. Our{' '}
-          <DocLink href="/us/model/behavioral">assumptions page</DocLink> explains what you can change.
+          When we estimated the options for reducing the deficit that CBO published in December 2026, we held people’s
+          earnings and capital gains fixed. CBO’s figures let people change when they sell investments and how they
+          report income. Our <DocLink href="/us/model/behavioral">assumptions page</DocLink> explains what you can
+          change.
         </p>
       </DocSection>
 

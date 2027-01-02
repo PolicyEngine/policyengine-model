@@ -33,9 +33,9 @@ describe('checks and limits', () => {
     const markup = renderToStaticMarkup(<ChecksView country="us" checks={checks} />);
     const last = checks.us.taxsim.years[checks.us.taxsim.years.length - 1];
     expect(markup).toContain(`${last.federal.toFixed(1)}%`);
-    expect(markup).toContain('href="https://www.policyengine.org/scorecard"');
+    expect(markup).toContain('href="https://www.policyengine.org/scorecard?view=validation"');
     expect(markup).not.toContain('median');
-    expect(text(<ChecksView country="us" checks={checks} />)).toContain('figures in our scorecard are estimates too');
+    expect(text(<ChecksView country="us" checks={checks} />)).toContain('Other agencies’ estimates of what a policy will cost depend on');
   });
 
   it('shows the UK comparisons with their dates and versions', () => {

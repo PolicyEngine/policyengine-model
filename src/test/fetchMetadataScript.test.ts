@@ -204,6 +204,10 @@ describe('registry snapshot fetch script', () => {
       String(input).startsWith('https://api.github.com/') ? new Response('', { status: 403 }) : new Response(body)
     ));
     await expect(resolveRepository('us', respond(refs))).resolves.toEqual(source);
+    const symrefFirst = refs.replace('multi_ack symref=HEAD:refs/heads/main', 'symref=HEAD:refs/heads/main multi_ack');
+    await expect(resolveRepository('us', respond(symrefFirst))).resolves.toEqual(source);
+    const shortCommit = refs.replace(commit, commit.slice(1));
+    await expect(resolveRepository('us', respond(shortCommit))).rejects.toThrow('default branch');
     await expect(resolveRepository('us', respond('no refs'))).rejects.toThrow(/HTTP 403; .*default branch/);
   });
 
