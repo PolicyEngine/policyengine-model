@@ -66,6 +66,12 @@ function ukRows({ work, gains, passedToPay }: Responses): Row[] {
   ];
 }
 
+/** The name for what a standard estimate includes, in the terms the page defines. */
+function standardName({ work, gains }: Responses) {
+  if (work) return 'partial dynamic';
+  return gains ? 'static, except that people sell fewer investments when the tax on their gains rises' : 'static';
+}
+
 export default function AssumptionsView({ country, release, readAt, defaults }: {
   country: Country; release: string; readAt: string; defaults: Record<string, number>;
 }) {
@@ -100,6 +106,27 @@ export default function AssumptionsView({ country, release, readAt, defaults }: 
           model assumptions”. Researchers can choose other settings, and each article
           should say which ones its authors used.
         </p>
+      </DocSection>
+
+      <DocSection id="names" title="What we call each kind of estimate">
+        <ul>
+          <li><strong>Static:</strong> nobody changes how much they work or when they sell investments.</li>
+          {!uk && (
+            <li>
+              <strong>Conventional:</strong> people change when they sell investments and how they report their income,
+              but not how much they work in total. Official US estimates usually work this way. Ours can include the
+              change in investment sales, but not the change in reporting.
+            </li>
+          )}
+          <li>
+            <strong>Partial dynamic:</strong> people also change how much they work, but wage rates, prices and interest
+            rates stay the same. An estimate is partial dynamic when you let earnings respond.
+          </li>
+          <li>
+            <strong>Dynamic:</strong> wage rates, prices and interest rates change too. We don’t make these estimates.
+          </li>
+        </ul>
+        <p>Our standard {uk ? 'UK' : 'US'} estimate is {standardName(responses)}.</p>
       </DocSection>
 
       <DocSection id="years" title="Which years">

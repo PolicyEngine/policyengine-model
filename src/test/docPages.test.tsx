@@ -57,6 +57,16 @@ describe('assumptions and data', () => {
     expect(text(<AssumptionsView country="us" {...props} defaults={fixed} />)).toContain('hold people’s earnings and long-term capital gains fixed');
   });
 
+  it.each([
+    ['us', { substitutionElasticity: 0, gainsElasticity: 0 }, 'Our standard US estimate is static.'],
+    ['uk', { substitutionElasticity: 0, gainsElasticity: 1 }, 'Our standard UK estimate is static, except that people sell fewer investments'],
+    ['us', { substitutionElasticity: 0.2, gainsElasticity: 0 }, 'Our standard US estimate is partial dynamic.'],
+  ] as const)('names the standard %s estimate from its defaults %o', (country, responses, sentence) => {
+    const page = text(<AssumptionsView country={country} release="9" readAt="2026-12-31T00:00:00Z" defaults={{ incomeElasticity: 0, employerNiOnPay: 1, ...responses }} />);
+    expect(page).toContain(sentence);
+    expect(page.includes('Conventional:')).toBe(country === 'us');
+  });
+
   it('rewrites its sentences when the release changes a default', () => {
     const page = text(<AssumptionsView country="us" release="9" readAt="2026-12-31T00:00:00Z" defaults={{ incomeElasticity: 0, substitutionElasticity: 0.2, gainsElasticity: -0.5 }} />);
     expect(page).toContain('let earnings respond to taxes and benefits');
